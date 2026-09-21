@@ -1,2 +1,6 @@
+# Config SFTP
+.vscode
 # fitxers .o
 *.o
+# excepcio (llibreria SPHRAGIS)
+!sphragis.o
