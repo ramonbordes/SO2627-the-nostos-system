@@ -12,7 +12,7 @@
 #include <stdlib.h>
 
 #include "BasicFunctions.h"
-#include "Island.h"
+
 #include  "sphragis.h"
 
 #define print(x)        write(STDOUT_FILENO, x, strlen(x))
@@ -20,28 +20,28 @@
 
 /**/
 typedef struct {
-    char nom[25];
+    char nom[100];
     int quantitat;  // en quilograms
     int preu;  // expressat en gold per quilogram   
 } Stock;
 
 
 typedef struct {
-    char nom[25];
+    char *nom;
     char *ruta; 
-    int ip;
-    char *port;
+    char ip;
+    int port;
     int capacitat_port;
     int total_routes;
-    int *rutes; // array de ids de les illes a les quals es pot navegar directament
+    Ruta *rutes; // array de ids de les illes a les quals es pot navegar directament
 } Island;
 
 
 typedef struct {
-    char nom[25];
-    int id;
+    char *nom;
+    char *id;
     int port;
-} Session;
+} Ruta;
 
 int main(int argc, char ** argv){
     if (argc != 3) {
