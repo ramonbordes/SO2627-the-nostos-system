@@ -11,37 +11,38 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include "BasicFunctions.h"
-
-#include  "sphragis.h"
+#include "../common/utils.h"
+#include  "../lib/sphragis.h"
 
 #define print(x)        write(STDOUT_FILENO, x, strlen(x))
 #define print_fd(fd, x) write(fd, x, strlen(x))
 
 /**/
 typedef struct {
-    char nom[100];
+    char nom[100];  // nom del producte
     int quantitat;  // en quilograms
     int preu;  // expressat en gold per quilogram   
 } Stock;
-
-
-typedef struct {
-    char *nom;
-    char *ruta; 
-    char ip;
-    int port;
-    int capacitat_port;
-    int total_routes;
-    Ruta *rutes; // array de ids de les illes a les quals es pot navegar directament
-} Island;
-
 
 typedef struct {
     char *nom;
     char *id;
     int port;
-} Ruta;
+} Route;
+
+typedef struct {
+    char *nom;  //nom de la illa
+    char *ruta; 
+    char *ip;
+    int port;
+    int capacitat_port;
+    int total_routes;
+    Route *rutes; // array de ids de les illes a les quals es pot navegar directament
+} Island;
+
+
+
+
 
 int main(int argc, char ** argv){
     if (argc != 3) {
@@ -51,8 +52,6 @@ int main(int argc, char ** argv){
     // Si argc == 3 --> guarda els noms dels fitxers
     char *stock_filename = argv[1];
     char *island_filename = argv[2];
-
-    
     
 
    // llegeix fitxer de stock
@@ -95,41 +94,74 @@ int main(int argc, char ** argv){
         return 1;
     }
 
-    /*
-    Session *sessions = NULL;
-    int total_sessions = 0;
-    while(1){
-        char *temp;
-        temp = read_until(fd_sessions, '&');
-        if (temp == NULL) break;    // Si ha arribat a EOF, para de llegir
+    Island island;
+   
+    //lectura de fitxer island
+    //omplir l'esturucura de island
 
-        sessions = realloc(sessions, (total_sessions + 1) * sizeof(Session));
-        // modelID
-        sessions[total_sessions].modelID = atoi(temp);
+    char *temp;
+    temp = read_until(fd_island, '\n');
+    island.nom = temp;
+
+    island.ruta = read_until(fd_island, '\n');
+
+    temp = read_until(fd_island, ' ');
+    island.ip = temp;
+
+    temp = read_until(fd_island, '\n');
+    if(temp == NULL){
+        print("Error reading island file_port!\n");
+    }else {
+        island.port = atoi(temp);
         free(temp);
-        // sessionID
-        temp = read_until(fd_sessions, '&');
-        sessions[total_sessions].sessionID = atoi(temp);
-        free(temp);
-        // question
-        sessions[total_sessions].question = read_until(fd_sessions, '&');
-        // response_score
-        temp = read_until(fd_sessions, '&');
-        sessions[total_sessions].response_score = atoi(temp);
-        free(temp);
-        // empatny_index
-        temp = read_until(fd_sessions, '\n');
-        sessions[total_sessions].empathy_index = atoi(temp);
-        free(temp);
-        
-        total_sessions++;
     }
-    close(fd_sessions);
-    */
 
+    temp = read_until(fd_island, '\n');
+    if(temp == NULL){
+        print("Error reading island file_cap!\n");
+    }else {
+        island.capacitat_port = atoi(temp);
+        free(temp);
+    }
+    
+
+    temp = read_until(fd_island, '\n');
+    //llegir ----ROUTES----
+    free(temp);
+    island.total_routes = 0;
+    island.rutes = NULL;
+
+    while (1) {
+        temp = read_until(fd_island, ' ');
+        if (temp == NULL) break;          
+
+        island.rutes = realloc(island.rutes, (island.total_routes + 1) * sizeof(Route));
+        island.rutes[island.total_routes].nom = temp;
+
+        island.rutes[island.total_routes].id = read_until(fd_island, ' ');
+
+        temp = read_until(fd_island, '\n');
+        if(temp == NULL){
+            print("Error reading island file!\n");
+        }else{
+            island.rutes[island.total_routes].port = atoi(temp);
+        }
+        free(temp);
+        island.total_routes++;
+    }
 
     //////////////// frees
-    
-    
+    for(int i = 0; i < island.total_routes; i++){
+        free(island.rutes[i].nom);
+        free(island.rutes[i].id);
+    }
+
+    free(productes);
+    free(island.nom);
+    free(island.ruta);
+    free(island.ip);
+    free(island.rutes);
+    close(fd_island);
+
     return 0;
 }
