@@ -17,11 +17,11 @@
 #define print(x)        write(STDOUT_FILENO, x, strlen(x))
 #define print_fd(fd, x) write(fd, x, strlen(x))
 
-/**/
+
 typedef struct {
-    char nom[100];  // nom del producte
-    int quantitat;  // en quilograms
-    int preu;  // expressat en gold per quilogram   
+    char name[100];  // nom del producte
+    int amount;  // en quilograms
+    int price;  // expressat en gold per quilogram   
 } Stock;
 
 typedef struct {
@@ -41,78 +41,62 @@ typedef struct {
 } Island;
 
 
-
-
-
-int main(int argc, char ** argv){
-    if (argc != 3) {
-        print("./S0 <stock file> <island file>\n");
-        return(1);
-    }
-    // Si argc == 3 --> guarda els noms dels fitxers
-    char *stock_filename = argv[1];
-    char *island_filename = argv[2];
-    
-
-   // llegeix fitxer de stock
-    int fd_stock = open (stock_filename, O_RDONLY);
-    if (fd_stock == -1) { // per si es fa un error a la lectura
+void llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes) {
+    int fd_stock = open(filename, O_RDONLY);
+    if (fd_stock == -1) {
         print("Cannot open stock file!\n");
-        return(1);
+        return;
     }
 
-    Stock *productes = NULL;
-    int total_productes = 0;
+    *productes = NULL;
+    *total_productes = 0;
     int mida = 0;
-    
-    while(1){
+  
+    while (1) {
         Stock aux;
-        
         mida = (int)read(fd_stock, &aux, sizeof(Stock));
-        if(mida == 0) break;
-        if (mida < 0){
+        if (mida == 0) break;
+        if (mida < 0) {
             print("Error reading stock!\n");
-            free(productes);
+            free(*productes);
             close(fd_stock);
-            return 1;
+            return;
         }
-        if (mida < (int)sizeof(Stock)){
-            print("Error reading stock!\n");
+        if (mida < (int)sizeof(Stock)) {
+
+            print("Error reading stock!_3\n");
             break;
         }
-        productes = realloc(productes, (total_productes + 1) * sizeof(Stock));
-        productes[total_productes] = aux;
-        total_productes++;
+       
+        *productes = realloc(*productes, (*total_productes + 1) * sizeof(Stock));
+        (*productes)[*total_productes] = aux;
+        (*total_productes)++;
     }
     close(fd_stock);
+}
 
-    //////////////// fitxer island
+void load_island_config(char *island_filename, Island *island) {
+    
     int fd_island = open(island_filename, O_RDONLY);
     if (fd_island < 0) {
         print("Cannot open island file!");
-        free(productes);
-        return 1;
+        return;
     }
-
-    Island island;
-   
-    //lectura de fitxer island
-    //omplir l'esturucura de island
 
     char *temp;
     temp = read_until(fd_island, '\n');
-    island.nom = temp;
+    island->nom = temp;
 
-    island.ruta = read_until(fd_island, '\n');
+    island->ruta = read_until(fd_island, '\n');
 
     temp = read_until(fd_island, ' ');
-    island.ip = temp;
+    island->ip = temp;
 
     temp = read_until(fd_island, '\n');
     if(temp == NULL){
         print("Error reading island file_port!\n");
     }else {
-        island.port = atoi(temp);
+        island->port = atoi(temp);
         free(temp);
     }
 
@@ -120,35 +104,64 @@ int main(int argc, char ** argv){
     if(temp == NULL){
         print("Error reading island file_cap!\n");
     }else {
-        island.capacitat_port = atoi(temp);
+        island->capacitat_port = atoi(temp);
         free(temp);
     }
-    
 
     temp = read_until(fd_island, '\n');
     //llegir ----ROUTES----
     free(temp);
-    island.total_routes = 0;
-    island.rutes = NULL;
+    island->total_routes = 0;
+    island->rutes = NULL;
 
     while (1) {
         temp = read_until(fd_island, ' ');
         if (temp == NULL) break;          
 
-        island.rutes = realloc(island.rutes, (island.total_routes + 1) * sizeof(Route));
-        island.rutes[island.total_routes].nom = temp;
+        Route *noves_rutes = realloc(island->rutes, (island->total_routes + 1) * sizeof(Route));
+        if (noves_rutes == NULL) {
+            print("Error allocating island routes!\n");
+            free(temp);
+            break;
+        }
+        island->rutes = noves_rutes;
+        island->rutes[island->total_routes].nom = temp;
 
-        island.rutes[island.total_routes].id = read_until(fd_island, ' ');
+        island->rutes[island->total_routes].id = read_until(fd_island, ' ');
 
         temp = read_until(fd_island, '\n');
         if(temp == NULL){
             print("Error reading island file!\n");
         }else{
-            island.rutes[island.total_routes].port = atoi(temp);
+            island->rutes[island->total_routes].port = atoi(temp);
         }
         free(temp);
-        island.total_routes++;
+        island->total_routes++;
     }
+
+    close(fd_island);
+}
+
+int main(int argc, char ** argv){
+    if (argc != 3) {
+        print("./S0 <stock file> <island file>\n");
+        return(1);
+    }
+    // Si argc == 3 --> guarda els noms dels fitxers
+    char *stock_filename = argv[2];
+    char *island_filename = argv[1];
+    
+
+    Stock *productes = NULL;
+    int total_productes = 0;
+    
+    llegir_fitxer_stock(stock_filename, &productes, &total_productes);
+    
+    //load config island
+    
+    Island island;
+
+    load_island_config(island_filename, &island);    
 
     //////////////// frees
     for(int i = 0; i < island.total_routes; i++){
@@ -161,7 +174,6 @@ int main(int argc, char ** argv){
     free(island.ruta);
     free(island.ip);
     free(island.rutes);
-    close(fd_island);
 
     return 0;
 }

@@ -50,7 +50,7 @@ CircesWand ./obj/circes_wand.png Ogygia 1000
 
 
 int main(int argc, char **argv) {
-
+    
 
     return(0);
 }
