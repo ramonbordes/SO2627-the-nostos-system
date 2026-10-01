@@ -14,6 +14,9 @@
 #include "../common/utils.h"
 #include  "../lib/sphragis.h"
 
+// signals
+#include <stdarg.h>
+#include <signal.h>
 #define print(x)        write(STDOUT_FILENO, x, strlen(x))
 #define print_fd(fd, x) write(fd, x, strlen(x))
 
@@ -40,6 +43,7 @@ typedef struct {
     Route *rutes; // array de ids de les illes a les quals es pot navegar directament
 } Island;
 
+int alliberar = 0;
 
 void llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes) {
     int fd_stock = open(filename, O_RDONLY);
@@ -84,7 +88,7 @@ void load_island_config(char *island_filename, Island *island) {
     }
 
     char *temp;
-    temp = read_until(fd_island, '\n');
+    temp = read_until(fd_island, '\r');
     island->nom = temp;
 
     island->ruta = read_until(fd_island, '\n');
@@ -142,15 +146,38 @@ void load_island_config(char *island_filename, Island *island) {
     close(fd_island);
 }
 
+void kctrlc() {
+    print("\nIsland closes its port.\n");
+    alliberar = 1;
+}
+
+void ksighandler(int signum) {
+    switch (signum) {
+        case SIGINT:
+            kctrlc();
+            break;
+        default:
+            print("[WARNING] SIGNAL no gestionada.\n");
+            signal(signum, ksighandler);
+            break;
+    } 
+}
+
+
+
 int main(int argc, char ** argv){
     if (argc != 3) {
         print("./S0 <stock file> <island file>\n");
         return(1);
     }
     // Si argc == 3 --> guarda els noms dels fitxers
-    char *stock_filename = argv[2];
     char *island_filename = argv[1];
-    
+    char *stock_filename = argv[2];
+   
+
+    for(int i = 1; i < NSIG; i++) {
+        if (i != SIGKILL && i != SIGSTOP) signal(i, ksighandler); 
+    }
 
     Stock *productes = NULL;
     int total_productes = 0;
@@ -161,9 +188,28 @@ int main(int argc, char ** argv){
     
     Island island;
 
-    load_island_config(island_filename, &island);    
+    load_island_config(island_filename, &island);   
+    
 
-    //////////////// frees
+    char *buffer;
+
+    asprintf(&buffer,"Island %s initialized.\n", island.nom);
+    print(buffer);
+    free(buffer);
+    asprintf(&buffer, "Port capacity: %d ship(s).\n", island.capacitat_port);
+    print(buffer);
+    free(buffer);
+    asprintf(&buffer, "%d sea route(s) loaded.\n", island.total_routes);
+    print(buffer);  
+    free(buffer);
+    asprintf(&buffer, "%d product(s) available.\n", total_productes);       
+    print(buffer);
+    free(buffer);
+    
+    while (!alliberar) {
+        pause();
+    }
+
     for(int i = 0; i < island.total_routes; i++){
         free(island.rutes[i].nom);
         free(island.rutes[i].id);
