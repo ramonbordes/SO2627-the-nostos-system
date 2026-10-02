@@ -29,7 +29,7 @@ typedef struct {
 
 typedef struct {
     char *nom;
-    char *id;
+    char *ip;
     int port;
 } Route;
 
@@ -75,8 +75,34 @@ void llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes
         *productes = realloc(*productes, (*total_productes + 1) * sizeof(Stock));
         (*productes)[*total_productes] = aux;
         (*total_productes)++;
+        
     }
     close(fd_stock);
+}
+
+void  edit_island_config(Island *island, SPHRAGIS_Island *island_comprovacio){
+
+    for(int i = 0; i < island->total_routes; i++){
+        int trobat = 0;
+        for(int j = 0; j < island_comprovacio->known_island_count; j++){
+            if (island_comprovacio->known_islands[j] == NULL) {
+                continue;
+            }
+            if(strcmp(island->rutes[i].nom, island_comprovacio->known_islands[j]) == 0){
+                trobat = 1;
+                break;
+            }
+        }
+        if(trobat == 0){
+            free(island->rutes[i].nom);
+            free(island->rutes[i].ip);
+            for(int k = i; k < island->total_routes - 1; k++){
+                island->rutes[k] = island->rutes[k + 1];
+            }
+            island->total_routes--;
+            i--;
+        }
+    }
 }
 
 void load_island_config(char *island_filename, Island *island) {
@@ -117,6 +143,11 @@ void load_island_config(char *island_filename, Island *island) {
     free(temp);
     island->total_routes = 0;
     island->rutes = NULL;
+    SPHRAGIS_Island island_comprovacio;
+
+    island_comprovacio.name = island->nom;
+    island_comprovacio.known_islands = NULL;
+    island_comprovacio.known_island_count = 0;
 
     while (1) {
         temp = read_until(fd_island, ' ');
@@ -131,7 +162,7 @@ void load_island_config(char *island_filename, Island *island) {
         island->rutes = noves_rutes;
         island->rutes[island->total_routes].nom = temp;
 
-        island->rutes[island->total_routes].id = read_until(fd_island, ' ');
+        island->rutes[island->total_routes].ip = read_until(fd_island, ' ');
 
         temp = read_until(fd_island, '\n');
         if(temp == NULL){
@@ -140,11 +171,48 @@ void load_island_config(char *island_filename, Island *island) {
             island->rutes[island->total_routes].port = atoi(temp);
         }
         free(temp);
+       
+
+        char **noves_known_islands = realloc(
+            island_comprovacio.known_islands,
+            (island_comprovacio.known_island_count + 1) *
+                sizeof(*island_comprovacio.known_islands)
+        );
+        if (noves_known_islands == NULL) {
+            print("Error allocating known islands!\n");
+            free(island->rutes[island->total_routes].nom);
+            free(island->rutes[island->total_routes].ip);
+            break;
+        }
+
+        island_comprovacio.known_islands = noves_known_islands;
+        island_comprovacio.known_islands[
+            island_comprovacio.known_island_count
+        ] = strdup(island->rutes[island->total_routes].nom);
+        if (island_comprovacio.known_islands[
+                island_comprovacio.known_island_count
+            ] == NULL) {
+            print("Error duplicating known island name!\n");
+            break;
+        }
+        island_comprovacio.known_island_count++;
+
+         
         island->total_routes++;
     }
+    
+    if(SPHRAGIS_filter_island_configuration(&island_comprovacio) != island->total_routes){
+       edit_island_config(island, &island_comprovacio);   
+    }
+
+    for (int i = 0; i < island_comprovacio.known_island_count; i++) {
+        free(island_comprovacio.known_islands[i]);
+    }
+    free(island_comprovacio.known_islands);
 
     close(fd_island);
 }
+
 
 void kctrlc() {
     print("\nIsland closes its port.\n");
@@ -166,6 +234,7 @@ void ksighandler(int signum) {
 
 
 int main(int argc, char ** argv){
+    
     if (argc != 3) {
         print("./S0 <stock file> <island file>\n");
         return(1);
@@ -180,6 +249,7 @@ int main(int argc, char ** argv){
     }
 
     Stock *productes = NULL;
+ 
     int total_productes = 0;
     
     llegir_fitxer_stock(stock_filename, &productes, &total_productes);
@@ -196,13 +266,13 @@ int main(int argc, char ** argv){
     asprintf(&buffer,"Island %s initialized.\n", island.nom);
     print(buffer);
     free(buffer);
-    asprintf(&buffer, "Port capacity: %d ship(s).\n", island.capacitat_port);
+    asprintf(&buffer, "Port capacity: %d %s.\n", island.capacitat_port, island.capacitat_port == 1 ? "ship" : "ships");
     print(buffer);
     free(buffer);
-    asprintf(&buffer, "%d sea route(s) loaded.\n", island.total_routes);
+    asprintf(&buffer, "%d sea routes loaded.\n", island.total_routes);
     print(buffer);  
     free(buffer);
-    asprintf(&buffer, "%d product(s) available.\n", total_productes);       
+    asprintf(&buffer, "%d products available.\n", total_productes);       
     print(buffer);
     free(buffer);
     
@@ -212,9 +282,8 @@ int main(int argc, char ** argv){
 
     for(int i = 0; i < island.total_routes; i++){
         free(island.rutes[i].nom);
-        free(island.rutes[i].id);
+        free(island.rutes[i].ip);
     }
-
     free(productes);
     free(island.nom);
     free(island.ruta);
