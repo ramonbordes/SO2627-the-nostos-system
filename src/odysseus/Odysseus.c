@@ -18,9 +18,24 @@
 #include "../common/utils.h"
 
 #define READ_ERROR "Error reading from file"
+// comandes
+#define PROMPT "\n$ "
+#define CMD_CONNECT "CONNECT ITHACA"
+#define CMD_LIST_VOYAGES "LIST VOYAGES"
+#define CMD_ACCEPT "ACCEPT" // ACCEPT <#>
+#define CMD_SAIL "SAIL" // SAIL <Island>
+#define CMD_MAP "MAP"
+#define CMD_LIST_MARKET "LIST MARKET"
+#define CMD_BUY "BUY"   // BUY <product> <amount>
+#define CMD_SELL "SELL" // SELL <product> <amount>
+#define CMD_STATUS "STATUS"
+#define CMD_DELIVER "DELILVER"
+#define CMD_CLAIM "CLAIM"
+
+#define COMMAND_OK "Command OK\n"
 
 /// vars globals
-int running;
+int running = 1;
 
 typedef struct {
     char *name;
@@ -43,7 +58,7 @@ typedef struct {
 // comandes CASE INSENSITIVE
 
 void handleSIGINT() {
-    ///TODO: frees i coses per ACABAR el programa
+    running = 0;
 }
 
 void initConfig(Odysseus *config) {
@@ -201,12 +216,131 @@ int main(int argc, char **argv) {
         freeConfig(&config);
         return 1;
     }
-    print("config ok :)\n");
+    print("[debug] config ok :)\n");
     close(fd);
 
-    ///TODO: Implementar intèrpret comandes
+    asprintf(&buffer, "Odysseus %s is ready to sail.\n", config.name);
+    print(buffer);
+    free(buffer);
+
+    while (running) {
+        print(PROMPT);
+
+        char *command = read_until(STDIN_FILENO, '\n');
+        char *dup = strdup(command);
+        free(command);
+        command = trimString(dup);
+        free(dup);
+        toUpperCase(command);
+
+        int arg_count;
+        char **cmd_args = splitString(command, &arg_count, ' ');
+
+        char *buff;
+        asprintf(&buff, "[debug] # args = %d\n", arg_count);
+        print(buff);
+        free(buff);
+
+        if (arg_count == 0) {
+            for (int i = 0; i < arg_count; i++) free(cmd_args[i]);
+            free(cmd_args);
+            free(command);
+            continue;
+        }
+
+        if (!strcmp(cmd_args[0], "CONNECT")) {
+            if (arg_count == 2 && !strcmp(cmd_args[1], "ITHACA")) {
+
+                // CONNECT ITHACA
+                print(COMMAND_OK);
+
+            } else print("Unknown command\n");
+        } else if (!strcmp(cmd_args[0], "LIST")) {
+            if (arg_count == 2 && !strcmp(cmd_args[1], "VOYAGES")) {
+
+                // LIST VOYAGES
+                print(COMMAND_OK);
+
+            } else if (arg_count == 2 && !strcmp(cmd_args[1], "MARKET")) {
+
+                // LIST MARKET
+                print(COMMAND_OK);
+
+            } else {
+                print("Unknown command\n");
+            }
+        } else if (!strcmp(cmd_args[0], CMD_ACCEPT)) {
+            if (arg_count != 2 || (arg_count == 2 && !isInteger(cmd_args[1]))) {
+                print("Usage: ACCEPT <ID>");
+            } else {
+
+                // ACCEPT <ID>
+                print(COMMAND_OK);
+
+            }
+        } else if (!strcmp(cmd_args[0], CMD_SAIL)) {
+            if (arg_count != 2) {
+                print("Usage: SAIL <Island>\n");
+            } else {
+
+                // SAIL <Island>
+                print(COMMAND_OK);
+
+            }
+        } else if (!strcmp(cmd_args[0], CMD_BUY)) {
+            if (arg_count != 3 || (arg_count == 3 && !isInteger(cmd_args[2]))) {
+                print("Usage: BUY <product> <amount>\n");
+            } else {
+
+                // BUY <product> <amount>
+                print(COMMAND_OK);
+
+            }
+        } else if (!strcmp(cmd_args[0], CMD_SELL)) {
+            if (arg_count != 3 || (arg_count == 3 && !isInteger(cmd_args[2]))) {
+                print("Usage: SELL <product> <amount>\n");
+            } else {
+
+                // SELL <product> <amount>
+                print(COMMAND_OK);
+
+            }
+        } else if (arg_count == 1) {
+            if (!strcmp(cmd_args[0], CMD_MAP)) {
+
+                // MAP
+                print(COMMAND_OK);
+
+            } else if (!strcmp(cmd_args[0], CMD_STATUS)) {
+
+                // STATUS
+                print(COMMAND_OK);
+
+            } else if (!strcmp(cmd_args[0], CMD_DELIVER)) {
+
+                // DELIVER
+                print(COMMAND_OK);
+
+            } else if (!strcmp(cmd_args[0], CMD_CLAIM)) {
+
+                // CMD_CLAIM
+                print(COMMAND_OK);
+
+            } else {
+                print("Unknown command\n");
+            }
+        } else {
+            print("Unknown command\n");
+        }
+        for (int i = 0; i < arg_count; i++) free(cmd_args[i]);
+        free(cmd_args);
+
+        free(command);
+    }
 
     freeConfig(&config);
 
     return 0;
 }
+
+///TODO: cuadrar Ctrl+C

@@ -64,18 +64,26 @@ int isInteger(char *str) {
  */
 char *trimString(char *str) {
     char *new = NULL;
-    int len = 0;
+    if (str[0] == '\0') {
+        return strdup("");
+    }
+    int start = 0;
+    int end = strlen(str) - 1;
+
+    while (start <= end && (str[start] == ' ' || str[start] == '\t' || str[start] == '\r' || str[start] == '\n')) start++;
+    while (end >= start && (str[end] == ' ' || str[end] == '\t' || str[end] == '\r' || str[end] == '\n')) end--;
+
+    new = (char *)malloc(sizeof(char) * (end - start + 2));
+    
     int i = 0;
-    while (str[i] != '\0' && (str[i] == ' ' || str[i] == '\r' || str[i] == '\t' || str[i] == '\n')) i++;
-    int j = 0;
-    while (str[i] != '\0' && str[i] != ' ' && str[i] != '\r' && str[i] != '\t' && str[i] != '\n') {
-        new = (char *)realloc(new, sizeof(char) * len + 2);
-        len++;
-        new[j] = str[i];
+    int j = start;
+    while (j <= end) {
+        new[i] = str[j];
         i++;
         j++;
     }
-    new[j] = '\0';
+    new[i] = '\0';
+    
     return new;
 }
 
@@ -87,4 +95,41 @@ void toUpperCase(char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
         if (str[i] >= 'a' && str[i] <= 'z') str[i] = str[i] - ('a' - 'A');
     }
+}
+
+
+char *copyString(char *origin, int start, int end) {
+    char *dest = NULL;
+    int count = 0;
+    int i = start;
+    while (i < end && origin[i] != '\0') {
+        dest = (char *)realloc(dest, sizeof(char) * (count + 2));
+        dest[count] = origin[i];
+        i++;
+        count++;
+    }
+    dest[count] = '\0';
+
+    return dest;
+}
+
+char **splitString(char *str, int *count, char delimitador) {
+    char **tokens = NULL;
+    *count = 0;
+    int start = 0, end = 0;
+    while (str[start] != '\0') {
+        while (str[start] == delimitador) start++;
+        end = start;
+        while (str[end] != '\0' && str[end] != delimitador) end++;
+
+        if (start != end) {
+            tokens = (char **)realloc(tokens, sizeof(char * ) * (*count + 1));
+            tokens[*count] = copyString(str, start, end);
+            (*count)++;
+        }
+        
+        start = end;
+    }
+
+    return tokens;
 }
