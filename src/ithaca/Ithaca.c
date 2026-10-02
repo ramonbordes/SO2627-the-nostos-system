@@ -53,9 +53,9 @@ void carrega_config_ithaca(char *filename, Ithaca *ithaca) {
 
     char *temp;
 
-    ithaca->name = read_until(fd, ' ');
+    ithaca->name = read_until(fd, '\r');
 
-    ithaca->path = read_until(fd, ' ');
+    ithaca->path = read_until(fd, '\r');
 
     ithaca->ip = read_until(fd, ' ');
 
