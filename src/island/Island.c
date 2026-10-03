@@ -276,6 +276,7 @@ int main(int argc, char ** argv){
     print(buffer);
     free(buffer);
     
+    
     while (!alliberar) {
         pause();
     }
