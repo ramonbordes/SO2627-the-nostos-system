@@ -35,4 +35,13 @@ int isInteger(char *str);
  */
 char *trimString(char *str);
 
+/**
+ * Converteix les minúscules d'una cadena a majúscules
+ * @param str String a convertir a Majúscules
+ */
+void toUpperCase(char *str);
+
+char **splitString(char *str, int *count, char delimitador);
+
+
 #endif
