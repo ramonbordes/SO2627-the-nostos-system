@@ -4,6 +4,7 @@
 #####
 config/
 data/
+objects/
 
 # fitxers .o
 src/obj/

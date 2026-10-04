@@ -18,7 +18,6 @@
 #include "../common/utils.h"
 #include  "../lib/sphragis.h"
 
-
 typedef struct {
     char *name;
     char *path;
@@ -26,15 +25,14 @@ typedef struct {
     int port;
 } Ithaca;
 
-
 typedef struct {
     char *object;
     char *file;
     char *destination;
     int reward;
-    int id;
 } Voyage;
 
+// vars globals
 int alliberar = 0;
 
 /**
@@ -47,54 +45,56 @@ void handleCtrlC() {
     alliberar = 1;
 }
 
-
 /**
- * @Purpose: Carrega la configuració d'Ithaca des d'un fitxer.
- * @Parameters: filename = nom del fitxer; ithaca = estructura on es desa la
- *              configuració llegida.
- * @Return: No retorna cap valor.
+ * Carrega la configuració d'Ithaca des d'un fitxer.
+ * @param fd file descriptor del fitxer de config
+ * @param ithaca estructura on es desa la configuració llegida.
+ * @return 1 si tot ok, 0 altrament
  */
-void carrega_config_ithaca(char *filename, Ithaca *ithaca) {
-    int fd = open(filename, O_RDONLY);
-    if (fd == -1) {
-        perror("Error opening config file");
-        return;
-    }
-
+int carrega_config_ithaca(int fd, Ithaca *ithaca) {
     char *temp;
+    char *aux;
 
-    ithaca->name = read_until(fd, '\r');
+    temp = read_until(fd, '\n');
+    ithaca->name = trimString(temp);
+    free(temp);
 
-    ithaca->path = read_until(fd, '\r');
+    temp = read_until(fd, '\n');
+    ithaca->path = trimString(temp);
+    free(temp);
 
-    ithaca->ip = read_until(fd, ' ');
+    temp = read_until(fd, ' ');
+    ithaca->ip = trimString(temp);
+    free(temp);
 
     temp = read_until(fd, '\n');
     if (temp == NULL) {
-        print("Error reading config file!\n");
-    } else {
-        ithaca->port = atoi(temp);
         free(temp);
+        return 0;
     }
 
-    close(fd);
+    aux = trimString(temp);
+    free(temp);
+    if (!isInteger(aux)) {
+        free(aux);
+        return 0;
+    }
+    ithaca->port = atoi(aux);
+    free(aux);
+
+    return 1;
 }
 
 
 /**
- * @Purpose: Llegeix els viatges d'un fitxer i els desa en un array.
- * @Parameters: filename = nom del fitxer; voyages = array de viatges llegits.
- * @Return: Nombre de viatges llegits.
+ * Llegeix els viatges d'un fitxer i els desa en un array.
+ * @param fd file descriptor del fitxer de viatges
+ * @param voyages array de viatges llegits.
+ * @param
  */
-int carrega_viajes(char *filename, Voyage **voyages) {
-    int fd = open(filename, O_RDONLY);
-    if (fd == -1) {
-        perror("Error opening voyages file");
-        return 0;
-    }
-
+int carrega_viajes(int fd, Voyage **voyages) {
+    *voyages = NULL;
     int count = 0;
-    
     //<OBJECT> <FILE> <DESTINATION> <REWARD>
     char *temp;
 
@@ -123,8 +123,6 @@ int carrega_viajes(char *filename, Voyage **voyages) {
         
     }
 
-    close(fd);
-
     return count;
 }
 
@@ -135,16 +133,16 @@ int carrega_viajes(char *filename, Voyage **voyages) {
  * @Return: 0 si acaba correctament o 1 si els arguments no són vàlids.
  */
 int main(int argc, char **argv) {
-   
+    char *buffer;
     if (argc != 3) {
-        print("./ithaca <config.dat> <voyages.dat>\n");
-        return(1);
+        asprintf(&buffer, "%s <config.dat> <voyages.dat>\n", argv[0]);
+        print(buffer);
+        free(buffer);
+        return 1;
     }
 
     char *config_filename = argv[1];
     char *voyages_filename = argv[2];
-
-    int voyages_count = 0;
     
     // Ctrl+C
     signal(SIGINT, handleCtrlC);
@@ -152,25 +150,40 @@ int main(int argc, char **argv) {
     Ithaca ithaca;
     Voyage *voyages = NULL;
 
-    carrega_config_ithaca(config_filename, &ithaca);
-    voyages_count = carrega_viajes(voyages_filename, &voyages);
+    int fd = open(config_filename, O_RDONLY);
+    if (fd < 0) {
+        asprintf(&buffer, "Cannot open config file '%s'.\n", config_filename);
+        print(buffer);
+        free(buffer);
+        return 1;
+    }
+    if (!carrega_config_ithaca(fd, &ithaca)) {
+        asprintf(&buffer, "Error reading config file!\n");
+        print(buffer);
+        free(buffer);
+        return 1;
+    }
+    close (fd);
 
-    
-    char *buffer;
+    fd = open(voyages_filename, O_RDONLY);
+    if (fd < 0) {
+        asprintf(&buffer, "Cannot open config file '%s'.\n", config_filename);
+        print(buffer);
+        free(buffer);
+        return 1;
+    }
+    int voyages_count = 0;
+    voyages_count = carrega_viajes(fd, &voyages);
+    close(fd);
+
     asprintf(&buffer, "Ithaca initialized. %d voyages loaded.\n", voyages_count);
     print(buffer);
     free(buffer);
-
-    asprintf(&buffer, "Waiting for Odysseus...\n");
-    print(buffer);
-    free(buffer);
-
+    print("Waiting for Odysseus...\n");
 
     while (!alliberar) {
         pause();
     }
-    
-   
     
     //frees
     free(ithaca.name);
@@ -181,6 +194,7 @@ int main(int argc, char **argv) {
         free(voyages[i].file);
         free(voyages[i].destination);
     }
+    free(voyages);
 
     return(0);
 }

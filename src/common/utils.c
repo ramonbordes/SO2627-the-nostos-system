@@ -24,6 +24,10 @@ char *read_until(int fd, char delimiter){
         bytes_read = read(fd, &aux, 1);
         
         if(bytes_read <= 0) {
+            if (count > 0) {
+                buffer[count] = '\0';
+                return buffer;
+            }
             if(buffer) free(buffer);
             return NULL;
         }
