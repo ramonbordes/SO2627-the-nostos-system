@@ -57,10 +57,20 @@ typedef struct {
 
 // comandes CASE INSENSITIVE
 
+/**
+ * @Purpose: Indica que el procés ha d'acabar quan rep una interrupció.
+ * @Parameters: Cap.
+ * @Return: No retorna cap valor.
+ */
 void handleSIGINT() {
     running = 0;
 }
 
+/**
+ * @Purpose: Inicialitza els camps de la configuració d'Odysseus.
+ * @Parameters: config = configuració que s'ha d'inicialitzar.
+ * @Return: No retorna cap valor.
+ */
 void initConfig(Odysseus *config) {
     config->files_path = NULL;
     config->name = NULL;
@@ -69,6 +79,11 @@ void initConfig(Odysseus *config) {
     config->products = NULL;
 }
 
+/**
+ * @Purpose: Allibera la memòria reservada per a la configuració.
+ * @Parameters: config = configuració que s'ha d'alliberar.
+ * @Return: No retorna cap valor.
+ */
 void freeConfig(Odysseus *config) {
     if (config->files_path != NULL) free(config->files_path);
     if (config->name != NULL) free(config->name);
@@ -78,6 +93,12 @@ void freeConfig(Odysseus *config) {
     if (config->products != NULL) free(config->products);
 }
 
+/**
+ * @Purpose: Llegeix i valida la configuració d'Odysseus des d'un fitxer.
+ * @Parameters: fd = descriptor del fitxer; config = estructura on es desa la
+ *              configuració llegida.
+ * @Return: 1 si la configuració és vàlida o 0 si hi ha un error.
+ */
 int loadConfig(int fd, Odysseus *config) {
     char *buffer;
     char *aux;
@@ -189,6 +210,13 @@ int loadConfig(int fd, Odysseus *config) {
     return 1;
 }
 
+/**
+ * @Purpose: Inicia Odysseus, processa les ordres de l'usuari i allibera els
+ *          recursos abans d'acabar.
+ * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
+ *              d'ordres.
+ * @Return: 0 si acaba correctament o 1 si hi ha un error d'inici.
+ */
 int main(int argc, char **argv) {
     char *buffer;
     if (argc != 2) {

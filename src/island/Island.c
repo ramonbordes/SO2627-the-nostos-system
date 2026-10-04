@@ -1,6 +1,5 @@
-/***
- * Island.c - 
- lecutra de stok 
+/**
+ * procés Island
  */
 
 #define _GNU_SOURCE
@@ -14,7 +13,7 @@
 #include "../common/utils.h"
 #include  "../lib/sphragis.h"
 
-// signals
+// senyals
 #include <stdarg.h>
 #include <signal.h>
 #define print(x)        write(STDOUT_FILENO, x, strlen(x))
@@ -24,7 +23,7 @@
 typedef struct {
     char name[100];  // nom del producte
     int amount;  // en quilograms
-    int price;  // expressat en gold per quilogram   
+    int price;  // expressat en or per quilogram   
 } Stock;
 
 typedef struct {
@@ -34,17 +33,23 @@ typedef struct {
 } Route;
 
 typedef struct {
-    char *nom;  //nom de la illa
+    char *nom;  // nom de l'illa
     char *ruta; 
     char *ip;
     int port;
     int capacitat_port;
     int total_routes;
-    Route *rutes; // array de ids de les illes a les quals es pot navegar directament
+    Route *rutes; // matriu d'identificadors de les illes navegables directament
 } Island;
 
 int alliberar = 0;
 
+/**
+ * @Purpose: Llegeix els productes del fitxer d'estoc.
+ * @Parameters: filename = nom del fitxer; productes = array de productes;
+ *              total_productes = nombre de productes llegits.
+ * @Return: No retorna cap valor.
+ */
 void llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes) {
     int fd_stock = open(filename, O_RDONLY);
     if (fd_stock == -1) {
@@ -80,6 +85,12 @@ void llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes
     close(fd_stock);
 }
 
+/**
+ * @Purpose: Elimina les rutes que no corresponen a illes conegudes.
+ * @Parameters: island = configuració de l'illa; island_comprovacio = illes
+ *              conegudes que s'utilitzen per validar les rutes.
+ * @Return: No retorna cap valor.
+ */
 void  edit_island_config(Island *island, SPHRAGIS_Island *island_comprovacio){
 
     for(int i = 0; i < island->total_routes; i++){
@@ -105,6 +116,12 @@ void  edit_island_config(Island *island, SPHRAGIS_Island *island_comprovacio){
     }
 }
 
+/**
+ * @Purpose: Carrega la configuració d'una illa des d'un fitxer.
+ * @Parameters: island_filename = nom del fitxer de configuració; island =
+ *              estructura on es desa la configuració llegida.
+ * @Return: No retorna cap valor.
+ */
 void load_island_config(char *island_filename, Island *island) {
     
     int fd_island = open(island_filename, O_RDONLY);
@@ -114,139 +131,184 @@ void load_island_config(char *island_filename, Island *island) {
     }
 
     char *temp;
-    temp = read_until(fd_island, '\r');
-    island->nom = temp;
+    char *aux;
 
-    island->ruta = read_until(fd_island, '\n');
+    temp = read_until(fd_island, '\n');
+    island->nom = trimString(temp);
+    free(temp);
+
+    temp = read_until(fd_island, '\n');
+    island->ruta = trimString(temp);
+    free(temp);
 
     temp = read_until(fd_island, ' ');
-    island->ip = temp;
-
-    temp = read_until(fd_island, '\n');
-    if(temp == NULL){
-        print("Error reading island file_port!\n");
-    }else {
-        island->port = atoi(temp);
-        free(temp);
-    }
-
-    temp = read_until(fd_island, '\n');
-    if(temp == NULL){
-        print("Error reading island file_cap!\n");
-    }else {
-        island->capacitat_port = atoi(temp);
-        free(temp);
-    }
-
-    temp = read_until(fd_island, '\n');
-    //llegir ----ROUTES----
+    island->ip = trimString(temp);
     free(temp);
+
+    temp = read_until(fd_island, '\n');
+    aux = trimString(temp);
+    free(temp);
+    if(aux == NULL){
+        print("Error reading island file_port!\n");
+    } else {
+        island->port = atoi(aux);
+        free(aux);
+    }
+
+    temp = read_until(fd_island, '\n');
+    aux = trimString(temp);
+    free(temp);
+    if (aux == NULL) {
+        print("Error reading island file_cap!\n");
+    } else {
+        island->capacitat_port = atoi(aux);
+        free(aux);
+    }
+
+    temp = read_until(fd_island, '\n'); //llegir ----ROUTES----
+    free(temp);
+    
     island->total_routes = 0;
     island->rutes = NULL;
     SPHRAGIS_Island island_comprovacio;
 
-    island_comprovacio.name = island->nom;
+    island_comprovacio.name = strdup(island->nom);
     island_comprovacio.known_islands = NULL;
     island_comprovacio.known_island_count = 0;
 
     while (1) {
-        temp = read_until(fd_island, ' ');
-        if (temp == NULL) break;          
+        Route r;
+        temp = read_until(fd_island, '\n');
+        if (temp == NULL) break;
 
-        Route *noves_rutes = realloc(island->rutes, (island->total_routes + 1) * sizeof(Route));
-        if (noves_rutes == NULL) {
+        char *line = trimString(temp);
+        free(temp);
+        int token_count;
+        char **tokens = splitString(line, &token_count, ' ');
+        free(line);
+
+        if (token_count != 3) {
+            print("Error reading route. Skipping this route.\n");
+            for (int i = 0; i < token_count; i++) free(tokens[i]);
+            free(tokens);
+            break;
+        }
+
+        r.nom = strdup(tokens[0]);
+        r.ip = strdup(tokens[1]);
+        if (isInteger(tokens[2])) r.port = atoi(tokens[2]);
+        else {
+            print("Error reading route. Skipping this route.\n");
+            for (int i = 0; i < token_count; i++) free(tokens[i]);
+            free(tokens);
+            break;
+        }
+
+        island->rutes = (Route *)realloc(island->rutes, (island->total_routes + 1) * sizeof(Route));
+        island->rutes[island->total_routes] = r;
+        island->total_routes++;
+
+        island_comprovacio.known_islands = (char **)realloc(
+            island_comprovacio.known_islands,
+            (island_comprovacio.known_island_count + 1) * sizeof(char *)
+        );
+        island_comprovacio.known_islands[island_comprovacio.known_island_count] = strdup(r.nom);
+        island_comprovacio.known_island_count++;
+
+        for (int i = 0; i < token_count; i++) free(tokens[i]);
+        free(tokens);
+
+        /*temp = read_until(fd_island, ' ');
+        if (temp == NULL) break;    
+
+        island->rutes = realloc(island->rutes, (island->total_routes + 1) * sizeof(Route));
+        if (island->rutes == NULL) {
             print("Error allocating island routes!\n");
             free(temp);
             break;
         }
-        island->rutes = noves_rutes;
-        island->rutes[island->total_routes].nom = temp;
+        island->rutes[island->total_routes].nom = trimString(temp);
+        free(temp);
 
-        island->rutes[island->total_routes].ip = read_until(fd_island, ' ');
+        temp = read_until(fd_island, ' ');
+        island->rutes[island->total_routes].ip = trimString(temp);
+        free(temp);
 
         temp = read_until(fd_island, '\n');
-        if(temp == NULL){
+        if (temp == NULL) print("cacaaaa\n");
+        aux = trimString(temp);
+        free(temp);
+        if(aux == NULL){
             print("Error reading island file!\n");
         }else{
-            island->rutes[island->total_routes].port = atoi(temp);
+            island->rutes[island->total_routes].port = atoi(aux);
+            free(aux);
         }
-        free(temp);
-       
 
-        char **noves_known_islands = realloc(
-            island_comprovacio.known_islands,
-            (island_comprovacio.known_island_count + 1) *
-                sizeof(*island_comprovacio.known_islands)
+        island_comprovacio.known_islands = realloc(
+            island_comprovacio.known_islands, 
+            (island_comprovacio.known_island_count + 1) * sizeof(char *)
         );
-        if (noves_known_islands == NULL) {
+
+        if (island_comprovacio.known_islands == NULL) {
             print("Error allocating known islands!\n");
             free(island->rutes[island->total_routes].nom);
             free(island->rutes[island->total_routes].ip);
             break;
         }
 
-        island_comprovacio.known_islands = noves_known_islands;
-        island_comprovacio.known_islands[
-            island_comprovacio.known_island_count
-        ] = strdup(island->rutes[island->total_routes].nom);
-        if (island_comprovacio.known_islands[
-                island_comprovacio.known_island_count
-            ] == NULL) {
-            print("Error duplicating known island name!\n");
-            break;
-        }
+        island_comprovacio.known_islands[island_comprovacio.known_island_count] = strdup(island->rutes[island->total_routes].nom);
         island_comprovacio.known_island_count++;
 
          
-        island->total_routes++;
+        island->total_routes++;*/
     }
+    close(fd_island);
     
-    if(SPHRAGIS_filter_island_configuration(&island_comprovacio) != island->total_routes){
+    if (SPHRAGIS_filter_island_configuration(&island_comprovacio) != island->total_routes) {
        edit_island_config(island, &island_comprovacio);   
     }
 
+
+
+    free(island_comprovacio.name);
     for (int i = 0; i < island_comprovacio.known_island_count; i++) {
         free(island_comprovacio.known_islands[i]);
     }
     free(island_comprovacio.known_islands);
-
-    close(fd_island);
 }
 
-
-void kctrlc() {
+/**
+ * @Purpose: Gestiona el senyal d'interrupció i indica que el procés ha d'acabar.
+ * @Parameters: Cap.
+ * @Return: No retorna cap valor.
+ */
+void handleCtrlC() {
     print("\nIsland closes its port.\n");
     alliberar = 1;
 }
 
-void ksighandler(int signum) {
-    switch (signum) {
-        case SIGINT:
-            kctrlc();
-            break;
-        default:
-            print("[WARNING] SIGNAL no gestionada.\n");
-            signal(signum, ksighandler);
-            break;
-    } 
-}
-
-
-
+/**
+ * @Purpose: Inicia el procés de l'illa, carrega les dades i espera senyals.
+ * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
+ *              d'ordres.
+ * @Return: 0 si acaba correctament o 1 si els arguments no són vàlids.
+ */
 int main(int argc, char ** argv){
-    
+    char *buffer;
+
     if (argc != 3) {
-        print("./S0 <stock file> <island file>\n");
+        asprintf(&buffer, "%s <config.dat> <stock.db>\n", argv[0]);
+        print(buffer);
+        free(buffer);
         return(1);
     }
     // Si argc == 3 --> guarda els noms dels fitxers
     char *island_filename = argv[1];
     char *stock_filename = argv[2];
-   
 
-    for(int i = 1; i < NSIG; i++) {
-        if (i != SIGKILL && i != SIGSTOP) signal(i, ksighandler); 
-    }
+    // Ctrl+C
+    signal(SIGINT, handleCtrlC);
 
     Stock *productes = NULL;
  
@@ -260,8 +322,6 @@ int main(int argc, char ** argv){
 
     load_island_config(island_filename, &island);   
     
-
-    char *buffer;
 
     asprintf(&buffer,"Island %s initialized.\n", island.nom);
     print(buffer);

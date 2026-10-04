@@ -1,5 +1,5 @@
 /**
- * Ithaca
+ * Procés Ithaca
  */
 #define _GNU_SOURCE
 #include <sys/types.h>
@@ -8,7 +8,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
-////// signals
+////// senyals
 #include <stdarg.h>
 #include <signal.h>
 #include <time.h>
@@ -33,17 +33,27 @@ typedef struct {
     char *destination;
     int reward;
     int id;
-} Voyages;
+} Voyage;
 
 int alliberar = 0;
 
-void handleSIGINT() {
+/**
+ * @Purpose: Gestiona el senyal d'interrupció d'Ithaca.
+ * @Parameters: Cap.
+ * @Return: No retorna cap valor.
+ */
+void handleCtrlC() {
     print("Ithaca closes the harbor.\n");
     alliberar = 1;
 }
 
 
-
+/**
+ * @Purpose: Carrega la configuració d'Ithaca des d'un fitxer.
+ * @Parameters: filename = nom del fitxer; ithaca = estructura on es desa la
+ *              configuració llegida.
+ * @Return: No retorna cap valor.
+ */
 void carrega_config_ithaca(char *filename, Ithaca *ithaca) {
     int fd = open(filename, O_RDONLY);
     if (fd == -1) {
@@ -70,7 +80,13 @@ void carrega_config_ithaca(char *filename, Ithaca *ithaca) {
     close(fd);
 }
 
-int carrega_viajes(char *filename, Voyages **voyages) {
+
+/**
+ * @Purpose: Llegeix els viatges d'un fitxer i els desa en un array.
+ * @Parameters: filename = nom del fitxer; voyages = array de viatges llegits.
+ * @Return: Nombre de viatges llegits.
+ */
+int carrega_viajes(char *filename, Voyage **voyages) {
     int fd = open(filename, O_RDONLY);
     if (fd == -1) {
         perror("Error opening voyages file");
@@ -83,7 +99,7 @@ int carrega_viajes(char *filename, Voyages **voyages) {
     char *temp;
 
     while (1) {
-        Voyages aux;
+        Voyage aux;
         temp = read_until(fd, ' ');
         if (temp == NULL) {
             break;
@@ -100,7 +116,7 @@ int carrega_viajes(char *filename, Voyages **voyages) {
                 free(temp);
             }
         
-            *voyages = realloc(*voyages, (count + 1) * sizeof(Voyages));
+            *voyages = realloc(*voyages, (count + 1) * sizeof(Voyage));
             (*voyages)[count] = aux;
             count++;
         }
@@ -112,23 +128,12 @@ int carrega_viajes(char *filename, Voyages **voyages) {
     return count;
 }
 
-void kctrlc() {
-    print("\nIsland closes its port.\n");
-    alliberar = 1;
-}
-
-void ksighandler(int signum) {
-    switch (signum) {
-        case SIGINT:
-            kctrlc();
-            break;
-        default:
-            print("[WARNING] SIGNAL no gestionada.\n");
-            signal(signum, ksighandler);
-            break;
-    } 
-}
-
+/**
+ * @Purpose: Inicia Ithaca, carrega la configuració i espera senyals.
+ * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
+ *              d'ordres.
+ * @Return: 0 si acaba correctament o 1 si els arguments no són vàlids.
+ */
 int main(int argc, char **argv) {
    
     if (argc != 3) {
@@ -141,12 +146,11 @@ int main(int argc, char **argv) {
 
     int voyages_count = 0;
     
-    for(int i = 1; i < NSIG; i++) {
-        if (i != SIGKILL && i != SIGSTOP) signal(i, ksighandler); 
-    }
+    // Ctrl+C
+    signal(SIGINT, handleCtrlC);
 
     Ithaca ithaca;
-    Voyages *voyages = NULL;
+    Voyage *voyages = NULL;
 
     carrega_config_ithaca(config_filename, &ithaca);
     voyages_count = carrega_viajes(voyages_filename, &voyages);

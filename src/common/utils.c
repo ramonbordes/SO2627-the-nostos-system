@@ -63,6 +63,8 @@ int isInteger(char *str) {
  * @return punter a una nova string "trimejada"
  */
 char *trimString(char *str) {
+    if (str == NULL) return NULL;
+
     char *new = NULL;
     if (str[0] == '\0') {
         return strdup("");
