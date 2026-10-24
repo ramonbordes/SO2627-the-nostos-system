@@ -1,0 +1,47 @@
+#ifndef _UTILS_H_
+#define _UTILS_H_
+
+#define print(x)        write(STDOUT_FILENO, x, strlen(x))
+#define print_fd(fd, x) write(fd, x, strlen(x))
+
+////////////// colors
+#define RED "\e[31m"
+#define GREEN "\e[32m"
+#define YELLOW "\e[33m"
+#define BLUE "\e[34m"
+#define MAGENTA "\e[35m"
+#define CYAN "\e[36m"
+#define RESET "\e[0m"
+
+/**
+ * Llegeix caracters d'un FD fins encontrar un caracter concreto
+ * @param fd file descriptor del fitxer a llegir
+ * @param delimiter caracter que marca el final de la lectura
+ * @return punter a la cadena llegida (delimitador no inclòs) o NULL (si falla)
+ */
+char *read_until(int fd, char delimiter);
+
+/**
+ * Comprova si una string esta formada exclusivament per nombres enters
+ * @param str string a comprovar
+ * @return 1 si és un enter vàlid, sino 0
+ */
+int isInteger(char *str);
+
+/**
+ * Treu els espais, tabuladors, retorns de carro o retorns de línia d'una string
+ * @param str string a "trimejar"
+ * @return punter a una nova string "trimejada"
+ */
+char *trimString(char *str);
+
+/**
+ * Converteix les minúscules d'una cadena a majúscules
+ * @param str String a convertir a Majúscules
+ */
+void toUpperCase(char *str);
+
+char **splitString(char *str, int *count, char delimitador);
+
+
+#endif
