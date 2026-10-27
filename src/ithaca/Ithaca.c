@@ -15,8 +15,20 @@
 ////// threads
 #include <pthread.h>
 
+#include <errno.h>
+
 #include "../common/utils.h"
 #include  "../lib/sphragis.h"
+#include "../common/communication.h"
+
+#define ERR_CODE_SOCKET -1
+#define ERR_ARGS "ERROR: The number of arguments is not 2."
+#define ERR_SOCKET "ERROR: Could not create socket\n"
+#define ERR_CONV_IP "ERROR: Could not convert IP address\n"
+#define ERR_BIND "ERROR: Could not bind to port\n"
+#define ERR_ACCEPT "ERROR accepting connection\n"
+#define MAX_CONN 10
+#define ERR_SLCT "Error waiting for connections\n"
 
 typedef struct {
     char *name;
@@ -34,6 +46,11 @@ typedef struct {
 
 // vars globals
 int alliberar = 0;
+fd_set current_sockets;
+fd_set ready_sockets;
+int listenFD;
+int *conn = NULL;
+int totalConnected = 0;
 
 /**
  * @Purpose: Gestiona el senyal d'interrupció d'Ithaca.
@@ -86,6 +103,8 @@ int carrega_config_ithaca(int fd, Ithaca *ithaca) {
 }
 
 
+
+
 /**
  * Llegeix els viatges d'un fitxer i els desa en un array.
  * @param fd file descriptor del fitxer de viatges
@@ -115,7 +134,7 @@ int carrega_viajes(int fd, Voyage **voyages) {
                 aux.reward = atoi(temp);
                 free(temp);
             }
-        
+
             *voyages = realloc(*voyages, (count + 1) * sizeof(Voyage));
             (*voyages)[count] = aux;
             count++;
@@ -125,7 +144,16 @@ int carrega_viajes(int fd, Voyage **voyages) {
 
     return count;
 }
+/*
+ * @Purpose: Atén les peticions d'Odysseus.
+ * @Parameters: fd_client = descriptor del client.
+ * @Return: No retorna cap valor.
+ */
+void *atendre_odysseus(void *arg) {
+    ///TODO: Implement the logic for handling Odysseus requests
 
+    return NULL;
+}
 /**
  * @Purpose: Inicia Ithaca, carrega la configuració i espera senyals.
  * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
@@ -161,13 +189,16 @@ int main(int argc, char **argv) {
         asprintf(&buffer, "Error reading config file!\n");
         print(buffer);
         free(buffer);
+        free(ithaca.name);
+        free(ithaca.path);
+        free(ithaca.ip);
         return 1;
     }
     close (fd);
 
     fd = open(voyages_filename, O_RDONLY);
     if (fd < 0) {
-        asprintf(&buffer, "Cannot open config file '%s'.\n", config_filename);
+        asprintf(&buffer, "Cannot open config file '%s'.\n", voyages_filename);
         print(buffer);
         free(buffer);
         return 1;
@@ -181,10 +212,72 @@ int main(int argc, char **argv) {
     free(buffer);
     print("Waiting for Odysseus...\n");
 
-    while (!alliberar) {
-        pause();
+    // mirar conexions
+
+   // passar el ip i port de la config 
+    listenFD = COM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);
+
+    if (listenFD < 0) {
+        return 1;
     }
-    
+
+    // al principi no hi ha cap connexió    
+    FD_ZERO(&current_sockets);
+    FD_SET(listenFD, &current_sockets);
+
+    // començar a escoltar connexions entrants
+    while (!alliberar) {
+        // Make a copy because select is destructive
+        ready_sockets = current_sockets;
+
+        // Wait for activity on any socket
+        int activity = select(FD_SETSIZE, &ready_sockets, NULL, NULL, NULL);
+
+        if (activity < 0 && errno != EINTR) {
+            print("Error waiting for socket activity.\n");
+            continue;
+        }
+
+        // Loop through all FDs
+        for (int i = 3; i < FD_SETSIZE; i++) {
+            if (FD_ISSET(i, &ready_sockets)) {
+
+                // Handle new client connection
+                if (i == listenFD) {
+
+                    // Accept the client
+                    int clientFD = accept(listenFD, NULL, NULL);
+                    // Add new client to connection list
+                    if (conn == NULL) {
+                        conn = malloc(sizeof(int));
+                    } else {
+                        conn = realloc(conn, (totalConnected + 1) * sizeof(int));
+                    }
+
+                    conn[totalConnected] = clientFD;
+                    totalConnected++;
+
+                    // Add fd to the permanent set
+                    FD_SET(clientFD, &current_sockets);
+                    ///TODO: print a message indicating a new client has connected
+                   
+                    print("Odysseus connected.\n");
+
+                }  else {
+                    // Handle client message
+
+                    pthread_t client_thread;
+                    int *client_fd = malloc(sizeof(int));
+
+                    *client_fd = i;
+
+                    pthread_create(&client_thread, NULL, atendre_odysseus, client_fd);
+
+                }
+            }
+        }
+    }
+
     //frees
     free(ithaca.name);
     free(ithaca.path);
