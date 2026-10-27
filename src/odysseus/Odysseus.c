@@ -106,27 +106,27 @@ int loadConfig(int fd, Odysseus *config) {
     initConfig(config);
 
     // file path
-    config->files_path = read_until(fd, '\n');
+    config->files_path = UTILS_read_until(fd, '\n');
     if (config->files_path == NULL) {
         return 0;
     }
     // Nom
-    config->name = read_until(fd, ' ');
+    config->name = UTILS_read_until(fd, ' ');
     if (config->name == NULL) {
         return 0;
     }
     // IP i PORT Ithaca
-    config->ithaca_ip = read_until(fd, ' ');
+    config->ithaca_ip = UTILS_read_until(fd, ' ');
     if (config->ithaca_ip == NULL) {
         return 0;
     }
-    buffer = read_until(fd, '\n');
+    buffer = UTILS_read_until(fd, '\n');
     if (buffer == NULL) {
         return 0;
     } else {
-        aux = trimString(buffer);
+        aux = UTILS_trimString(buffer);
         free(buffer);
-        if (isInteger(aux)) {
+        if (UTILS_isInteger(aux)) {
             config->ithaca_port = atoi(aux);
             free(aux);
         } else {
@@ -135,17 +135,17 @@ int loadConfig(int fd, Odysseus *config) {
     }
 
     // IP i PORT Aeaea
-    config->aeaea_ip = read_until(fd, ' ');
+    config->aeaea_ip = UTILS_read_until(fd, ' ');
     if (config->aeaea_ip == NULL) {
         return 0;
     } 
-    buffer = read_until(fd, '\n');
+    buffer = UTILS_read_until(fd, '\n');
     if (buffer == NULL) {
         return 0;
     } else {
-        aux = trimString(buffer);
+        aux = UTILS_trimString(buffer);
         free(buffer);
-        if (isInteger(aux)) {
+        if (UTILS_isInteger(aux)) {
             config->aeaea_port = atoi(aux);
             free(aux);
         } else {
@@ -154,13 +154,13 @@ int loadConfig(int fd, Odysseus *config) {
         }
     }
 
-    buffer = read_until(fd, '\n');
+    buffer = UTILS_read_until(fd, '\n');
     if (buffer == NULL) {
         return 0;
     } else {
-        aux = trimString(buffer);
+        aux = UTILS_trimString(buffer);
         free(buffer);
-        if (isInteger(aux)) {
+        if (UTILS_isInteger(aux)) {
             config->money = atoi(aux);
             free(aux);
         } else {
@@ -168,13 +168,13 @@ int loadConfig(int fd, Odysseus *config) {
             return 0;
         }
     }
-    buffer = read_until(fd, '\n');
+    buffer = UTILS_read_until(fd, '\n');
     if (buffer == NULL) {
         return 0;
     } else {
-        aux = trimString(buffer);
+        aux = UTILS_trimString(buffer);
         free(buffer);
-        if (isInteger(aux)) {
+        if (UTILS_isInteger(aux)) {
             config->product_count = atoi(aux);
             free(aux);
         } else {
@@ -188,17 +188,17 @@ int loadConfig(int fd, Odysseus *config) {
     for (int i = 0; i < config->product_count; i++) {
         
         // nom
-        config->products[i].name = read_until(fd, ' ');
+        config->products[i].name = UTILS_read_until(fd, ' ');
         if (config->products[i].name == NULL) {
             return 0;
         }
-        buffer = read_until(fd, '\n');
+        buffer = UTILS_read_until(fd, '\n');
         if (buffer == NULL) {
             return 0;
         } else {
-            char *aux = trimString(buffer);
+            char *aux = UTILS_trimString(buffer);
             free(buffer);
-            if (isInteger(aux)) {
+            if (UTILS_isInteger(aux)) {
                 config->products[i].amount = atoi(aux);
                 free(aux);
             } else {
@@ -240,11 +240,9 @@ int main(int argc, char **argv) {
 
     Odysseus config;
     if (loadConfig(fd, &config) == 0) {
-        print("caca de vaca :(\n");
         freeConfig(&config);
         return 1;
     }
-    print("[debug] config ok :)\n");
     close(fd);
 
     asprintf(&buffer, "Odysseus %s is ready to sail.\n", config.name);
@@ -254,15 +252,15 @@ int main(int argc, char **argv) {
     while (running) {
         print(PROMPT);
 
-        char *command = read_until(STDIN_FILENO, '\n');
+        char *command = UTILS_read_until(STDIN_FILENO, '\n');
         char *dup = strdup(command);
         free(command);
-        command = trimString(dup);
+        command = UTILS_trimString(dup);
         free(dup);
-        toUpperCase(command);
+        UTILS_toUpperCase(command);
 
         int arg_count;
-        char **cmd_args = splitString(command, &arg_count, ' ');
+        char **cmd_args = UTILS_splitString(command, &arg_count, ' ');
 
         char *buff;
         asprintf(&buff, "[debug] # args = %d\n", arg_count);
@@ -298,7 +296,7 @@ int main(int argc, char **argv) {
                 print("Unknown command\n");
             }
         } else if (!strcmp(cmd_args[0], CMD_ACCEPT)) {
-            if (arg_count != 2 || (arg_count == 2 && !isInteger(cmd_args[1]))) {
+            if (arg_count != 2 || (arg_count == 2 && !UTILS_isInteger(cmd_args[1]))) {
                 print("Usage: ACCEPT <ID>");
             } else {
 
@@ -316,7 +314,7 @@ int main(int argc, char **argv) {
 
             }
         } else if (!strcmp(cmd_args[0], CMD_BUY)) {
-            if (arg_count != 3 || (arg_count == 3 && !isInteger(cmd_args[2]))) {
+            if (arg_count != 3 || (arg_count == 3 && !UTILS_isInteger(cmd_args[2]))) {
                 print("Usage: BUY <product> <amount>\n");
             } else {
 
@@ -325,7 +323,7 @@ int main(int argc, char **argv) {
 
             }
         } else if (!strcmp(cmd_args[0], CMD_SELL)) {
-            if (arg_count != 3 || (arg_count == 3 && !isInteger(cmd_args[2]))) {
+            if (arg_count != 3 || (arg_count == 3 && !UTILS_isInteger(cmd_args[2]))) {
                 print("Usage: SELL <product> <amount>\n");
             } else {
 

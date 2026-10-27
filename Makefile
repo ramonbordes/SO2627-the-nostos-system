@@ -1,4 +1,9 @@
+VALGRIND_FLAGS = --leak-check=full --track-origins=yes
+ISLAND_STOCK ?= data/island/stock.db
+
 all: clean Odysseus Ithaca Island
+
+.PHONY: all clean valgrind-Odysseus valgrind-Ithaca valgrind-Island
 
 ### Executables ###
 
@@ -10,6 +15,17 @@ Ithaca: src/obj/Ithaca.o src/obj/utils.o
 
 Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o
 	gcc src/obj/Island.o src/obj/utils.o src/lib/sphragis.o -o Island -g -Wall -Wextra
+
+### Valgrind ###
+
+valgrind-Odysseus: Odysseus
+	valgrind $(VALGRIND_FLAGS) ./Odysseus config/odysseus/polyphemus.dat
+
+valgrind-Ithaca: Ithaca
+	valgrind $(VALGRIND_FLAGS) ./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat
+
+valgrind-Island: Island
+	valgrind $(VALGRIND_FLAGS) ./Island config/island/aeaea.dat $(ISLAND_STOCK)
 
 ### Object files ###
 

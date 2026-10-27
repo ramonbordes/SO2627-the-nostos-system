@@ -48,13 +48,13 @@ int alliberar = 0;
  * @Purpose: Llegeix els productes del fitxer d'estoc.
  * @Parameters: filename = nom del fitxer; productes = array de productes;
  *              total_productes = nombre de productes llegits.
- * @Return: No retorna cap valor.
+ * @Return: 1 si el fitxer s'ha llegit correctament o 0 si no es pot obrir
+ *          o hi ha un error de lectura.
  */
-void llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes) {
+int llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes) {
     int fd_stock = open(filename, O_RDONLY);
     if (fd_stock == -1) {
-        print("Cannot open stock file!\n");
-        return;
+        return 0;
     }
 
     *productes = NULL;
@@ -69,7 +69,7 @@ void llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes
             print("Error reading stock!\n");
             free(*productes);
             close(fd_stock);
-            return;
+            return 0;
         }
         if (mida < (int)sizeof(Stock)) {
 
@@ -83,6 +83,7 @@ void llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes
         
     }
     close(fd_stock);
+    return 1;
 }
 
 /**
@@ -120,33 +121,32 @@ void  edit_island_config(Island *island, SPHRAGIS_Island *island_comprovacio){
  * @Purpose: Carrega la configuració d'una illa des d'un fitxer.
  * @Parameters: island_filename = nom del fitxer de configuració; island =
  *              estructura on es desa la configuració llegida.
- * @Return: No retorna cap valor.
+ * @Return: 1 si la configuració s'ha carregat o 0 si no es pot obrir.
  */
-void load_island_config(char *island_filename, Island *island) {
+int load_island_config(char *island_filename, Island *island) {
     
     int fd_island = open(island_filename, O_RDONLY);
     if (fd_island < 0) {
-        print("Cannot open island file!");
-        return;
+        return 0;
     }
 
     char *temp;
     char *aux;
 
-    temp = read_until(fd_island, '\n');
-    island->nom = trimString(temp);
+    temp = UTILS_read_until(fd_island, '\n');
+    island->nom = UTILS_trimString(temp);
     free(temp);
 
-    temp = read_until(fd_island, '\n');
-    island->ruta = trimString(temp);
+    temp = UTILS_read_until(fd_island, '\n');
+    island->ruta = UTILS_trimString(temp);
     free(temp);
 
-    temp = read_until(fd_island, ' ');
-    island->ip = trimString(temp);
+    temp = UTILS_read_until(fd_island, ' ');
+    island->ip = UTILS_trimString(temp);
     free(temp);
 
-    temp = read_until(fd_island, '\n');
-    aux = trimString(temp);
+    temp = UTILS_read_until(fd_island, '\n');
+    aux = UTILS_trimString(temp);
     free(temp);
     if(aux == NULL){
         print("Error reading island file_port!\n");
@@ -155,8 +155,8 @@ void load_island_config(char *island_filename, Island *island) {
         free(aux);
     }
 
-    temp = read_until(fd_island, '\n');
-    aux = trimString(temp);
+    temp = UTILS_read_until(fd_island, '\n');
+    aux = UTILS_trimString(temp);
     free(temp);
     if (aux == NULL) {
         print("Error reading island file_cap!\n");
@@ -165,7 +165,7 @@ void load_island_config(char *island_filename, Island *island) {
         free(aux);
     }
 
-    temp = read_until(fd_island, '\n'); //llegir ----ROUTES----
+    temp = UTILS_read_until(fd_island, '\n'); //llegir ----ROUTES----
     free(temp);
     
     island->total_routes = 0;
@@ -178,13 +178,13 @@ void load_island_config(char *island_filename, Island *island) {
 
     while (1) {
         Route r;
-        temp = read_until(fd_island, '\n');
+        temp = UTILS_read_until(fd_island, '\n');
         if (temp == NULL) break;
 
-        char *line = trimString(temp);
+        char *line = UTILS_trimString(temp);
         free(temp);
         int token_count;
-        char **tokens = splitString(line, &token_count, ' ');
+        char **tokens = UTILS_splitString(line, &token_count, ' ');
         free(line);
 
         if (token_count != 3) {
@@ -196,7 +196,7 @@ void load_island_config(char *island_filename, Island *island) {
 
         r.nom = strdup(tokens[0]);
         r.ip = strdup(tokens[1]);
-        if (isInteger(tokens[2])) r.port = atoi(tokens[2]);
+        if (UTILS_isInteger(tokens[2])) r.port = atoi(tokens[2]);
         else {
             print("Error reading route. Skipping this route.\n");
             for (int i = 0; i < token_count; i++) free(tokens[i]);
@@ -218,50 +218,6 @@ void load_island_config(char *island_filename, Island *island) {
         for (int i = 0; i < token_count; i++) free(tokens[i]);
         free(tokens);
 
-        /*temp = read_until(fd_island, ' ');
-        if (temp == NULL) break;    
-
-        island->rutes = realloc(island->rutes, (island->total_routes + 1) * sizeof(Route));
-        if (island->rutes == NULL) {
-            print("Error allocating island routes!\n");
-            free(temp);
-            break;
-        }
-        island->rutes[island->total_routes].nom = trimString(temp);
-        free(temp);
-
-        temp = read_until(fd_island, ' ');
-        island->rutes[island->total_routes].ip = trimString(temp);
-        free(temp);
-
-        temp = read_until(fd_island, '\n');
-        if (temp == NULL) print("cacaaaa\n");
-        aux = trimString(temp);
-        free(temp);
-        if(aux == NULL){
-            print("Error reading island file!\n");
-        }else{
-            island->rutes[island->total_routes].port = atoi(aux);
-            free(aux);
-        }
-
-        island_comprovacio.known_islands = realloc(
-            island_comprovacio.known_islands, 
-            (island_comprovacio.known_island_count + 1) * sizeof(char *)
-        );
-
-        if (island_comprovacio.known_islands == NULL) {
-            print("Error allocating known islands!\n");
-            free(island->rutes[island->total_routes].nom);
-            free(island->rutes[island->total_routes].ip);
-            break;
-        }
-
-        island_comprovacio.known_islands[island_comprovacio.known_island_count] = strdup(island->rutes[island->total_routes].nom);
-        island_comprovacio.known_island_count++;
-
-         
-        island->total_routes++;*/
     }
     close(fd_island);
     
@@ -276,6 +232,7 @@ void load_island_config(char *island_filename, Island *island) {
         free(island_comprovacio.known_islands[i]);
     }
     free(island_comprovacio.known_islands);
+    return 1;
 }
 
 /**
@@ -288,6 +245,9 @@ void handleCtrlC() {
     alliberar = 1;
 }
 
+void atendre_odysseus(void *args) {
+
+}
 /**
  * @Purpose: Inicia el procés de l'illa, carrega les dades i espera senyals.
  * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
@@ -314,13 +274,22 @@ int main(int argc, char ** argv){
  
     int total_productes = 0;
     
-    llegir_fitxer_stock(stock_filename, &productes, &total_productes);
+    if (llegir_fitxer_stock(stock_filename, &productes, &total_productes) == 0) {
+        asprintf(&buffer, "Cannot open or read stock file '%s'.\n", stock_filename);
+        print(buffer);
+        free(buffer);
+        return 1;
+    }
     
     //load config island
     
-    Island island;
+    Island island = {0};
 
-    load_island_config(island_filename, &island);   
+    if (load_island_config(island_filename, &island) == 0) {
+        print("Cannot open island configuration file.\n");
+        free(productes);
+        return 1;
+    }
     
 
     asprintf(&buffer,"Island %s initialized.\n", island.nom);
@@ -336,6 +305,28 @@ int main(int argc, char ** argv){
     print(buffer);
     free(buffer);
     
+
+    // crear socket servidor
+    
+    int listen_fd = UTILS_crear_socket_servidor(island.port);
+    fd_set set;
+    while (!sortir) {
+        FD_ZERO(&set);
+        FD_SET(listen_fd, &set);
+        ///TODO: com fer lo de la fifo, si un odiseus es desconnecta i es torna a connectar que retori tot com abans
+        select(maxfd + 1, &set, NULL, NULL, NULL);
+
+        if (FD_ISSET(listen_fd, &set)) {
+            int client_fd = accept(listen_fd, NULL, NULL);
+            if (n_odysseus >= MAX_ODYSSEUS) { enviar_error(client_fd); close(client_fd); }
+            else {
+                ClientArgs_t *a = malloc(sizeof(ClientArgs_t));
+                a->fd = client_fd;  a->shared = &dades;   // punter a l'estat compartit
+                pthread_create(&tid, NULL, atendre_odysseus, a);
+                pthread_detach(tid);
+            }
+        }
+    }
     
     while (!alliberar) {
         pause();
