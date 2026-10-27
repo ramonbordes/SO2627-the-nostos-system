@@ -1,7 +1,4 @@
-all: clean Odysseus Ithaca Island
-
-
-### Executables ###
+all: Odysseus Ithaca Island cleanObj
 
 Odysseus: src/obj/Odysseus.o src/obj/utils.o
 	gcc src/obj/Odysseus.o  src/obj/utils.o -o Odysseus -g -Wall -Wextra
@@ -12,18 +9,6 @@ Ithaca: src/obj/Ithaca.o src/obj/utils.o
 Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o
 	gcc src/obj/Island.o src/obj/utils.o src/lib/sphragis.o -o Island -g -Wall -Wextra
 
-### Valgrind ###
-
-valgrind-Odysseus: Odysseus
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/polyphemus.dat
-
-valgrind-Ithaca: Ithaca
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat
-
-valgrind-Island: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat data/island/Aeaea.db
-
-### Object files ###
 
 src/obj/Odysseus.o: src/odysseus/Odysseus.c src/common/utils.h
 	gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
@@ -37,7 +22,31 @@ src/obj/Island.o: src/island/Island.c src/common/utils.h
 src/obj/utils.o: src/common/utils.c src/common/utils.h
 	gcc src/common/utils.c -c -o src/obj/utils.o -g -Wall -Wextra
 
-### clean ###
+
+vIthaca: Ithaca
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat
+
+vPolyphemus: Odysseus
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/polyphemus.dat
+
+vTelemachus: Odysseus
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/telemachus.dat
+
+vAeaea: Island
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat data/island/Aeaea.db
+
+vAeolia: Island
+	valgrind --leak-check-full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat data/island/Aeolia.db
+
+vIsmarus: Island
+	valgrind --leak-check-full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat data/island/Ismarus.db
+
+vOgygia: Island
+	valgrind --leak-check-full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat data/island/Ogygia.db
+	
+
+cleanObj:
+	rm -f src/obj/*.o
 
 clean:
 	rm -f src/obj/*.o
