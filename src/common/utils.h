@@ -19,29 +19,29 @@
  * @param delimiter caracter que marca el final de la lectura
  * @return punter a la cadena llegida (delimitador no inclòs) o NULL (si falla)
  */
-char *read_until(int fd, char delimiter);
+char *UTILS_read_until(int fd, char delimiter);
 
 /**
  * Comprova si una string esta formada exclusivament per nombres enters
  * @param str string a comprovar
  * @return 1 si és un enter vàlid, sino 0
  */
-int isInteger(char *str);
+int UTILS_isInteger(char *str);
 
 /**
  * Treu els espais, tabuladors, retorns de carro o retorns de línia d'una string
  * @param str string a "trimejar"
  * @return punter a una nova string "trimejada"
  */
-char *trimString(char *str);
+char *UTILS_trimString(char *str);
 
 /**
  * Converteix les minúscules d'una cadena a majúscules
  * @param str String a convertir a Majúscules
  */
-void toUpperCase(char *str);
+void UTILS_toUpperCase(char *str);
 
-char **splitString(char *str, int *count, char delimitador);
+char **UTILS_splitString(char *str, int *count, char delimitador);
 
-
+void UTILS_crear_socket_servidor(int port);
 #endif

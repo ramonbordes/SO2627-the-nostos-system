@@ -1,5 +1,6 @@
 all: clean Odysseus Ithaca Island
 
+
 ### Executables ###
 
 Odysseus: src/obj/Odysseus.o src/obj/utils.o
@@ -10,6 +11,17 @@ Ithaca: src/obj/Ithaca.o src/obj/utils.o
 
 Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o
 	gcc src/obj/Island.o src/obj/utils.o src/lib/sphragis.o -o Island -g -Wall -Wextra
+
+### Valgrind ###
+
+valgrind-Odysseus: Odysseus
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/polyphemus.dat
+
+valgrind-Ithaca: Ithaca
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat
+
+valgrind-Island: Island
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat data/island/Aeaea.db
 
 ### Object files ###
 
