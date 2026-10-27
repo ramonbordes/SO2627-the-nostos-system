@@ -1,0 +1,43 @@
+#ifndef COMM_H_
+#define COMM_H_
+
+// Flags del protocol
+#define COMM_RESPONSE 0x80  // 1000 0000 bit 7
+#define COMM_ERROR 0x40     // 0100 0000 bit 6
+#define COMM_BINARY 0x20    // 0010 0000 bit 5
+#define COMM_RSVD_MASK 0x0F // 0000 1111 bits 4-0
+
+#define COMM_RESPONSE_ERR (COMM_RESPONSE | COMM_ERROR)
+#define COMM_BIN_RESPONSE (COMM_RESPONSE | COM_BINARY)
+
+// tipus de trames
+#define COMM_CONNECT 0x01       // connect ithaca
+#define COMM_LIST_VOYAGES 0x02
+#define COMM_ACCEPT 0x03
+#define COMM_CLAIM 0x04
+#define COMM_DISCONNECT 0x05    // desconnecta d'ithaca
+#define COMM_DOCK 0x10          // arribada a una illa
+#define COMM_LIST_MARKET 0x11
+#define COMM_BUY 0x12
+#define COMM_SELL 0x13
+#define COMM_BUY_MAP 0x14
+#define COMM_DELIVER 0x15
+#define COMM_SAIL 0x16          // marxa d'una illa / tanca controladament
+// tipus missatges per transferencia fitxers
+#define COMM_FILE_HEADER 0x20
+#define COMM_FILE_READY 0x22
+#define COMM_FILE_DATA 0x21
+#define COMM_FILE_ACK 0x23
+
+typedef struct {
+    uint8_t type;
+    uint8_t flags;
+    uint8_t data_len;
+    uint8_t data[253];
+} COMM_Message;
+
+
+// Capçaleres funcions
+
+
+#endif
