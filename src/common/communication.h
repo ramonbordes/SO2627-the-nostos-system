@@ -1,5 +1,5 @@
-#ifndef COMM_H_
-#define COMM_H_
+#ifndef _COMM_H_
+#define _COMM_H_
 
 // Flags del protocol
 #define COMM_RESPONSE 0x80  // 1000 0000 bit 7
