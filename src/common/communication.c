@@ -1,4 +1,4 @@
-#include "utils.h"
+#include "communication.h"
 
 #define _GNU_SOURCE
 #include <sys/types.h>
@@ -9,38 +9,42 @@
 #include <string.h>
 
 
+
+
 ///TODO: mirar si esta be del tot em dou de tmb posar le fd
 
 
-int UTILS_crear_socket_servidor(int port) {
-    int sockfd;
-    int opt = 1;
-    struct sockaddr_in server_addr;
 
-    sockfd = socket(AF_INET, SOCK_STREAM, 0);
-    if (sockfd < 0) {
-        print("Error creating socket\n");
-        return -1;
+int COM_listenCommunication(char *ip, int port) {
+    struct sockaddr_in s_addr;
+    int fd_socket = -1;
+
+    fd_socket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+
+    if (fd_socket < 0) {
+        printR(ERR_SOCKET);
+        return ERR_CODE_SOCKET;
     }
 
-    ///TODO: quan es desconecta un odiseus i despres es torna a conectar que retori tot com abans
+    memset(&s_addr, 0, sizeof(s_addr));
+    s_addr.sin_family = AF_INET;
+    s_addr.sin_port = htons(port);
 
-    memset(&server_addr, 0, sizeof(server_addr));
-    server_addr.sin_family = AF_INET;
-    server_addr.sin_addr.s_addr = INADDR_ANY;
-    server_addr.sin_port = htons(port);
-
-    if (bind(sockfd, (struct sockaddr *)&server_addr, sizeof(server_addr)) < 0) {
-        print("Error binding socket\n");
-        close(sockfd);
-        return -1;
+    // s_addr.sin_addr.s_addr = INADDR_ANY;
+    
+    if (inet_pton(AF_INET, ip, &s_addr.sin_addr) < 0) {
+        print(ERR_CONV_IP);
+        close(fd_socket);
+        return ERR_CODE_SOCKET;
     }
 
-    if (listen(sockfd, 5) < 0) {
-        print("Error listening on socket\n");
-        close(sockfd);
-        return -1;
+    if (bind(fd_socket, (void *) &s_addr, sizeof(s_addr)) < 0) {
+        print(ERR_BIND);
+        close(fd_socket);
+        return ERR_CODE_SOCKET;
     }
 
-    return sockfd;
+    listen(fd_socket, MAX_CONN);
+
+    return fd_socket;
 }
