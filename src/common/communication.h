@@ -1,6 +1,8 @@
 #ifndef _COMM_H_
 #define _COMM_H_
 
+#include <stdint.h>
+
 // Flags del protocol
 #define COMM_RESPONSE 0x80  // 1000 0000 bit 7
 #define COMM_ERROR 0x40     // 0100 0000 bit 6

@@ -16,8 +16,9 @@
 #include <pthread.h>
 
 #include "../common/utils.h"
+#include "../common/communication.h"
+#include "terminal.h"
 
-#define READ_ERROR "Error reading from file"
 // comandes
 #define PROMPT "\n$ "
 #define CMD_CONNECT "CONNECT ITHACA"
@@ -55,21 +56,25 @@ typedef struct {
     Product *products;
 } Odysseus;
 
-// comandes CASE INSENSITIVE
-
 /**
- * @Purpose: Indica que el procés ha d'acabar quan rep una interrupció.
- * @Parameters: Cap.
- * @Return: No retorna cap valor.
+ * Handler del signal Ctrl+C
  */
 void handleSIGINT() {
+    // Tanca el FD 0 per deixar d'esperar l'ENTER
+    close(STDIN_FILENO);
     running = 0;
 }
+/**
+ * Handler del SIGALRM
+ */
+void handleSIGALRM() {
+    ///TODO:
+}
+
 
 /**
- * @Purpose: Inicialitza els camps de la configuració d'Odysseus.
- * @Parameters: config = configuració que s'ha d'inicialitzar.
- * @Return: No retorna cap valor.
+ * Inicialitza els camps de la configuració d'Odysseus.
+ * @param config struct Odysseus on es guardara la config
  */
 void initConfig(Odysseus *config) {
     config->files_path = NULL;
@@ -80,9 +85,8 @@ void initConfig(Odysseus *config) {
 }
 
 /**
- * @Purpose: Allibera la memòria reservada per a la configuració.
- * @Parameters: config = configuració que s'ha d'alliberar.
- * @Return: No retorna cap valor.
+ * Allibera la memòria reservada per a la configuració.
+ * @param config configuració que s'ha d'alliberar.
  */
 void freeConfig(Odysseus *config) {
     if (config->files_path != NULL) free(config->files_path);
@@ -183,8 +187,8 @@ int loadConfig(int fd, Odysseus *config) {
         }
     }
 
-    ///TODO: llegir product_count productes
     config->products = (Product *)malloc(sizeof(Product) * config->product_count);
+
     for (int i = 0; i < config->product_count; i++) {
         
         // nom
@@ -229,6 +233,7 @@ int main(int argc, char **argv) {
     char *config_file = argv[1];
 
     signal(SIGINT, handleSIGINT);
+    signal(SIGALRM, handleSIGALRM);
 
     int fd = open(config_file, O_RDONLY);
     if (fd < 0) {
@@ -250,22 +255,12 @@ int main(int argc, char **argv) {
     free(buffer);
 
     while (running) {
-        print(PROMPT);
-
-        char *command = UTILS_read_until(STDIN_FILENO, '\n');
-        char *dup = strdup(command);
-        free(command);
-        command = UTILS_trimString(dup);
-        free(dup);
-        UTILS_toUpperCase(command);
+        char *command = TERM_getCommand();
+        if (command == NULL) break;
 
         int arg_count;
-        char **cmd_args = UTILS_splitString(command, &arg_count, ' ');
-
-        char *buff;
-        asprintf(&buff, "[debug] # args = %d\n", arg_count);
-        print(buff);
-        free(buff);
+        char **cmd_args;
+        int option = TERM_parseCommand(command, &arg_count, &cmd_args);
 
         if (arg_count == 0) {
             for (int i = 0; i < arg_count; i++) free(cmd_args[i]);
@@ -274,93 +269,47 @@ int main(int argc, char **argv) {
             continue;
         }
 
-        if (!strcmp(cmd_args[0], "CONNECT")) {
-            if (arg_count == 2 && !strcmp(cmd_args[1], "ITHACA")) {
-
-                // CONNECT ITHACA
-                print(COMMAND_OK);
-
-            } else print("Unknown command\n");
-        } else if (!strcmp(cmd_args[0], "LIST")) {
-            if (arg_count == 2 && !strcmp(cmd_args[1], "VOYAGES")) {
-
-                // LIST VOYAGES
-                print(COMMAND_OK);
-
-            } else if (arg_count == 2 && !strcmp(cmd_args[1], "MARKET")) {
-
-                // LIST MARKET
-                print(COMMAND_OK);
-
-            } else {
-                print("Unknown command\n");
-            }
-        } else if (!strcmp(cmd_args[0], CMD_ACCEPT)) {
-            if (arg_count != 2 || (arg_count == 2 && !UTILS_isInteger(cmd_args[1]))) {
-                print("Usage: ACCEPT <ID>");
-            } else {
-
-                // ACCEPT <ID>
-                print(COMMAND_OK);
-
-            }
-        } else if (!strcmp(cmd_args[0], CMD_SAIL)) {
-            if (arg_count != 2) {
-                print("Usage: SAIL <Island>\n");
-            } else {
-
-                // SAIL <Island>
-                print(COMMAND_OK);
-
-            }
-        } else if (!strcmp(cmd_args[0], CMD_BUY)) {
-            if (arg_count != 3 || (arg_count == 3 && !UTILS_isInteger(cmd_args[2]))) {
-                print("Usage: BUY <product> <amount>\n");
-            } else {
-
-                // BUY <product> <amount>
-                print(COMMAND_OK);
-
-            }
-        } else if (!strcmp(cmd_args[0], CMD_SELL)) {
-            if (arg_count != 3 || (arg_count == 3 && !UTILS_isInteger(cmd_args[2]))) {
-                print("Usage: SELL <product> <amount>\n");
-            } else {
-
-                // SELL <product> <amount>
-                print(COMMAND_OK);
-
-            }
-        } else if (arg_count == 1) {
-            if (!strcmp(cmd_args[0], CMD_MAP)) {
-
-                // MAP
-                print(COMMAND_OK);
-
-            } else if (!strcmp(cmd_args[0], CMD_STATUS)) {
-
-                // STATUS
-                print(COMMAND_OK);
-
-            } else if (!strcmp(cmd_args[0], CMD_DELIVER)) {
-
-                // DELIVER
-                print(COMMAND_OK);
-
-            } else if (!strcmp(cmd_args[0], CMD_CLAIM)) {
-
-                // CMD_CLAIM
-                print(COMMAND_OK);
-
-            } else {
-                print("Unknown command\n");
-            }
-        } else {
-            print("Unknown command\n");
+        switch (option) {
+            case OPTN_CONNECT_ITHACA:
+            print(COMMAND_OK);
+            break;
+            case OPTN_LIST_VOYAGES:
+            print(COMMAND_OK);
+            break;
+            case OPTN_ACCEPT:
+            print(COMMAND_OK);
+            break;
+            case OPTN_SAIL:
+            print(COMMAND_OK);
+            break;
+            case OPTN_MAP:
+            print(COMMAND_OK);
+            break;
+            case OPTN_LIST_MARKET:
+            print(COMMAND_OK);
+            break;
+            case OPTN_BUY:
+            print(COMMAND_OK);
+            break;
+            case OPTN_SELL:
+            print(COMMAND_OK);
+            break;
+            case OPTN_STATUS:
+            print(COMMAND_OK);
+            break;
+            case OPTN_DELIVER:
+            print(COMMAND_OK);
+            break;
+            case OPTN_CLAIM:
+            print(COMMAND_OK);
+            break;
+            default:    
+            // OPTN_UNKNOWN
+            break;
         }
+
         for (int i = 0; i < arg_count; i++) free(cmd_args[i]);
         free(cmd_args);
-
         free(command);
     }
 
@@ -368,5 +317,3 @@ int main(int argc, char **argv) {
 
     return 0;
 }
-
-///TODO: cuadrar Ctrl+C
