@@ -12,17 +12,6 @@
 #include "../common/communication.h"
 
 #define PROMPT "\n$ "
-#define CMD_CONNECT "CONNECT ITHACA"
-#define CMD_LIST_VOYAGES "LIST VOYAGES"
-#define CMD_ACCEPT "ACCEPT" // ACCEPT <#>
-#define CMD_SAIL "SAIL" // SAIL <Island>
-#define CMD_MAP "MAP"
-#define CMD_LIST_MARKET "LIST MARKET"
-#define CMD_BUY "BUY"   // BUY <product> <amount>
-#define CMD_SELL "SELL" // SELL <product> <amount>
-#define CMD_STATUS "STATUS"
-#define CMD_DELIVER "DELILVER"
-#define CMD_CLAIM "CLAIM"
 
 char *TERM_getCommand() {
     print(PROMPT);
@@ -52,19 +41,31 @@ int TERM_parseCommand(char *cmd, int *count, char ***args) {
     }
     if (!strcmp((*args)[0], "ACCEPT")) {
         if (*count == 2 && UTILS_isInteger((*args)[1])) return OPTN_ACCEPT;
-        else print("Usage: ACCEPT <ID>\n");
+        else {
+            print("Usage: ACCEPT <ID>\n");
+            return OPTN_UNKNOWN;
+        }
     }
     if (!strcmp((*args)[0], "SAIL")) {
         if (*count == 2) return OPTN_SAIL;
-        else print("Usage: SAIL <Island>\n");
+        else {
+            print("Usage: SAIL <Island>\n");
+            return OPTN_UNKNOWN;
+        }
     }
     if (!strcmp((*args)[0], "BUY")) {
         if (*count == 3 && UTILS_isInteger((*args)[2])) return OPTN_BUY;
-        else print("Usage: BUY <product> <amount>\n");
+        else {
+            print("Usage: BUY <product> <amount>\n");
+            return OPTN_UNKNOWN;
+        }
     }
     if (!strcmp((*args)[0], "SELL")) {
         if (*count == 3 && UTILS_isInteger((*args)[2])) return OPTN_SELL;
-        else print("Usage: SELL <product> <amount>\n");
+        else {
+            print("Usage: SELL <product> <amount>\n");
+            return OPTN_UNKNOWN;
+        }
     }
     if (*count == 1) {
         if (!strcmp((*args)[0], "MAP")) return OPTN_MAP;         // MAP

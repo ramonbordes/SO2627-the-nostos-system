@@ -51,10 +51,10 @@ char *UTILS_read_until(int fd, char delimiter){
 int UTILS_isInteger(char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
         if ((str[i] < '0' || str[i] > '9')) {
-            char *buffer;
+            /*char *buffer;
             asprintf(&buffer, "debuug: [%d]", str[i]);
             print(buffer);
-            free(buffer);
+            free(buffer);*/
             return 0;
         }
     }

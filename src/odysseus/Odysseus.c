@@ -62,6 +62,7 @@ typedef struct {
 void handleSIGINT() {
     // Tanca el FD 0 per deixar d'esperar l'ENTER
     close(STDIN_FILENO);
+    print("\n");
     running = 0;
 }
 /**
