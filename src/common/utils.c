@@ -14,7 +14,7 @@
  * @param delimiter caracter que marca el final de la lectura
  * @return punter a la cadena llegida (delimitador no inclòs) o NULL (si falla)
  */
-char *read_until(int fd, char delimiter){
+char *UTILS_read_until(int fd, char delimiter){
     int count = 0, bytes_read;
     char aux = delimiter + 1;
     char *buffer = NULL;
@@ -48,13 +48,13 @@ char *read_until(int fd, char delimiter){
  * @param str string a comprovar
  * @return 1 si és un enter vàlid, sino 0
  */
-int isInteger(char *str) {
+int UTILS_isInteger(char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
         if ((str[i] < '0' || str[i] > '9')) {
-            char *buffer;
+            /*char *buffer;
             asprintf(&buffer, "debuug: [%d]", str[i]);
             print(buffer);
-            free(buffer);
+            free(buffer);*/
             return 0;
         }
     }
@@ -66,7 +66,7 @@ int isInteger(char *str) {
  * @param str string a "trimejar"
  * @return punter a una nova string "trimejada"
  */
-char *trimString(char *str) {
+char *UTILS_trimString(char *str) {
     if (str == NULL) return NULL;
 
     char *new = NULL;
@@ -97,14 +97,14 @@ char *trimString(char *str) {
  * Converteix les minúscules d'una cadena a majúscules
  * @param str String a convertir a Majúscules
  */
-void toUpperCase(char *str) {
+void UTILS_toUpperCase(char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
         if (str[i] >= 'a' && str[i] <= 'z') str[i] = str[i] - ('a' - 'A');
     }
 }
 
 
-char *copyString(char *origin, int start, int end) {
+static char *UTILS_copyString(char *origin, int start, int end) {
     char *dest = NULL;
     int count = 0;
     int i = start;
@@ -119,7 +119,7 @@ char *copyString(char *origin, int start, int end) {
     return dest;
 }
 
-char **splitString(char *str, int *count, char delimitador) {
+char **UTILS_splitString(char *str, int *count, char delimitador) {
     char **tokens = NULL;
     *count = 0;
     int start = 0, end = 0;
@@ -130,7 +130,7 @@ char **splitString(char *str, int *count, char delimitador) {
 
         if (start != end) {
             tokens = (char **)realloc(tokens, sizeof(char * ) * (*count + 1));
-            tokens[*count] = copyString(str, start, end);
+            tokens[*count] = UTILS_copyString(str, start, end);
             (*count)++;
         }
         
