@@ -8,6 +8,10 @@
 #include <unistd.h>
 #include <string.h>
 
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include "../common/utils.h"
 
 #define ERR_CODE_SOCKET -1
 #define ERR_ARGS "ERROR: The number of arguments is not 2."

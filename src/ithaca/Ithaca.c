@@ -3,6 +3,7 @@
  */
 #define _GNU_SOURCE
 #include <sys/types.h>
+#include <sys/socket.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <fcntl.h>
@@ -30,6 +31,16 @@
 #define MAX_CONN 10
 #define ERR_SLCT "Error waiting for connections\n"
 
+#define CONNECTION ">>> %s connected to Ithaca.\n"
+#define LIST ">>> %s requested available voyages.\n"
+#define VOYAGE ">>> Voyage %d assigned to %s.\n"
+#define LEAVE_Ithaca ">>> %s has left Ithaca. Fair winds!\n"
+
+#define CONNECTED 1
+#define DISCONNECTED 2
+
+
+
 typedef struct {
     char *name;
     char *path;
@@ -44,13 +55,23 @@ typedef struct {
     int reward;
 } Voyage;
 
+
+typedef struct {
+    int client_fd;
+    int estat_odyseus;
+    int *assigned_voyages;
+    Voyage *voyages;
+    int voyages_count;
+    pthread_mutex_t *mutex;
+} OdysseusData;
+
 // vars globals
 int alliberar = 0;
 fd_set current_sockets;
 fd_set ready_sockets;
 int listenFD;
-int *conn = NULL;
 int totalConnected = 0;
+int *conn = NULL; // Array to store connected client file descriptors
 
 /**
  * @Purpose: Gestiona el senyal d'interrupció d'Ithaca.
@@ -144,16 +165,162 @@ int carrega_viajes(int fd, Voyage **voyages) {
 
     return count;
 }
+
+
+void envia_missatge(int client_fd, int tipus, char *dades, int flags) {
+    COMM_Message msg;
+    int len = strlen(dades);
+    memset(&msg, 0, sizeof(msg));
+    if (len > (int)sizeof(msg.data) - 1) len = sizeof(msg.data) - 1;
+    msg.type = tipus;
+    msg.flags = flags;
+    msg.data_len = len;
+    asprintf(&msg.data, "%s", dades);
+    write(client_fd, &msg, sizeof(msg));
+}
+
+void llista_viajes(OdysseusData *dada) {
+    char *buffer;
+    int disponibles = 0;
+    int index = 0;
+
+    for (int i = 0; i < dada->voyages_count; i++) {
+        if (dada->assigned_voyages[i] == 0) {
+            disponibles++;
+        }
+    }
+
+    for (int i = 0; i < dada->voyages_count; i++) {
+        if (dada->assigned_voyages[i] == 0) {
+            asprintf(&buffer, "%d&%d&%d&%s&%s&%d",
+                     index++, disponibles, i, dada->voyages[i].object,
+                     dada->voyages[i].destination,
+                     dada->voyages[i].reward);
+            envia_missatge(dada->client_fd, COMM_LIST_VOYAGES, buffer, 0);
+            free(buffer);
+        }
+    }
+}
+
+void assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
+    int voyage_id = atoi(dades);
+    char *buffer;
+
+    if (voyage_id < 0 || voyage_id >= dada->voyages_count) {
+        asprintf(&buffer, "Invalid voyage ID: %d\n", voyage_id);
+        print(buffer);
+        free(buffer);
+        return;
+    }
+
+    if (dada->assigned_voyages[voyage_id] == 1) {
+        asprintf(&buffer, "Voyage ID %d is already assigned.\n", voyage_id);
+        print(buffer);
+        free(buffer);
+        return;
+    }
+
+    dada->assigned_voyages[voyage_id] = 1;
+    pthread_mutex_unlock(dada->mutex);
+
+    asprintf(&buffer, VOYAGE, voyage_id, odyseus);
+    print(buffer);
+    free(buffer);
+
+    asprintf(&buffer, "OK&<%d>&<%s>&<%s>&<%d>", voyage_id,
+             dada->voyages[voyage_id].object,
+             dada->voyages[voyage_id].destination,
+             dada->voyages[voyage_id].reward);
+    envia_missatge(dada->client_fd, COMM_ACCEPT, buffer, 0);
+    free(buffer);
+}
+
 /*
  * @Purpose: Atén les peticions d'Odysseus.
  * @Parameters: fd_client = descriptor del client.
  * @Return: No retorna cap valor.
  */
 void *atendre_odysseus(void *arg) {
-    ///TODO: Implement the logic for handling Odysseus requests
+    OdysseusData *odyseus_data = (OdysseusData *)arg;
+    int client_fd = odyseus_data->client_fd;
+    int estat_odyseus = odyseus_data->estat_odyseus;
+    COMM_Message msg_rebut;
+    char *buffer;
+    char *odyseus_actual = NULL;
+    int sortir = 0;
 
+    while (!sortir && !alliberar &&
+           read(client_fd, &msg_rebut, sizeof(COMM_Message)) > 0) {
+        // Process the received message
+
+        switch (msg_rebut.type) {
+            case COMM_CONNECT:
+                if (estat_odyseus == DISCONNECTED) {
+                    free(odyseus_actual);
+                    odyseus_actual = strndup((char *)msg_rebut.data,
+                                             msg_rebut.data_len);
+                    asprintf(&buffer, CONNECTION, odyseus_actual);
+                    print(buffer);
+                    free(buffer);
+                    estat_odyseus = CONNECTED;
+                    envia_missatge(client_fd, COMM_ACCEPT, "OK", 0);
+                } else {
+                    asprintf(&buffer, "Odysseus is already connected. Ignoring duplicate connection request.\n");
+                    print(buffer);
+                    free(buffer);
+                }
+                break;
+
+            case COMM_LIST_VOYAGES:
+                if (estat_odyseus == CONNECTED) {
+                    asprintf(&buffer, LIST, odyseus_actual);
+                    print(buffer);
+                    free(buffer);
+                    llista_viajes(odyseus_data);
+                } else {
+                    asprintf(&buffer, "Odysseus is not connected. Cannot list voyages.\n");
+                    print(buffer);
+                    free(buffer);
+                }
+                break;
+
+            case COMM_ACCEPT:
+                if (estat_odyseus != DISCONNECTED) {
+                    assignar_viatge(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
+                    estat_odyseus = CONNECTED;
+                } else {
+                    envia_missatge(client_fd, COMM_ACCEPT,
+                                   "Odysseus is not connected.", COMM_ERROR);
+                }
+                break;
+
+            case COMM_DISCONNECT:
+                if (estat_odyseus != DISCONNECTED) {
+                    asprintf(&buffer, LEAVE_Ithaca, odyseus_actual);
+                    print(buffer);
+                    free(buffer);
+                    estat_odyseus = DISCONNECTED;
+                    sortir = 1;
+                } else {
+                    asprintf(&buffer, "Odysseus is already disconnected. Ignoring duplicate disconnection request.\n");
+                    print(buffer);
+                    free(buffer);
+                }
+                break;
+
+            default:
+                asprintf(&buffer, "Received unknown message type: %d\n", msg_rebut.type);
+                print(buffer);
+                free(buffer);
+                break;
+        }
+    }
+    close(client_fd);
+    free(odyseus_actual);
+    free(odyseus_data);
     return NULL;
 }
+
 /**
  * @Purpose: Inicia Ithaca, carrega la configuració i espera senyals.
  * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
@@ -207,6 +374,14 @@ int main(int argc, char **argv) {
     voyages_count = carrega_viajes(fd, &voyages);
     close(fd);
 
+    // creem el array de viatges assignats
+    int assigned_voyages[voyages_count];
+    pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+
+    for (int i = 0; i < voyages_count; i++) {
+        assigned_voyages[i] = 0; // Inicialitzar tots els viatges com no assignats
+    }
+
     asprintf(&buffer, "Ithaca initialized. %d voyages loaded.\n", voyages_count);
     print(buffer);
     free(buffer);
@@ -221,7 +396,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    // al principi no hi ha cap connexió    
+    // al principi no hi ha cap connexió           
     FD_ZERO(&current_sockets);
     FD_SET(listenFD, &current_sockets);
 
@@ -257,21 +432,24 @@ int main(int argc, char **argv) {
                     conn[totalConnected] = clientFD;
                     totalConnected++;
 
-                    // Add fd to the permanent set
-                    FD_SET(clientFD, &current_sockets);
-                    ///TODO: print a message indicating a new client has connected
-                   
-                    print("Odysseus connected.\n");
-
-                }  else {
-                    // Handle client message
-
                     pthread_t client_thread;
-                    int *client_fd = malloc(sizeof(int));
+                    OdysseusData *odyseus_data = malloc(sizeof(OdysseusData));
+                    odyseus_data->client_fd = clientFD;
+                    odyseus_data->estat_odyseus = DISCONNECTED;
+                    odyseus_data->assigned_voyages = assigned_voyages;
+                    odyseus_data->voyages = voyages;
+                    odyseus_data->voyages_count = voyages_count;
+                    odyseus_data->mutex = &mutex;
+                    if (pthread_create(&client_thread, NULL, atendre_odysseus,
+                                       odyseus_data) != 0) {
+                        close(clientFD);
+                        free(odyseus_data);
+                        print("Error creating client thread.\n");
+                        continue;
+                    }
+                    //pthread_detach(client_thread);
 
-                    *client_fd = i;
-
-                    pthread_create(&client_thread, NULL, atendre_odysseus, client_fd);
+                    ///TODO: print a message indicating a new client has connected
 
                 }
             }
@@ -279,6 +457,8 @@ int main(int argc, char **argv) {
     }
 
     //frees
+    close(listenFD);
+    pthread_mutex_destroy(&mutex);
     free(ithaca.name);
     free(ithaca.path);
     free(ithaca.ip);
