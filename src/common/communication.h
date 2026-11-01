@@ -63,4 +63,7 @@ int COMM_sendMessage(int fd, COMM_Message msg);
  */
 COMM_Message COMM_recieveMsg(int fd);
 
-#endif
+///TODO: comentari
+int COM_openListenConn(char *ip, int port, int valor_max_connexions);
+
+#endif 

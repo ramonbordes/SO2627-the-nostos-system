@@ -57,7 +57,7 @@ Els fitxers de configuració d'Odysseus es troben a
 <producte> <quantitat en kg>
 ...
 ```
-
+///TODO: mirar que estigui be
 Exemple (`config/odysseus/polyphemus.dat`):
 
 ```text
@@ -171,7 +171,7 @@ Cada procés s'ha d'executar en un terminal independent.
 ### Odysseus
 
 ```bash
-./Odysseus config/odysseus/polyphemus.dat
+./Odysseus config/odysseus/polyphemus.dat 
 ```
 
 Arguments:
