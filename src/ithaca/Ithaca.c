@@ -149,18 +149,6 @@ int carrega_viajes(int fd, Voyage **voyages) {
     return count;
 }
 
-
-void envia_missatge(int client_fd, int tipus, char *dades, int flags) {
-    COMM_Message msg;
-
-    msg.type = tipus;
-    msg.flags = flags;
-    msg.data_len = strlen(dades);
-    strcpy((char *)msg.data, dades);
-
-    COMM_sendMessage(client_fd, msg);
-}
-
 void llista_viajes(OdysseusData *dada) {
     char *buffer;
     int disponibles = 0;
@@ -178,7 +166,7 @@ void llista_viajes(OdysseusData *dada) {
                      index++, disponibles, i, dada->voyages[i].object,
                      dada->voyages[i].destination,
                      dada->voyages[i].reward);
-            envia_missatge(dada->client_fd, COMM_LIST_VOYAGES, buffer, 0);
+            COMM_sendMessage(dada->client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE, buffer);
             free(buffer);
         }
     }
@@ -213,7 +201,7 @@ void assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
              dada->voyages[voyage_id].object,
              dada->voyages[voyage_id].destination,
              dada->voyages[voyage_id].reward);
-    envia_missatge(dada->client_fd, COMM_ACCEPT, buffer, 0);
+    COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE, buffer);
     free(buffer);
 }
 
@@ -234,20 +222,26 @@ void *atendre_odysseus(void *arg) {
     while (!sortir) {
         
         int bytes = COMM_recieveMsg(client_fd, &msg_rebut);
-        if (bytes == -1) print("[debug] caca error\n");
+        if (bytes == -1) {
+            print("[debug] caca error\n");
+            continue;
+        }
         //procesar el missatge rebut
         
         switch (msg_rebut.type) {
             case COMM_CONNECT:
                 if (estat_odyseus == DISCONNECTED) {
                     free(odyseus_actual);
-                    odyseus_actual = 
-                        strndup((char *)msg_rebut.data,msg_rebut.data_len);
+                    odyseus_actual = strndup(msg_rebut.data, msg_rebut.data_len);
+
                     asprintf(&buffer, CONNECTION, odyseus_actual);
                     print(buffer);
                     free(buffer);
+
                     estat_odyseus = CONNECTED;
-                    envia_missatge(client_fd, COMM_ACCEPT, "OK", 0);
+                    /// TODO: comprovar que no existeix cap odysseus amb el nom rebut
+                    //COMM_sendMessage(client_fd, COMM_CONNECT, COMM_RESPONSE_ERR, "Odysseus <nom> already connected");
+                    COMM_sendMessage(client_fd, COMM_CONNECT, COMM_RESPONSE, "OK");
                 } else {
                     asprintf(&buffer, "Odysseus is already connected. Ignoring duplicate connection request.\n");
                     print(buffer);
@@ -273,7 +267,7 @@ void *atendre_odysseus(void *arg) {
                     assignar_viatge(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
                     estat_odyseus = CONNECTED;
                 } else {
-                    envia_missatge(client_fd, COMM_ACCEPT,"Odysseus is not connected.", COMM_ERROR);
+                    COMM_sendMessage(client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Odysseus is not connected.");
                 }
                 break;
 
@@ -348,7 +342,7 @@ int main(int argc, char **argv) {
 
     fd = open(voyages_filename, O_RDONLY);
     if (fd < 0) {
-        asprintf(&buffer, "Cannot open config file '%s'.\n", voyages_filename);
+        asprintf(&buffer, "Cannot open voyages file '%s'.\n", voyages_filename);
         print(buffer);
         free(buffer);
         return 1;

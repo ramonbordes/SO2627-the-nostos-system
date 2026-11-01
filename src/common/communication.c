@@ -60,8 +60,12 @@ uint8_t *COMM_serializeMsg(COMM_Message msg) {
     serial_data[0] = msg.type;
     serial_data[1] = msg.flags;
     serial_data[2] = msg.data_len;
-    for (int i = 0; i < msg.data_len; i++) serial_data[3 + i] = msg.data[i];
-
+    int i = 0;
+    while (i < msg.data_len) {
+        serial_data[3 + i] = msg.data[i];
+        i++;
+    }
+    while (i < COMM_SERIAL_MSG_LEN) serial_data[i++] = '\0';    // Emplena la resta del buffer de '\0' (0x00)
     return serial_data;
 }
 /**
@@ -87,14 +91,38 @@ COMM_Message COMM_deserializeMsg(uint8_t *serial_data) {
 /**
  * Serialitza i Envia un missatge pel File Descriptor especificat
  * @param fd FD al que es vol enviar el missatge
- * @param msg missatge en format de struct `COMM_Message` (sense serialitzar)
+ * @param msg struct `COMM_Message` amb el missatge a enviar
  * @return bytes escrits al FD amb èxit. `-1` en cas d'error
  */
-int COMM_sendMessage(int fd, COMM_Message msg) {
+int COMM_sendMsgStruct(int fd, COMM_Message msg) {
     uint8_t *serial_msg = COMM_serializeMsg(msg);
     if (serial_msg == NULL) return -1;
     int bytes_written = write(fd, serial_msg, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
     free(serial_msg);
+    return bytes_written;
+}
+
+/**
+ * Serialitza i Envia un missatge pel File Descriptor especificat
+ * @param fd FD al que es vol enviar el missatge
+ * @param type byte que indica el tipus de missatge
+ * @param flags byte que conte els valors dels possibles flags del missatge
+ * @param data cadena de caràcters que conté les dades del missatge de llargada menor o igual a `253` chars
+ * @return bytes escrits al FD amb èxit. `-1` en cas d'error
+ */
+int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data) {
+    COMM_Message msg;
+    msg.type = type;
+    msg.flags = flags;
+    msg.data_len = strlen(data);
+    strncpy(msg.data, data, COMM_MAX_DATA);
+    msg.data[COMM_MAX_DATA - 1] = '\0'; // per si de cas
+
+    uint8_t *serial_msg = COMM_serializeMsg(msg);
+    if (serial_msg == NULL) return -1;
+    int bytes_written = write(fd, serial_msg, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
+    free(serial_msg);
+
     return bytes_written;
 }
 

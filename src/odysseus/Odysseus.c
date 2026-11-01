@@ -216,13 +216,9 @@ int loadConfig(int fd, Odysseus *config) {
  * @return `1` si s'ha connectat a Ithaca bé, Sino `0`.
  */
 int connectIthaca(int socket_fd, char *odysseus_name) {
-    COMM_Message msg;
-    msg.type = COMM_CONNECT;
-    msg.flags = 0x00;
-    msg.data_len = strlen(odysseus_name);
-    strcpy((char *)msg.data, odysseus_name);
+    COMM_sendMessage(socket_fd, COMM_CONNECT, 0x00, odysseus_name);
 
-    COMM_sendMessage(socket_fd, msg);
+    COMM_Message msg;
     int bytes = COMM_recieveMsg(socket_fd, &msg);
     if (bytes == -1) {
         print("[error] Communication error\n");
@@ -344,14 +340,9 @@ int main(int argc, char **argv) {
                     continue;
                 }
                 //print(COMMAND_OK);
-                //COMM_Message msg;
-                msg.type = COMM_LIST_VOYAGES;
-                msg.flags = 0x00;
-                msg.data_len = 0;
-                msg.data[0] = 0;
+                COMM_sendMessage(ithaca_socket, COMM_LIST_VOYAGES, 0x00, "");
 
-                COMM_sendMessage(ithaca_socket, msg);
-                // TODO: rebre <Total> missatges i anar mirant el seu <Index>
+                /// TODO: rebre <Total> missatges i anar mirant el seu <Index>
                 break;
 
             case OPTN_ACCEPT:
@@ -362,13 +353,8 @@ int main(int argc, char **argv) {
                 // command ok
 
                 char *voyage_id = cmd_args[1];//atoi(cmd_args[1]);
-                //COMM_Message msg;
-                msg.type = COMM_ACCEPT;
-                msg.flags = 0x00;
-                msg.data_len = strlen(voyage_id);
-                strcpy((char *)msg.data, voyage_id);
 
-                COMM_sendMessage(ithaca_socket, msg);
+                COMM_sendMessage(ithaca_socket, COMM_ACCEPT, 0x00, voyage_id);
                 bytes_read = COMM_recieveMsg(ithaca_socket, &msg);
                 if (bytes_read == -1) {
                     print("[debug] CACA error read()");

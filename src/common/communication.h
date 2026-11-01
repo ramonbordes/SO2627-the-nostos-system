@@ -32,12 +32,13 @@
 #define COMM_FILE_ACK 0x23
 
 #define COMM_SERIAL_MSG_LEN 256
+#define COMM_MAX_DATA 253
 
 typedef struct {
     uint8_t type;
     uint8_t flags;
     uint8_t data_len;
-    char data[253];
+    char data[COMM_MAX_DATA];
 } COMM_Message;
 
 /**
@@ -54,7 +55,17 @@ int COMM_clientConnectSocket(char *ip, int port);
  * @param msg missatge en format de struct `COMM_Message` (sense serialitzar)
  * @return bytes escrits al FD amb èxit. `-1` en cas d'error
  */
-int COMM_sendMessage(int fd, COMM_Message msg);
+int COMM_sendMsgStruct(int fd, COMM_Message msg);
+
+/**
+ * Serialitza i Envia un missatge pel File Descriptor especificat
+ * @param fd FD al que es vol enviar el missatge
+ * @param type byte que indica el tipus de missatge
+ * @param flags byte que conte els valors dels possibles flags del missatge
+ * @param data cadena de caràcters que conté les dades del missatge de llargada menor o igual a `253` chars
+ * @return bytes escrits al FD amb èxit. `-1` en cas d'error
+ */
+int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data);
 
 /**
  * Llegeix un missatge del FD indicat. Llegeix 256 bytes de dades serialitzades del FD i les retorna en forma d'struct
