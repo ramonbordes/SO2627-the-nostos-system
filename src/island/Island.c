@@ -10,14 +10,30 @@
 #include <string.h>
 #include <stdlib.h>
 
+//llibreries
 #include "../common/utils.h"
 #include  "../lib/sphragis.h"
+#include "../common/communication.h"
+#include "../common/fifo.h"
 
-// senyals
+////// senyals
 #include <stdarg.h>
 #include <signal.h>
-#define print(x)        write(STDOUT_FILENO, x, strlen(x))
-#define print_fd(fd, x) write(fd, x, strlen(x))
+#include <time.h>
+////// threads
+#include <pthread.h>
+
+#include <errno.h>
+
+
+#define ERR_CODE_SOCKET -1
+#define ERR_ARGS "ERROR: The number of arguments is not 2."
+#define ERR_SOCKET "ERROR: Could not create socket\n"
+#define ERR_CONV_IP "ERROR: Could not convert IP address\n"
+#define ERR_BIND "ERROR: Could not bind to port\n"
+#define ERR_ACCEPT "ERROR accepting connection\n"
+#define ERR_SLCT "Error waiting for connections\n"
+
 
 
 typedef struct {
@@ -42,7 +58,13 @@ typedef struct {
     Route *rutes; // matriu d'identificadors de les illes navegables directament
 } Island;
 
+// variables globals
 int alliberar = 0;
+fd_set current_sockets;
+fd_set ready_sockets;
+int listenFD;
+int *conn = NULL;
+int totalConnected = 0;
 
 /**
  * @Purpose: Llegeix els productes del fitxer d'estoc.
@@ -130,10 +152,7 @@ int load_island_config(char *island_filename, Island *island) {
         return 0;
     }
 
-    char *temp;
-    char *aux;
-
-    temp = UTILS_read_until(fd_island, '\n');
+    char *temp = UTILS_read_until(fd_island, '\n');
     island->nom = UTILS_trimString(temp);
     free(temp);
 
@@ -146,7 +165,7 @@ int load_island_config(char *island_filename, Island *island) {
     free(temp);
 
     temp = UTILS_read_until(fd_island, '\n');
-    aux = UTILS_trimString(temp);
+    char *aux = UTILS_trimString(temp);
     free(temp);
     if(aux == NULL){
         print("Error reading island file_port!\n");
@@ -245,8 +264,16 @@ void handleCtrlC() {
     alliberar = 1;
 }
 
-void atendre_odysseus(void *args) {
+/**
+ * @Purpose: Atén les peticions d'Odysseus.
+ * @Parameters: fd_client = descriptor del client.
+ * @Return: No retorna cap valor.
+ */
 
+void *atendre_odysseus(void *arg) {
+    ///TODO: Implement the logic for handling Odysseus requests
+
+    return NULL;
 }
 /**
  * @Purpose: Inicia el procés de l'illa, carrega les dades i espera senyals.
@@ -283,7 +310,7 @@ int main(int argc, char ** argv){
     
     //load config island
     
-    Island island = {0};
+    Island island;
 
     if (load_island_config(island_filename, &island) == 0) {
         print("Cannot open island configuration file.\n");
@@ -305,28 +332,75 @@ int main(int argc, char ** argv){
     print(buffer);
     free(buffer);
     
+    int max_connexions = island.capacitat_port + 10; 
+    // mirar conexions
+    ///TODO: fer la cua
 
-    // crear socket servidor
+   // passar el ip i port de la config 
+    listenFD = COM_openListenConn(island.ip, island.port, max_connexions);
+    if (listenFD == ERR_CODE_SOCKET) {
+        return 1;
+    }
+
+    // al principi no hi ha cap connexió    
+    FD_ZERO(&current_sockets);
+    FD_SET(listenFD, &current_sockets);
+
+    ///TODO: fer la cua
     
-    int listen_fd = UTILS_crear_socket_servidor(island.port);
-    fd_set set;
-    while (!sortir) {
-        FD_ZERO(&set);
-        FD_SET(listen_fd, &set);
-        ///TODO: com fer lo de la fifo, si un odiseus es desconnecta i es torna a connectar que retori tot com abans
-        select(maxfd + 1, &set, NULL, NULL, NULL);
+    // començar a escoltar connexions entrants
+    while (!alliberar) {
+        // Make a copy because select is destructive
+        ready_sockets = current_sockets;
 
-        if (FD_ISSET(listen_fd, &set)) {
-            int client_fd = accept(listen_fd, NULL, NULL);
-            if (n_odysseus >= MAX_ODYSSEUS) { enviar_error(client_fd); close(client_fd); }
-            else {
-                ClientArgs_t *a = malloc(sizeof(ClientArgs_t));
-                a->fd = client_fd;  a->shared = &dades;   // punter a l'estat compartit
-                pthread_create(&tid, NULL, atendre_odysseus, a);
-                pthread_detach(tid);
+        // Wait for activity on any socket
+        int activity = select(FD_SETSIZE, &ready_sockets, NULL, NULL, NULL);
+
+        if (activity < 0 && errno != EINTR) {
+            print(ERR_SLCT);
+            continue;
+        }
+
+        // Loop through all FDs
+        for (int i = 3; i < FD_SETSIZE; i++) {
+            if (FD_ISSET(i, &ready_sockets)) {
+
+                // Handle new client connection
+                if (i == listenFD) {
+
+                    // Accept the client
+                    int clientFD = accept(listenFD, NULL, NULL);
+            
+                    // Add new client to connection list
+                    if (conn == NULL) {
+                        conn = malloc(sizeof(int));
+                    } else {
+                        conn = realloc(conn, (totalConnected + 1) * sizeof(int));
+                    }
+
+                    conn[totalConnected] = clientFD;
+                    totalConnected++;
+
+                    // Add fd to the permanent set
+                    FD_SET(clientFD, &current_sockets);
+                    print("Odysseus connected.\n");
+
+                }  else {
+                    // Handle client message
+
+                    pthread_t client_thread;
+                    int *client_fd = malloc(sizeof(int));
+
+                    *client_fd = i;
+
+                    pthread_create(&client_thread, NULL, atendre_odysseus, client_fd);
+
+                }
             }
         }
     }
+    
+
     
     while (!alliberar) {
         pause();

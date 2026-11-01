@@ -43,5 +43,5 @@ void UTILS_toUpperCase(char *str);
 
 char **UTILS_splitString(char *str, int *count, char delimitador);
 
-void UTILS_crear_socket_servidor(int port);
+
 #endif
