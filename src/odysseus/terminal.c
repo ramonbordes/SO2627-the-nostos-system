@@ -25,7 +25,7 @@ int TERM_parseCommand(char *cmd, int *count, char ***args) {
     *args = UTILS_splitString(command, count, ' ');
     free(command);
 
-    if (*count == 0) return OPTN_UNKNOWN;
+    if (*count == 0 || *args == NULL) return OPTN_UNKNOWN;
 
     /*char *buff;
     asprintf(&buff, "[debug] # args = %d\n", count);
