@@ -1,4 +1,4 @@
-"# The Nostos System
+# The Nostos System
 
 Projecte de Sistemes Operatius del curs 2026/27. El sistema modela el viatge
 d'Ulisses mitjançant tres tipus de processos:
@@ -13,15 +13,6 @@ d'Ulisses mitjançant tres tipus de processos:
 
 - Ona Brusi i Casadevall
 - Ramon Bordes Margalet
-
-## Requisits
-
-- Sistema operatiu compatible amb POSIX.
-- `gcc`.
-- `make`.
-
-Les ordres següents s'han d'executar des de l'arrel del repositori, ja que les
-configuracions contenen rutes relatives.
 
 ## Estructura del projecte
 
@@ -49,16 +40,16 @@ Els fitxers de configuració d'Odysseus es troben a
 `config/odysseus/`. El format és:
 
 ```text
-<directori dels fitxers del vaixell>
-<nom> <IP d'Ithaca> <port d'Ithaca>
-<IP d'Aeaea> <port d'Aeaea>
-<diners inicials>
-<nombre de productes>
-<producte> <quantitat en kg>
+<path on guardarà fixters>
+<Nom> <IP Ithaca> <PORT Ithaca>
+<IP Aeaea> <PORT Aeaea>
+<# diners>
+<# d'aliments diferents>
+<NOM aliment> <QUANTITAT aliment>
 ...
 ```
-///TODO: mirar que estigui be
-Exemple (`config/odysseus/polyphemus.dat`):
+
+Exemple d'un fitxer `config/odysseus/polyphemus.dat`:
 
 ```text
 ./data/odysseus/polyphemus_files
@@ -128,7 +119,7 @@ AeolusBagOfWinds objects/aeolus_bag_of_winds.png Scheria 1150
 
 ## Compilació
 
-Per compilar els tres executables:
+Per compilar els projecte sencer cal executar `make`.
 
 ```bash
 make
@@ -142,7 +133,7 @@ make Island
 make Ithaca
 ```
 
-Els executables es generen a l'arrel del projecte. Per eliminar els fitxers
+Els executables `Odysseus`, `Island` i `Ithaca` es generen a l'arrel del projecte. Per eliminar els fitxers
 generats:
 
 ```bash
@@ -152,16 +143,9 @@ make clean
 Per executar un procés directament amb Valgrind:
 
 ```bash
-make valgrind-Odysseus
-make valgrind-Ithaca
-make valgrind-Island
-```
-
-La regla d'Island assumeix que l'estoc és
-`data/island/stock.db`. Es pot indicar un altre fitxer així:
-
-```bash
-make valgrind-Island ISLAND_STOCK=./ruta/al/stock.db
+make vOdysseus
+make vIthaca
+make vIsland
 ```
 
 ## Execució
@@ -223,11 +207,3 @@ Les ordres no distingeixen entre majúscules i minúscules:
 | `CLAIM` | Reclama la recompensa del viatge. |
 
 Per aturar qualsevol procés, premeu `Ctrl+C`.
-"
-
-## Annex: IPs
-| host | @IP |
-| ---- | --- |
-| `matagalls.salle.url.edu`   | `172.16.214.20`
-| `montserrat.salle.url.edu`  | `172.16.214.21`
-| `balandrau.salle.url.edu`   | `172.16.214.24`

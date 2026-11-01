@@ -343,6 +343,17 @@ int main(int argc, char **argv) {
                 COMM_sendMessage(ithaca_socket, COMM_LIST_VOYAGES, 0x00, "");
 
                 /// TODO: rebre <Total> missatges i anar mirant el seu <Index>
+                /*int index;
+                int total;
+                do {
+                    COMM_recieveMsg(ithaca_socket, &msg);
+                    
+                    // parsejar resposta
+                } while (index < total);*/
+                
+                /// TODO: mostrar voyages per pantalla
+
+                
                 break;
 
             case OPTN_ACCEPT:
