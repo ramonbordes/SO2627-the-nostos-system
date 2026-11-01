@@ -224,3 +224,10 @@ Les ordres no distingeixen entre majúscules i minúscules:
 
 Per aturar qualsevol procés, premeu `Ctrl+C`.
 "
+
+## Annex: IPs
+| host | @IP |
+| ---- | --- |
+| `matagalls.salle.url.edu`   | `172.16.214.20`
+| `montserrat.salle.url.edu`  | `172.16.214.21`
+| `balandrau.salle.url.edu`   | `172.16.214.24`

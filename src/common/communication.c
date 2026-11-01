@@ -40,7 +40,7 @@ int COMM_clientConnectSocket(char *ip, int port) {
     if (sockfd < 0) return -1;
 
     // connect
-    if (connect(sockfd, &address, sizeof(address)) != 0) {
+    if (connect(sockfd, (const struct sockaddr *)&address, sizeof(address)) != 0) {
         close(sockfd);
         return -1;
     }
@@ -60,7 +60,7 @@ uint8_t *COMM_serializeMsg(COMM_Message msg) {
     serial_data[0] = msg.type;
     serial_data[1] = msg.flags;
     serial_data[2] = msg.data_len;
-    for (int i = 0; i < msg.data_len; i++) serial_data[3 + i] = msg.data;
+    for (int i = 0; i < msg.data_len; i++) serial_data[3 + i] = msg.data[i];
 
     return serial_data;
 }
@@ -101,12 +101,15 @@ int COMM_sendMessage(int fd, COMM_Message msg) {
 /**
  * Llegeix un missatge del FD indicat. Llegeix 256 bytes de dades serialitzades del FD i les retorna en forma d'struct
  * @param fd FD del que es vol llegir
- * @return struct `COMM_Message` amb les dades del missatge llegit
+ * @param msg punter a un struct `COMM_Message` on guarda les dades rebudes
+ * @return bytes llegits correctament del FD, `0` si s'ha llegit bé i l'altre extrem ha tancat el FD, `-1` en cas d'error en el `read()`
  */
-COMM_Message COMM_recieveMsg(int fd) {
+int COMM_recieveMsg(int fd, COMM_Message *msg) {
     uint8_t serial_msg[COMM_SERIAL_MSG_LEN];
-    read(fd, serial_msg, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
-    return COMM_deserializeMsg(serial_msg);
+    int bytes_read = read(fd, serial_msg, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
+    if (bytes_read >= 0) *msg = COMM_deserializeMsg(serial_msg);
+    
+    return bytes_read;
 }
 
 

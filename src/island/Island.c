@@ -9,6 +9,9 @@
 #include <unistd.h>
 #include <string.h>
 #include <stdlib.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 
 //llibreries
 #include "../common/utils.h"
@@ -270,11 +273,11 @@ void handleCtrlC() {
  * @Return: No retorna cap valor.
  */
 
-void *atendre_odysseus(void *arg) {
+/*void *atendre_odysseus(void *arg) {
     ///TODO: Implement the logic for handling Odysseus requests
 
     return NULL;
-}
+}*/
 /**
  * @Purpose: Inicia el procés de l'illa, carrega les dades i espera senyals.
  * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
@@ -388,13 +391,12 @@ int main(int argc, char ** argv){
                 }  else {
                     // Handle client message
 
-                    pthread_t client_thread;
+                    //pthread_t client_thread;
                     int *client_fd = malloc(sizeof(int));
 
                     *client_fd = i;
 
-                    pthread_create(&client_thread, NULL, atendre_odysseus, client_fd);
-
+                    //pthread_create(&client_thread, NULL, atendre_odysseus, client_fd);
                 }
             }
         }

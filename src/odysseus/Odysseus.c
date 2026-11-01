@@ -21,7 +21,7 @@
 
 // comandes
 #define COMMAND_OK "Command OK\n"
-#define COMMAND_UNAVAIL "Command unavailable. You must be connected to Ithaca\n";
+#define COMMAND_UNAVAIL "Command unavailable. You must be connected to Ithaca\n"
 
 /// vars globals
 int running = 1;
@@ -212,18 +212,22 @@ int loadConfig(int fd, Odysseus *config) {
 /**
  * Executa la comanda CONNECT ITHACA
  * @param socket_fd File Descriptor del socket on escolta connexions Ithaca
- * @param config punter al struct `Odysseus` amb la configuració d'aquest proces
+ * @param odysseus_name string amb el nom d'aquest proces Odysseus
  * @return `1` si s'ha connectat a Ithaca bé, Sino `0`.
  */
-int connectIthaca(int socket_fd, Odysseus *config) {
+int connectIthaca(int socket_fd, char *odysseus_name) {
     COMM_Message msg;
     msg.type = COMM_CONNECT;
     msg.flags = 0x00;
     msg.data_len = strlen(odysseus_name);
-    strcpy(msg.data, config.name);
+    strcpy((char *)msg.data, odysseus_name);
 
     COMM_sendMessage(socket_fd, msg);
-    msg = COMM_recieveMsg(socket_fd);
+    int bytes = COMM_recieveMsg(socket_fd, &msg);
+    if (bytes == -1) {
+        print("[error] Communication error\n");
+        return 0;
+    }
 
     if (msg.type == COMM_CONNECT && msg.flags == COMM_RESPONSE) {
         print("Connected to Ithaca\n");
@@ -239,9 +243,9 @@ int connectIthaca(int socket_fd, Odysseus *config) {
 }
 
 // TODO: comentar / refer?
-void parseVoyageData(Voyage *v, COMM_Message msg) {
+void parseVoyageData(Voyage *v, char *raw_data) {
     int num_splits;
-    char **split_data = UTILS_splitString(msg.data, &num_splits, '&');
+    char **split_data = UTILS_splitString(raw_data, &num_splits, '&');
 
     v->id = atoi(split_data[1]);
     v->object = split_data[2];
@@ -295,7 +299,7 @@ int main(int argc, char **argv) {
     int voyage_set = 0;
 
     // blablabla
-    int on_island = 0;
+    //int on_island = 0;
 
     while (running) {
         char *command = TERM_getCommand();
@@ -311,12 +315,15 @@ int main(int argc, char **argv) {
             continue;
         }
 
+        COMM_Message msg;
+        int bytes_read;
+
         switch (option) {
             case OPTN_CONNECT_ITHACA:
                 //print(COMMAND_OK);
                 if (!ithaca_connected) {
                     ithaca_socket = COMM_clientConnectSocket(config.ithaca_ip, config.ithaca_port);
-                    if (socket_fd == -1) {
+                    if (ithaca_socket == -1) {
                         asprintf(&buffer, "[error] Can't connect to Ithaca on %s:%d\n", config.ithaca_ip, config.ithaca_port);
                         print(buffer);
                         free(buffer);
@@ -337,7 +344,7 @@ int main(int argc, char **argv) {
                     continue;
                 }
                 //print(COMMAND_OK);
-                COMM_Message msg;
+                //COMM_Message msg;
                 msg.type = COMM_LIST_VOYAGES;
                 msg.flags = 0x00;
                 msg.data_len = 0;
@@ -354,15 +361,19 @@ int main(int argc, char **argv) {
                 }
                 // command ok
 
-                char *voyage_id = atoi(cmd_args[1]);
-                COMM_Message msg;
+                char *voyage_id = cmd_args[1];//atoi(cmd_args[1]);
+                //COMM_Message msg;
                 msg.type = COMM_ACCEPT;
                 msg.flags = 0x00;
-                msg.data_len = strlen(voyage_id)
-                strcpy(msg.data, voyage_id);
+                msg.data_len = strlen(voyage_id);
+                strcpy((char *)msg.data, voyage_id);
 
                 COMM_sendMessage(ithaca_socket, msg);
-                msg = COMM_recieveMsg(ithaca_socket);
+                bytes_read = COMM_recieveMsg(ithaca_socket, &msg);
+                if (bytes_read == -1) {
+                    print("[debug] CACA error read()");
+                    continue;
+                }
 
                 if (msg.type == COMM_ACCEPT && msg.flags == COMM_RESPONSE) {
                     asprintf(&buffer, "[debug] response = <%s>\n", msg.data);
@@ -379,6 +390,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_SAIL:
+                if (!voyage_set) print("hola\n");
                 print(COMMAND_OK);
                 break;
 

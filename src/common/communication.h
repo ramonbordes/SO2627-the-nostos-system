@@ -31,13 +31,13 @@
 #define COMM_FILE_DATA 0x21
 #define COMM_FILE_ACK 0x23
 
-#define COMM_SERIAL_MSG_LEN 256;
+#define COMM_SERIAL_MSG_LEN 256
 
 typedef struct {
     uint8_t type;
     uint8_t flags;
     uint8_t data_len;
-    uint8_t data[253];
+    char data[253];
 } COMM_Message;
 
 /**
@@ -59,9 +59,10 @@ int COMM_sendMessage(int fd, COMM_Message msg);
 /**
  * Llegeix un missatge del FD indicat. Llegeix 256 bytes de dades serialitzades del FD i les retorna en forma d'struct
  * @param fd FD del que es vol llegir
- * @return struct `COMM_Message` amb les dades del missatge llegit
+ * @param msg punter a un struct `COMM_Message` on guarda les dades rebudes
+ * @return bytes llegits correctament del FD, `0` si s'ha llegit bé i l'altre extrem ha tancat el FD, `-1` en cas d'error en el `read()`
  */
-COMM_Message COMM_recieveMsg(int fd);
+int COMM_recieveMsg(int fd, COMM_Message *msg);
 
 ///TODO: comentari
 int COM_openListenConn(char *ip, int port, int valor_max_connexions);
