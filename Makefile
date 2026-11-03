@@ -10,16 +10,16 @@ Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communicatio
 	gcc src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communication.o -o Island -g -Wall -Wextra
 
 
-src/obj/Odysseus.o: src/odysseus/Odysseus.c src/common/utils.h
+src/obj/Odysseus.o: src/odysseus/Odysseus.c src/common/utils.h src/common/communication.h
 	gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
 
 src/obj/terminal.o: src/odysseus/terminal.c src/odysseus/terminal.h
 	gcc src/odysseus/terminal.c -c -o src/obj/terminal.o -g -Wall -Wextra
 
-src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/lib/sphragis.h
+src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/lib/sphragis.h
 	gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra
 
-src/obj/Island.o: src/island/Island.c src/common/utils.h
+src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h
 	gcc src/island/Island.c -c -o src/obj/Island.o -g -Wall -Wextra
 
 src/obj/utils.o: src/common/utils.c src/common/utils.h
