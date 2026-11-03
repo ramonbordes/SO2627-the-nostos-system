@@ -188,22 +188,22 @@ Arguments:
 Ithaca <config.dat> <voyages.dat>
 ```
 
-## Ordres d'Odysseus
+## Comandes d'Odysseus
 
-Les ordres no distingeixen entre majúscules i minúscules:
+Les comandes són **case-insensitive**, no distingeixen entre majúscules i minúscules:
 
-| Ordre | Descripció |
+| Comanda | Descripció |
 | --- | --- |
 | `CONNECT ITHACA` | Connecta amb Ithaca. |
-| `LIST VOYAGES` | Mostra els viatges disponibles. |
-| `ACCEPT <id>` | Accepta un viatge pel seu identificador. |
-| `SAIL <illa>` | Navega cap a una illa. |
+| `LIST VOYAGES` | Mostra les missions disponibles. |
+| `ACCEPT <ID>` | Accepta una missió pel seu identificador. |
+| `SAIL <Island>` | Navega cap a una illa. |
 | `MAP` | Mostra el mapa de rutes. |
 | `LIST MARKET` | Mostra el mercat de l'illa actual. |
-| `BUY <producte> <quantitat>` | Compra una quantitat de producte. |
-| `SELL <producte> <quantitat>` | Ven una quantitat de producte. |
-| `STATUS` | Mostra l'estat actual d'Odysseus. |
-| `DELILVER` | Intenta lliurar l'objecte del viatge. |
-| `CLAIM` | Reclama la recompensa del viatge. |
+| `BUY <product> <amount>` | Compra `<amount>` unitats de `<product>`. |
+| `SELL <product> <amount>` | Ven `<amount>` unitats de `<product>`. |
+| `STATUS` | Mostra l'estat actual d'`Odysseus`. |
+| `DELILVER` | Intenta lliurar l'objecte de la missió. |
+| `CLAIM` | Reclama la recompensa de la missió. |
 
 Per aturar qualsevol procés, premeu `Ctrl+C`.
