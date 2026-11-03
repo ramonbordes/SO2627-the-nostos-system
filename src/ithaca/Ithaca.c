@@ -308,6 +308,7 @@ void *atendre_odysseus(void *arg) {
             case COMM_ACCEPT:
                 if (estat_odyseus != DISCONNECTED) {
                     //es fa la comunicacio en aquesta funcio tambe
+                    ///TODO: mutex per evitar que dos odysseus acceptin el mateix viatge alhora
                     assignar_viatge(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
                     estat_odyseus = CONNECTED;
                 } else {
