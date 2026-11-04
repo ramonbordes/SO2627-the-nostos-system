@@ -64,6 +64,7 @@ typedef struct {
 
 // vars globals
 int alliberar = 0;
+pthread_mutex_t mutex_voyages = PTHREAD_MUTEX_INITIALIZER;
 
 /**
  * @Purpose: Gestiona el senyal d'interrupció d'Ithaca.
@@ -227,6 +228,7 @@ void claim_voyage(OdysseusData *dada, char *id_viatge, char *odyseus) {
     int voyage_id = atoi(id_viatge);
     char *buffer;
 
+       
     ///TODO: Ithaca l’envia després de rebre i validar la imatge segellada.
     if ((voyage_id < 0 || voyage_id >= dada->voyages_count) && dada->voyages[voyage_id].assigned == 0) {
         asprintf(&buffer, "[DEBUG] Invalid voyage ID: %d\n", voyage_id);
@@ -293,12 +295,14 @@ void *atendre_odysseus(void *arg) {
 
             case COMM_LIST_VOYAGES:
                 if (estat_odyseus == CONNECTED) {
+                    pthread_mutex_lock(&mutex_voyages);
                     asprintf(&buffer, LIST, odyseus_actual);
                     print(buffer);
                     free(buffer);
                     llista_viajes(odyseus_data);
+                    pthread_mutex_unlock(&mutex_voyages);
                 } else {
-                    COMM_sendMessage(client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE_ERR, "Odysseus is not connected. Cannot list voyages.");
+                    COMM_sendMessage(client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE_ERR, "Odysseus is not connected. Cannot list voyages.\n");
                     asprintf(&buffer, "[DEBUG] Odysseus is not connected. Cannot list voyages.\n");
                     print(buffer);
                     free(buffer);
@@ -309,13 +313,15 @@ void *atendre_odysseus(void *arg) {
                 if (estat_odyseus != DISCONNECTED) {
                     //es fa la comunicacio en aquesta funcio tambe
                     ///TODO: mutex per evitar que dos odysseus acceptin el mateix viatge alhora
+                    pthread_mutex_lock(&mutex_voyages);
                     assignar_viatge(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
                     estat_odyseus = CONNECTED;
+                    pthread_mutex_unlock(&mutex_voyages);
                 } else {
                     asprintf(&buffer, "[DEBUG] Odysseus is not connected. Cannot accept voyage.\n");
                     print(buffer);
                     free(buffer);
-                    COMM_sendMessage(client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Odysseus is not connected.");
+                    COMM_sendMessage(client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Odysseus is not connected.\n");
                 }
                 break;
 
@@ -342,7 +348,7 @@ void *atendre_odysseus(void *arg) {
                     asprintf(&buffer, "[DEBUG] Odysseus is not connected. Cannot claim voyage.\n");
                     print(buffer);
                     free(buffer);
-                    COMM_sendMessage(client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Odysseus is not connected.");
+                    COMM_sendMessage(client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Odysseus is not connected.\n");
                 }
                 break;
             default:
