@@ -9,7 +9,6 @@
 #include <string.h>
 
 #include "../common/utils.h"
-#include "../common/communication.h"
 
 #define PROMPT "\n$ "
 

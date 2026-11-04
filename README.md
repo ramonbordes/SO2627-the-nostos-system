@@ -207,3 +207,12 @@ Les comandes són **case-insensitive**, no distingeixen entre majúscules i min�
 | `CLAIM` | Reclama la recompensa de la missió. |
 
 Per aturar qualsevol procés, premeu `Ctrl+C`.
+
+## annex IPs
+| server | ip
+| ------ | --
+| matagalls | `172.16.214.20`
+| montserrat | `172.16.214.21`
+| balandrau | `172.15.214.24`
+
+**Ports**: ramon:`8050`-`8054`, ona:`8055-8059` (total:`8050-8059`)
