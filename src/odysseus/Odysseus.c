@@ -48,7 +48,7 @@ typedef struct {
     int id;
     char *object;
     char *destination;  // Nom de la illa destí
-    char *reward;
+    int reward;
 } Voyage;
 
 /**
@@ -238,7 +238,6 @@ int connectIthaca(int socket_fd, char *odysseus_name) {
     }
 }
 
-// TODO: comentar / refer?
 void parseVoyageData(Voyage *v, char *raw_data) {
     int num_splits;
     char **split_data = UTILS_splitString(raw_data, &num_splits, '&');
@@ -246,10 +245,116 @@ void parseVoyageData(Voyage *v, char *raw_data) {
     v->id = atoi(split_data[1]);
     v->object = split_data[2];
     v->destination = split_data[3];
-    v->reward = split_data[4];
+    v->reward = atoi(split_data[4]);
 
     free(split_data[0]);
     free(split_data[1]);
+}
+
+/**
+ * Allibera la memòria dinàmica dels camps `object` i `destination` d'un struct `Voyage`
+ * @param voyage Voyage a alliberar
+ */
+void freeVoyage(Voyage voyage) {
+    free(voyage.object);
+    free(voyage.destination);
+}
+
+int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
+    char *buffer;
+
+    COMM_Message msg;
+
+    int index = -1;
+    int total = 0;
+
+    *voyages = NULL;
+    int voyage_count = 0;
+    
+    do {
+        int bytes_read = COMM_recieveMsg(ithaca_socket, &msg);
+        if (bytes_read <= 0) {
+            print("[error] Read error. Truncating voyage list\n");
+            break;
+        }
+        if (msg.type != COMM_LIST_VOYAGES) {
+            asprintf(&buffer, "[error] Message type 0x%02x unrecognized\n", msg.type);
+            print(buffer);
+            free(buffer);
+            break;
+        }
+        if (msg.flags | COMM_ERROR) {
+            asprintf(&buffer, "[error] Response error with flags 0x%02x\n", msg.flags);
+            print(buffer);
+            free(buffer);
+            break;
+        }
+
+        //debug
+        asprintf(&buffer, "[debug] trama: <%s>\n", msg.data);
+        print(buffer);
+        free(buffer);
+
+        // parseja resposta
+        int num_splits;
+        char **split_data = UTILS_splitString(msg.data, &num_splits, '&');
+        if (split_data == NULL) {
+            print("[error] Memory error\n");
+            break;
+        }
+        if (num_splits != 6) {
+            print("[error] Response format error\n");
+            break;
+        }
+
+        // (allibera sobre la marxa els splits q no es necessiten)
+        index = atoi(split_data[0]);
+        free(split_data[0]);
+        total = atoi(split_data[1]);
+        free(split_data[1]);
+
+        asprintf(&buffer, "[debug] index[%d] total[%d]\n", index, total);
+        printf(buffer);
+        free(buffer);
+
+        Voyage v;
+        v.id = atoi(split_data[2]);
+        free(split_data[2]);
+        v.object = split_data[3];
+        v.destination = split_data[4];
+        v.reward = atoi(split_data[5]);
+        free(split_data[5]);
+
+        if (*voyages == NULL) {
+            *voyages = (Voyage *)malloc(sizeof(Voyage) * total);
+            if (*voyages == NULL) {
+                print("[error] Memory error v2\n");
+                break;
+            }
+        }
+        (*voyages)[voyage_count++] = v;
+        
+        free(split_data);
+        split_data = NULL;
+
+    } while (index != total);
+
+    asprintf(&buffer, "[debug] index=%d, total=%d, voyage_count=%d\n", index, total, voyage_count);
+    print(buffer);
+    free(buffer);
+
+    return voyage_count;
+}
+
+void printVoyagesList(Voyage *voyages, int num_voyages) {
+    char *buffer;
+
+    print("--- AVAILABLE VOYAGES ---\n");
+    for (int i = 0; i < num_voyages; i++) {
+        asprintf(&buffer, "%d. %s\t-> %s\t[%04d]\n", voyages[i].id, voyages[i].object, voyages[i].destination, voyages[i].reward);
+        print(buffer);
+        free(buffer);
+    }
 }
 
 /**
@@ -342,20 +447,17 @@ int main(int argc, char **argv) {
                 //print(COMMAND_OK);
                 COMM_sendMessage(ithaca_socket, COMM_LIST_VOYAGES, 0x00, "");
 
-                /// TODO: rebre <Total> missatges i anar mirant el seu <Index>
-                int index;
-                int total;
-                do {
-                    bytes_read = COMM_recieveMsg(ithaca_socket, &msg);
-                    if ()
-
-                    
-                    // parsejar resposta
-                } while (index < total && bytes_read > 0);
+                // va fent read()s dels voyages de ithaca
+                Voyage *voyages = NULL;
+                int num_voyages = getListVoyagesResponse(ithaca_socket, &voyages);
                 
-                /// TODO: mostrar voyages per pantalla
+                // mostra voyages per pantalla
+                printVoyagesList(voyages, num_voyages);
 
-                
+                for (int i = 0; i < num_voyages; i++) freeVoyage(voyages[i]);
+                free(voyages);
+                voyages = NULL;
+
                 break;
 
             case OPTN_ACCEPT:
@@ -365,27 +467,38 @@ int main(int argc, char **argv) {
                 }
                 // command ok
 
-                char *voyage_id = cmd_args[1];//atoi(cmd_args[1]);
+                int voyage_id = atoi(cmd_args[1]);
+
+                asprintf(&buffer, "ID=<%d>\n", voyage_id);
+                print(buffer);
+                free(buffer);
 
                 COMM_sendMessage(ithaca_socket, COMM_ACCEPT, 0x00, voyage_id);
-                bytes_read = COMM_recieveMsg(ithaca_socket, &msg);
-                if (bytes_read == -1) {
+                if (COMM_recieveMsg(ithaca_socket, &msg) == -1) {
                     print("[debug] CACA error read()");
                     continue;
                 }
-
-                if (msg.type == COMM_ACCEPT && msg.flags == COMM_RESPONSE) {
-                    asprintf(&buffer, "[debug] response = <%s>\n", msg.data);
+                if (msg.type != COMM_ACCEPT) {
+                    ///TODO:
+                    asprintf(&buffer, "[debug] ERROR %s\n", (char *)msg.data);
                     print(buffer);
                     free(buffer);
-                    parseVoyageData(&current_voyage, msg.data);
-                    voyage_set = 1;
-                } else {
-                    // msg.flags == COMM_RESPONSE_ERR
-                    asprintf(&buffer, "[error] %s\n", (char *)msg.data);
-                    print(buffer);
-                    free(buffer);
+                    break;
                 }
+                if (msg.flags != COMM_RESPONSE) {
+                    ///TODO:
+                    asprintf(&buffer, "[debug] ERROR %s\n", (char *)msg.data);
+                    print(buffer);
+                    free(buffer);
+                    break;
+                }
+                asprintf(&buffer, "[debug] response = <%s>\n", msg.data);
+                print(buffer);
+                free(buffer);
+
+                parseVoyageData(&current_voyage, msg.data);
+                voyage_set = 1;
+
                 break;
 
             case OPTN_SAIL:
