@@ -265,12 +265,14 @@ void *atendre_odysseus(void *arg) {
     while (!sortir) {
         
         int bytes = COMM_recieveMsg(client_fd, &msg_rebut);
-        if (bytes == -1) {
-            print("[debug] caca error\n");
-            continue;
+        if (bytes <= 0) {
+            if (bytes == -1) {
+                print("[debug] Communication error.\n");
+            }
+            break;
         }
         //procesar el missatge rebut
-        
+        printf("[debug] Received message: type=%02x, flags=%02x, data=%s\n", msg_rebut.type, msg_rebut.flags, msg_rebut.data);
         switch (msg_rebut.type) {
             case COMM_CONNECT:
                 if (estat_odyseus == DISCONNECTED) {
@@ -352,7 +354,8 @@ void *atendre_odysseus(void *arg) {
                 }
                 break;
             default:
-                asprintf(&buffer, "Received unknown message type: %d\n", msg_rebut.type);
+                COMM_sendMessage(client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE_ERR, "Unknown message type.");
+                asprintf(&buffer, "[DEBUG] Received unknown message type: %d\n", msg_rebut.type);
                 print(buffer);
                 free(buffer);
                 break;

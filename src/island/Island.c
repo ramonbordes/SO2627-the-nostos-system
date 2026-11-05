@@ -284,6 +284,10 @@ void disminusio_provisions(){
  * @Return: No retorna cap valor.
  */
 void *atendre_odysseus(void *arg){
+    OdysseusData *odyseus_data = (OdysseusData *)arg;
+    int client_fd = odyseus_data->client_fd;
+    Stock *productes = odyseus_data->productes;
+
     /// TODO: doket per quan es desconecti un canviar per el seguent
     ///TODO: per cada una de les connexions que esta esperant mirar lo del temps
 }

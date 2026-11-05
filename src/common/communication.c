@@ -135,7 +135,7 @@ int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data) {
 int COMM_recieveMsg(int fd, COMM_Message *msg) {
     uint8_t serial_msg[COMM_SERIAL_MSG_LEN];
     int bytes_read = read(fd, serial_msg, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
-    if (bytes_read >= 0) *msg = COMM_deserializeMsg(serial_msg);
+    if (bytes_read > 0) *msg = COMM_deserializeMsg(serial_msg);
     
     return bytes_read;
 }
