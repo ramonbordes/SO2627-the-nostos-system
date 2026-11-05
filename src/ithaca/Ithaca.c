@@ -431,40 +431,30 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    // al principi no hi ha cap connexió           
-    fd_set ready_sockets;
 
     // començar a escoltar connexions entrants
     while (!alliberar) {
-        FD_ZERO(&ready_sockets);
-        FD_SET(listenFD, &ready_sockets);
-
-        // Wait for activity on any socket
-        int activity = select(listenFD + 1, &ready_sockets, NULL, NULL, NULL);
-
-        if (activity < 0 && errno != EINTR) {
+        int clientFD = accept(listenFD, NULL, NULL);
+        
+        if (clientFD < 0 && errno != EINTR) {
             print("Error waiting for socket activity.\n");
             continue;
         }
 
+       
+        OdysseusData *odyseus_data = malloc(sizeof(OdysseusData));
+        odyseus_data->client_fd = clientFD;
+        odyseus_data->voyages = voyages;
+        odyseus_data->voyages_count = voyages_count;
+        
+        pthread_t client_thread;
+        if (pthread_create(&client_thread, NULL, atendre_odysseus,odyseus_data) != 0) {
+            close(clientFD);
+            free(odyseus_data);
+            print("Error creating client thread.\n");
 
-        if (FD_ISSET(listenFD, &ready_sockets)) {
-            int clientFD = accept(listenFD, NULL, NULL);
-
-            pthread_t client_thread;
-            OdysseusData *odyseus_data = malloc(sizeof(OdysseusData));
-            odyseus_data->client_fd = clientFD;
-            odyseus_data->voyages = voyages;
-            odyseus_data->voyages_count = voyages_count;
-           
-
-            if (pthread_create(&client_thread, NULL, atendre_odysseus,odyseus_data) != 0) {
-                close(clientFD);
-                free(odyseus_data);
-                print("Error creating client thread.\n");
-
-            }
         }
+        
     }
 
     //frees
