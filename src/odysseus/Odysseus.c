@@ -417,7 +417,6 @@ int main(int argc, char **argv) {
         }
 
         COMM_Message msg;
-        int bytes_read;
 
         switch (option) {
             case OPTN_CONNECT_ITHACA:
@@ -469,11 +468,9 @@ int main(int argc, char **argv) {
 
                 int voyage_id = atoi(cmd_args[1]);
 
-                asprintf(&buffer, "ID=<%d>\n", voyage_id);
-                print(buffer);
+                asprintf(&buffer, "%d", voyage_id);
+                COMM_sendMessage(ithaca_socket, COMM_ACCEPT, 0x00, buffer);
                 free(buffer);
-
-                COMM_sendMessage(ithaca_socket, COMM_ACCEPT, 0x00, voyage_id);
                 if (COMM_recieveMsg(ithaca_socket, &msg) == -1) {
                     print("[debug] CACA error read()");
                     continue;
