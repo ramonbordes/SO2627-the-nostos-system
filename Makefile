@@ -16,7 +16,7 @@ src/obj/Odysseus.o: src/odysseus/Odysseus.c src/common/utils.h src/common/commun
 src/obj/terminal.o: src/odysseus/terminal.c src/odysseus/terminal.h src/common/utils.h
 	gcc src/odysseus/terminal.c -c -o src/obj/terminal.o -g -Wall -Wextra
 
-src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/lib/sphragis.h src/common/communication.h
+src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/lib/sphragis.h
 	gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra
 
 src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h
