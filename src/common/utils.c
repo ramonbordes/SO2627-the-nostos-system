@@ -1,5 +1,3 @@
-#include "utils.h"
-
 #define _GNU_SOURCE
 #include <sys/types.h>
 #include <stdio.h>
@@ -7,6 +5,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+
+#include "utils.h"
 
 /**
  * Llegeix caracters d'un FD fins encontrar un caracter concreto

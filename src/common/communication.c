@@ -1,6 +1,3 @@
-#include "communication.h"
-#include "utils.h"
-
 #define _GNU_SOURCE
 #include <sys/types.h>
 #include <stdio.h>
@@ -11,6 +8,9 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+
+#include "communication.h"
+#include "utils.h"
 
 #define ERR_CODE_SOCKET -1
 #define ERR_ARGS "ERROR: The number of arguments is not 2."
@@ -101,6 +101,13 @@ int COMM_sendMsgStruct(int fd, COMM_Message msg) {
     free(serial_msg);
     return bytes_written;
 }
+
+/*void debugPrint(COMM_Message msg) {
+    char *buffer;
+    asprintf(&buffer, "TYPE: 0x%02x,  FLAGS: 0x%02x, DATA_LEN: %d, DATA: <%s>\n", msg.type, msg.flags, msg.data_len, msg.data);
+    print(buffer);
+    free(buffer);
+}*/
 
 /**
  * Serialitza i Envia un missatge pel File Descriptor especificat

@@ -1,5 +1,3 @@
-#include "terminal.h"
-
 #define _GNU_SOURCE
 #include <sys/types.h>
 #include <stdio.h>
@@ -8,6 +6,7 @@
 #include <unistd.h>
 #include <string.h>
 
+#include "terminal.h"
 #include "../common/utils.h"
 
 #define PROMPT "\n$ "
