@@ -65,14 +65,16 @@ typedef struct {
 // vars globals
 int alliberar = 0;
 pthread_mutex_t mutex_voyages = PTHREAD_MUTEX_INITIALIZER;
-
+int listen_fd = -1;
 /**
  * @Purpose: Gestiona el senyal d'interrupció d'Ithaca.
  * @Parameters: Cap.
  * @Return: No retorna cap valor.
  */
 void handleCtrlC() {
-    print("Ithaca closes the harbor.\n");
+  
+    print("\nIthaca closes the harbor.\n");
+    close(listen_fd);
     alliberar = 1;
 }
 
@@ -428,18 +430,21 @@ int main(int argc, char **argv) {
     // mirar conexions
 
    // passar el ip i port de la config 
-    int listenFD = COM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);
+    listen_fd = COM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);
 
-    if (listenFD < 0) {
+    if (listen_fd < 0) {
         return 1;
     }
 
 
     // començar a escoltar connexions entrants
     while (!alliberar) {
-        int clientFD = accept(listenFD, NULL, NULL);
+        int clientFD = accept(listen_fd, NULL, NULL);
         
-        if (clientFD < 0 && errno != EINTR) {
+        if (clientFD < 0 ) {
+            if (alliberar) {
+                break;
+            }
             print("Error waiting for socket activity.\n");
             continue;
         }
@@ -458,10 +463,10 @@ int main(int argc, char **argv) {
 
         }
         
-    }
+    }           
 
     //frees
-    close(listenFD);
+    close(listen_fd);
  
     free(ithaca.name);
     free(ithaca.path);
