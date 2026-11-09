@@ -17,11 +17,13 @@
 
 #include "../common/utils.h"
 #include "../common/communication.h"
+#include "../lib/sphragis.h"
 #include "terminal.h"
+#include "navigation.h"
 
 // comandes
-#define COMMAND_OK "Command OK\n"
-#define COMMAND_UNAVAIL "Command unavailable. You must be connected to Ithaca\n"
+#define MSG_COMMAND_OK "Command OK\n"
+#define MSG_COMMAND_UNAVAIL "Command Unavailable\n"
 
 /// vars globals
 int running = 1;
@@ -37,8 +39,10 @@ typedef struct {
     // IP PORT Ithaca
     char *ithaca_ip;
     int ithaca_port;
+
     char *aeaea_ip;
     int aeaea_port;
+
     int money;
     int product_count;
     Product *products;
@@ -238,6 +242,37 @@ int connectIthaca(int socket_fd, char *odysseus_name) {
     }
 }
 
+/**
+ * Fa la descinnexió d'Ithaca segons el protocol de comunicació i tanca el socket
+ * @param socket_fd FD del socket d'Ithaca
+ * @return `1` si s'ha pogut desconnectar, `0` si no s'ha desconnectat.
+ */
+int disconnectIthaca(int socket_fd) {
+    COMM_sendMessage(socket_fd, COMM_DISCONNECT, 0x00, "");
+
+    COMM_Message msg;
+    int bytes = COMM_recieveMsg(socket_fd, &msg);
+    if (bytes == -1) {
+        print("[error] Communication error\n");
+    }
+
+    if (msg.type != COMM_DISCONNECT) {
+        asprintf(&buffer, "[error] Message type 0x%02x unrecognized\n", msg.type);
+        print(buffer);
+        free(buffer);
+        return 0;
+    }
+    if (msg.flags != COMM_RESPONSE) {
+        asprintf(&buffer, "[error] Response error with flags 0x%02x\n", msg.flags);
+        print(buffer);
+        free(buffer);
+        return 0;
+    }
+
+    close(socket_fd);
+    return 1;
+}
+
 void parseVoyageData(Voyage *v, char *raw_data) {
     int num_splits;
     char **split_data = UTILS_splitString(raw_data, &num_splits, '&');
@@ -399,6 +434,12 @@ int main(int argc, char **argv) {
     Voyage current_voyage;
     int voyage_set = 0;
 
+    int island_socket = -1;
+    int docked = 0;
+
+    NAV_Map map = NAV_newMap();
+    NAV_addIsland(&map, "Aeaea", config.aeaea_ip, config.aeaea_port);//TODO: pulir funcions / returns comprovacions reallocs
+
     // blablabla
     //int on_island = 0;
 
@@ -420,7 +461,7 @@ int main(int argc, char **argv) {
 
         switch (option) {
             case OPTN_CONNECT_ITHACA:
-                //print(COMMAND_OK);
+                //print(MSG_COMMAND_OK);
                 if (!ithaca_connected) {
                     ithaca_socket = COMM_clientConnectSocket(config.ithaca_ip, config.ithaca_port);
                     if (ithaca_socket == -1) {
@@ -440,10 +481,10 @@ int main(int argc, char **argv) {
 
             case OPTN_LIST_VOYAGES:
                 if (!ithaca_connected) {
-                    print(COMMAND_UNAVAIL);
+                    print(MSG_COMMAND_UNAVAIL);
                     continue;
                 }
-                //print(COMMAND_OK);
+                //print(MSG_COMMAND_OK);
                 COMM_sendMessage(ithaca_socket, COMM_LIST_VOYAGES, 0x00, "");
 
                 // va fent read()s dels voyages de ithaca
@@ -461,7 +502,7 @@ int main(int argc, char **argv) {
 
             case OPTN_ACCEPT:
                 if (!ithaca_connected) {
-                    print(COMMAND_UNAVAIL);
+                    print(MSG_COMMAND_UNAVAIL);
                     continue;
                 }
                 // command ok
@@ -496,39 +537,68 @@ int main(int argc, char **argv) {
                 parseVoyageData(&current_voyage, msg.data);
                 voyage_set = 1;
 
+                asprintf(&buffer, "Voyage %d accepted.\nDestination: %s.\n", current_voyage.id, current_voyage.destination);
+                print(buffer);
+                free(buffer);
+
                 break;
 
             case OPTN_SAIL:
-                if (!voyage_set) print("hola\n");
-                print(COMMAND_OK);
+                if (!voyage_set) {
+                    print(MSG_COMMAND_UNAVAIL);
+                    continue;
+                }
+                char *destination = cmd_args[1];
+
+                if (ithaca_connected) {
+                    ithaca_connected = !disconnectIthaca(ithaca_socket);
+                    if (ithaca_connected) continue;
+                }
+
+                if (docked) {
+                    close(island_socket);
+                    docked = 0;
+                }
+
+                // mirar en les adjacent
+                
+                //print(MSG_COMMAND_OK);
+
+
+                
+
+
                 break;
 
             case OPTN_MAP:
-                print(COMMAND_OK);
+                print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_LIST_MARKET:
-                print(COMMAND_OK);
+                print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_BUY:
-                print(COMMAND_OK);
+                if (!docked) {
+
+                }
+                print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_SELL:
-                print(COMMAND_OK);
+                print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_STATUS:
-                print(COMMAND_OK);
+                print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_DELIVER:
-                print(COMMAND_OK);
+                print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_CLAIM:
-                print(COMMAND_OK);
+                print(MSG_COMMAND_OK);
                 break;
         }
 
