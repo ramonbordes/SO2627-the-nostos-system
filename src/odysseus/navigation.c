@@ -24,13 +24,13 @@ NAV_Map NAV_newMap() {
  */
 int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port) {
     NAV_Island island;
-    island.nom = strdup(name);
+    island.name = strdup(name);
     island.ip = strdup(ip);
     island.port = port;
     island.adjacents = NULL;
     island.adjacent_count = 0;
 
-    map->islands = (NAV_Island *)realloc(map->islands, sizoef(NAV_Island) * map->count + 1);
+    map->islands = (NAV_Island *)realloc(map->islands, sizeof(NAV_Island) * map->count + 1);
     if (map->islands == NULL) return 0;
     map->islands[map->count] = island;
     map->count++;
@@ -83,7 +83,6 @@ NAV_Island *NAV_getIsland(NAV_Map *map, char *name) {
     for (int i = 0; i < map->count; i++) {
         if (strcmp(name, map->islands[i].name) == 0) {
             return &(map->islands[i]);
-            return 1;
         }
     }
     return NULL;

@@ -17,7 +17,7 @@ typedef struct {
 // funcions
 NAV_Map NAV_newMap();
 
-void NAV_addIsland(NAV_Map *map, char *name, char *ip, int port);
+int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port);
 
 int NAV_getIslandCount(NAV_Map *map);
 

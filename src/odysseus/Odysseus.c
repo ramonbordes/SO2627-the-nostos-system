@@ -248,6 +248,8 @@ int connectIthaca(int socket_fd, char *odysseus_name) {
  * @return `1` si s'ha pogut desconnectar, `0` si no s'ha desconnectat.
  */
 int disconnectIthaca(int socket_fd) {
+    char *buffer;
+    
     COMM_sendMessage(socket_fd, COMM_DISCONNECT, 0x00, "");
 
     COMM_Message msg;
@@ -439,9 +441,6 @@ int main(int argc, char **argv) {
 
     NAV_Map map = NAV_newMap();
     NAV_addIsland(&map, "Aeaea", config.aeaea_ip, config.aeaea_port);//TODO: pulir funcions / returns comprovacions reallocs
-
-    // blablabla
-    //int on_island = 0;
 
     while (running) {
         char *command = TERM_getCommand();
