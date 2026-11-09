@@ -161,7 +161,7 @@ int carrega_viajes(int fd, Voyage **voyages) {
 void llista_viajes(OdysseusData *dada) {
     char *buffer;
     int disponibles = 0;
-    int index = 0;
+    int index = 1;
 
     for (int i = 0; i < dada->voyages_count; i++) {
         if (dada->voyages[i].assigned == 0) {

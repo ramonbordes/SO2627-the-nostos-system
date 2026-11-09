@@ -320,7 +320,7 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
             free(buffer);
             break;
         }
-        if (msg.flags | COMM_ERROR) {
+        if ((msg.flags & COMM_ERROR) != 0){
             asprintf(&buffer, "[error] Response error with flags 0x%02x\n", msg.flags);
             print(buffer);
             free(buffer);
