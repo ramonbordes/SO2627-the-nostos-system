@@ -249,7 +249,7 @@ int connectIthaca(int socket_fd, char *odysseus_name) {
  */
 int disconnectIthaca(int socket_fd) {
     char *buffer;
-    
+
     COMM_sendMessage(socket_fd, COMM_DISCONNECT, 0x00, "");
 
     COMM_Message msg;
@@ -320,7 +320,11 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
             free(buffer);
             break;
         }
+<<<<<<< Updated upstream
         if ((msg.flags & COMM_ERROR) != 0){
+=======
+        if (msg.flags & COMM_ERROR) {
+>>>>>>> Stashed changes
             asprintf(&buffer, "[error] Response error with flags 0x%02x\n", msg.flags);
             print(buffer);
             free(buffer);
