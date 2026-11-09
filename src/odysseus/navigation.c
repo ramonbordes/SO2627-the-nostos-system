@@ -19,7 +19,10 @@ NAV_Map NAV_newMap() {
     return map;
 }
 
-void NAV_addIsland(NAV_Map *map, char *name, char *ip, int port) {
+/**
+ * @return 1 si tot OK, 0 si error
+ */
+int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port) {
     NAV_Island island;
     island.nom = strdup(name);
     island.ip = strdup(ip);
@@ -28,8 +31,10 @@ void NAV_addIsland(NAV_Map *map, char *name, char *ip, int port) {
     island.adjacent_count = 0;
 
     map->islands = (NAV_Island *)realloc(map->islands, sizoef(NAV_Island) * map->count + 1);
+    if (map->islands == NULL) return 0;
     map->islands[map->count] = island;
     map->count++;
+    return 1;
 }
 
 int NAV_getIslandCount(NAV_Map *map) {
