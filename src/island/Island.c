@@ -64,12 +64,15 @@ typedef struct {
 typedef struct {
     int client_fd;
     Stock *productes;
+    int esstat_odyseus; // CONNECTED o DISCONNECTED
 }OdysseusData;
 
 // variables globals
 int alliberar = 0;
 
 int atendre_cua = 0;
+
+mutex_t mutex_market = PTHREAD_MUTEX_INITIALIZER;
 
 /**
  * @Purpose: Llegeix els productes del fitxer d'estoc.
@@ -278,6 +281,87 @@ void disminusio_provisions(){
     sempre que la càrrega i el total de provisions es mantinguin coherents.*/
 }
 
+void llistar_market(int client_fd, Stock *productes) {
+    char *buffer;
+    int index = 0;
+    //Amb FLAGS 0x80: <Index>&<Total>&<Product>&<Amount>&<Price
+    int total = 0;
+    for (int i = 0; productes[i].amount != 0; i++) {
+        total++;
+    }
+    while (productes[index].amount != 0) {
+        asprintf(&buffer, "%d&%d&%s&%d&%d", index+1, total,productes[index].name, productes[index].amount, productes[index].price);
+        COMM_sendMessage(client_fd, COMM_LIST_MARKET, COMM_RESPONSE, buffer);
+        free(buffer);
+        index++;
+    }
+    // per el mapa
+    //no se si lo del index+1 i total+1 es correcte
+    /*Island envia una trama per cada producte i una darrera entrada per al mapa. 
+    Index comença a 1 i Total indica el nombre total de respostes.*/
+
+    asprintf(&buffer, "%d&%d&%s&%d&%d", index+1, total+1,"mapa", 1, 50);
+    COMM_sendMessage(client_fd, COMM_LIST_MARKET, COMM_RESPONSE, buffer);
+    free(buffer);
+}
+
+void comprar_producte(int client_fd, char *dades, Stock *productes) {
+    char *buffer;
+
+    // dades: <Product>&<Amount>
+    char *producte = UTILS_splitString(dades, NULL, '&');
+    int quantitat = atoi(UTILS_splitString(dades,NULL, ' '));
+
+    //mirar si esta disponible i si existeix
+
+    int trobat = 0;
+    for (int i = 0; productes[i].amount != 0; i++) {
+        if (strcmp(productes[i].name, producte) == 0) {
+            trobat = 1;
+            if (productes[i].amount >= quantitat) {
+                productes[i].amount -= quantitat;
+                asprintf(&buffer, "OK&%s&%d&%d", producte, quantitat, productes[i].price);
+                COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE, buffer);
+                free(buffer);
+                print(MSG_BUY_FOOD, producte, quantitat, productes[i].price);
+            } else {
+                asprintf(&buffer, "Not enough stock for %s. Available: %d", producte, productes[i].amount);
+                COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE_ERR, buffer);
+                free(buffer);
+            }
+            break;
+        }
+    }
+    if (!trobat) {
+        asprintf(&buffer, "Product %s not found.", producte);
+        COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE_ERR, buffer);
+        free(buffer);
+    }
+}
+
+void vendre_producte(int client_fd, char *dades, Stock *productes) {
+    char *buffer;
+    //DATA: <Product>&<Amount>.
+
+
+    // si esta be 
+    /*
+    Island informa si la venda s’ha completat i retorna els ingressos obtinguts.
+    ▪
+    TYPE: 0x13
+    ▪
+    FLAGS: 0x80 si la venda es completa; 0xC0 en cas d’error.
+    ▪
+    DATA_LENGTH: Nombre de bytes vàlids de DATA.
+    ▪
+    DATA:
+    o
+    Amb FLAGS 0x80: OK&<Product>&<Amount>&<Income>.
+    o
+    Amb FLAGS 0xC0: <Reason>.*/
+
+}
+
 /**
  * @Purpose: Atén les peticions dels Odysseus.
  * @Parameters: arg = punter a les dades del client.
@@ -288,7 +372,68 @@ void *atendre_odysseus(void *arg){
     int client_fd = odyseus_data->client_fd;
     Stock *productes = odyseus_data->productes;
 
-    /// TODO: doket per quan es desconecti un canviar per el seguent
+    // quan ja esta permes atracar
+
+     while (!sortir) {
+        
+        int bytes = COMM_recieveMsg(client_fd, &msg_rebut);
+        if (bytes <= 0) {
+            if (bytes == -1) {
+                print("[debug] Communication error.\n");
+            }
+            break;
+        }
+
+        switch (msg_rebut.type) {
+            case COMM_DOCK:
+           
+                break;
+            case COM_LIST_MARKET:
+                if(estat_odyseus == CONNECTED) {
+                    prethread_mutex_lock(&mutex_market);
+                    llistar_market(client_fd, productes);
+                    prethread_mutex_unlock(&mutex_market);
+                }else{
+                    print("[DEBUG] Odysseus is not connected. Cannot list market.\n");
+                    COMM_sendMessage(client_fd, COMM_LIST_MARKET, COMM_RESPONSE_ERR, "Not connected to the island.");
+                }
+                break;
+            case COMM_BUY:
+           
+                if(estat_odyseus == CONNECTED) {
+                    prethread_mutex_lock(&mutex_market);
+                    comprar_producte(client_fd, (char *)msg_rebut.data, productes);
+                    prethread_mutex_unlock(&mutex_market);
+                }else{
+                    print("[DEBUG] Odysseus is not connected. Cannot buy product.\n");
+                    COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE_ERR, "Not connected to the island.");
+                }
+                break;
+            case COMM_SELL:
+                if(estat_odyseus == CONNECTED) {
+                    prethread_mutex_lock(&mutex_market);
+                    vendre_producte(client_fd, (char *)msg_rebut.data, productes);
+                    prethread_mutex_unlock(&mutex_market);
+                }else{
+                    print("[DEBUG] Odysseus is not connected. Cannot sell product.\n");
+                    COMM_sendMessage(client_fd, COMM_SELL, COMM_RESPONSE_ERR, "Not connected to the island.");
+                }
+                
+                break;
+            case COMM_DISCONNECT:
+                // Handle disconnect request
+                break;
+            default:
+                COMM_sendMessage(client_fd, COMM_LIST_MARKET, COMM_RESPONSE_ERR, "Unknown message type.");
+                asprintf(&buffer, "[DEBUG] Received unknown message type: %d\n", msg_rebut.type);
+                print(buffer);
+                free(buffer);
+                break;
+        }
+
+     }
+
+    //  es desconecti un canviar per el seguent
     ///TODO: per cada una de les connexions que esta esperant mirar lo del temps
 }
 
@@ -389,7 +534,7 @@ int main(int argc, char ** argv){
                 // Accept the client
                 int clientFD = accept(listenFD, NULL, NULL);
                 if(actual_odysseus >= max_odysseus){
-                    print("[DEBUG] Maximum number of Odysseus reached. Rejecting connection.\n");
+                    print("[DEBUG] Maximum number of Odysseus reached. Queuing connection.\n");
                     FIFO_push(fifo, clientFD);
                     atendre_cua = 1;
                 }else{
@@ -398,9 +543,11 @@ int main(int argc, char ** argv){
                     }
                     actual_odysseus++;
                     pthread_t client_thread;
+
                     OdysseusData *odyseus_data = malloc(sizeof(OdysseusData));
                     odyseus_data->client_fd = clientFD;
                     odyseus_data->productes = productes;
+                    odyseus_data->esstat_odyseus = CONNECTED;
 
                     if (pthread_create(&client_thread, NULL, atendre_odysseus,odyseus_data) != 0) {
                         close(clientFD);
