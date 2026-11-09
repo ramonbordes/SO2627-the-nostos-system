@@ -63,10 +63,9 @@ uint8_t *COMM_serializeMsg(COMM_Message msg) {
     serial_data[2] = msg.data_len;
     int i = 3;
     int j = 0;
-    while (i < msg.data_len) {
-        serial_data[i] = msg.data[j];
-        i++;
-        j++;
+
+    while (j < msg.data_len && i < COMM_SERIAL_MSG_LEN) {
+        serial_data[i++] = msg.data[j++];
     }
     return serial_data;
 }
