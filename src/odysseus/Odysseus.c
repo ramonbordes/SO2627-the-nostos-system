@@ -320,11 +320,7 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
             free(buffer);
             break;
         }
-<<<<<<< Updated upstream
-        if ((msg.flags & COMM_ERROR) != 0){
-=======
         if (msg.flags & COMM_ERROR) {
->>>>>>> Stashed changes
             asprintf(&buffer, "[error] Response error with flags 0x%02x\n", msg.flags);
             print(buffer);
             free(buffer);
@@ -471,7 +467,7 @@ int main(int argc, char **argv) {
                         asprintf(&buffer, "[error] Can't connect to Ithaca on %s:%d\n", config.ithaca_ip, config.ithaca_port);
                         print(buffer);
                         free(buffer);
-                        continue;
+                        break;
                     }
                     // socket connectat
 
@@ -485,7 +481,7 @@ int main(int argc, char **argv) {
             case OPTN_LIST_VOYAGES:
                 if (!ithaca_connected) {
                     print(MSG_COMMAND_UNAVAIL);
-                    continue;
+                    break;
                 }
                 //print(MSG_COMMAND_OK);
                 COMM_sendMessage(ithaca_socket, COMM_LIST_VOYAGES, 0x00, "");
@@ -506,7 +502,7 @@ int main(int argc, char **argv) {
             case OPTN_ACCEPT:
                 if (!ithaca_connected) {
                     print(MSG_COMMAND_UNAVAIL);
-                    continue;
+                    break;
                 }
                 // command ok
 
@@ -517,7 +513,7 @@ int main(int argc, char **argv) {
                 free(buffer);
                 if (COMM_recieveMsg(ithaca_socket, &msg) == -1) {
                     print("[debug] CACA error read()");
-                    continue;
+                    break;
                 }
                 if (msg.type != COMM_ACCEPT) {
                     ///TODO:
@@ -549,13 +545,13 @@ int main(int argc, char **argv) {
             case OPTN_SAIL:
                 if (!voyage_set) {
                     print(MSG_COMMAND_UNAVAIL);
-                    continue;
+                    break;
                 }
                 char *destination = cmd_args[1];
 
                 if (ithaca_connected) {
                     ithaca_connected = !disconnectIthaca(ithaca_socket);
-                    if (ithaca_connected) continue;
+                    if (ithaca_connected) break;
                 }
 
                 if (docked) {
@@ -605,12 +601,14 @@ int main(int argc, char **argv) {
                 break;
         }
 
-        for (int i = 0; i < arg_count; i++) free(cmd_args[i]);
-        free(cmd_args);
+        UTILS_freeStrings(cmd_args, arg_count);
+        //for (int i = 0; i < arg_count; i++) free(cmd_args[i]);
+        //free(cmd_args);
         free(command);
     }
 
     freeConfig(&config);
+    NAV_resetMap(&map);
 
     return 0;
 }

@@ -30,7 +30,7 @@ int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port) {
     island.adjacents = NULL;
     island.adjacent_count = 0;
 
-    map->islands = (NAV_Island *)realloc(map->islands, sizeof(NAV_Island) * map->count + 1);
+    map->islands = (NAV_Island *)realloc(map->islands, sizeof(NAV_Island) * (map->count + 1));
     if (map->islands == NULL) return 0;
     map->islands[map->count] = island;
     map->count++;
