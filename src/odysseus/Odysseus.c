@@ -221,7 +221,7 @@ int loadConfig(int fd, Odysseus *config) {
  * @param odysseus_name string amb el nom d'aquest proces Odysseus
  * @return `1` si s'ha connectat a Ithaca bé, Sino `0`.
  */
-int connectIthaca(int socket_fd, char *odysseus_name) {
+/*int connectIthaca(int socket_fd, char *odysseus_name) {
     COMM_sendMessage(socket_fd, COMM_CONNECT, 0x00, odysseus_name);
 
     COMM_Message msg;
@@ -242,29 +242,73 @@ int connectIthaca(int socket_fd, char *odysseus_name) {
         free(buffer);
         return 0;
     }
+}*/
+
+/**
+ * Executa la comanda CONNECT ITHACA
+ * @param socket_fd File Descriptor del socket on escolta connexions Ithaca
+ * @param island_name nom de la illa a connectar
+ * @param odysseus_name string amb el nom d'aquest proces Odysseus
+ * @return `1` si s'ha connectat a Ithaca bé, Sino `0`.
+ */
+int connectIsland(int socket_fd, char *island_name, char *odysseus_name) {
+    char *buffer;
+    int bytes;
+
+    uint8_t type = COMM_DOCK;
+    if (strcmp(island_name, STR_ITHACA) == 0) type = COMM_CONNECT;
+
+    bytes = COMM_sendMessage(socket_fd, type, 0x00, odysseus_name);
+    if (bytes <= 0) {
+        print("[error] Communication error\n");
+        return 0;
+    }
+    COMM_Message msg;
+    bytes = COMM_recieveMsg(socket_fd, &msg);
+    if (bytes <= 0) {
+        print("[error] Communication error\n");
+        return 0;
+    }
+
+    if (msg.type != type) {
+        asprintf(&buffer, "[error] Message type 0x%02x unrecognized\n", msg.type);
+        print(buffer);
+        free(buffer);
+        return 0;
+    }
+    if (msg.flags != COMM_RESPONSE) {
+        asprintf(&buffer, "[debug] Response error \"%s\" with flags 0x%02x\n", msg.data, msg.flags);
+        print(buffer);
+        free(buffer);
+        return 0;
+    }
+    // tot OK
+
+    return 1;
 }
 
 /**
  * Fa la descinnexió d'Ithaca segons el protocol de comunicació i tanca el socket
  * @param socket_fd FD del socket d'Ithaca
- * @param ithaca 1 per DISCONNECT de ITHACA, 0 per SAIL marxar d'Island
+ * @param island_name nom de la illa actual
  * @return `1` si s'ha pogut desconnectar, `0` si no s'ha desconnectat.
  */
 int exitIsland(int socket_fd, char *island_name) {
     char *buffer;
+    int bytes;
 
     // 0x16 per Island genèrica, 0x05 per Ithaca
     uint8_t msg_type = COMM_SAIL;
     if (strcmp(island_name, STR_ITHACA) == 0) msg_type = COMM_DISCONNECT;
 
-    int bytes = COMM_sendMessage(socket_fd, msg_type, 0x00, "");
-    if (bytes == -1) {
+    bytes = COMM_sendMessage(socket_fd, msg_type, 0x00, "");
+    if (bytes <= 0) {
         print("[error] Connection error");
         return 0;
     }
     COMM_Message msg;
-    int bytes = COMM_recieveMsg(socket_fd, &msg);
-    if (bytes == -1) {
+    bytes = COMM_recieveMsg(socket_fd, &msg);
+    if (bytes <= 0) {
         print("[error] Connection error\n");
         return 0;
     }
@@ -281,28 +325,6 @@ int exitIsland(int socket_fd, char *island_name) {
         free(buffer);
         return 0;
     }
-
-    close(socket_fd);
-    return 1;
-}
-
-int exitIsland(int socket_fd, ) {
-    char *buffer;
-
-    int bytes = COMM_sendMessage(socket_fd, COMM_SAIL, 0x00, "");
-    if (bytes == -1) {
-        print("[error] Connection error");
-        return 0;
-    }
-    COMM_Message msg;
-    bytes = COMM_recieveMsg(socket_fd, &msg);
-    if (bytes == -1) {
-        print("[error] Connection error");
-        return 0;
-    }
-
-    
-    // rebut ok
 
     close(socket_fd);
     return 1;
@@ -494,26 +516,31 @@ int main(int argc, char **argv) {
         switch (option) {
             case OPTN_CONNECT_ITHACA:
                 //print(MSG_COMMAND_OK);
-                if (!island_connected) {
-                    island_socket = COMM_clientConnectSocket(config.ithaca_ip, config.ithaca_port);
-                    if (island_socket == -1) {
-                        asprintf(&buffer, "[error] Can't connect to Ithaca on %s:%d\n", config.ithaca_ip, config.ithaca_port);
-                        print(buffer);
-                        free(buffer);
-                        break;
-                    }
-                    // socket connectat
-
-                    island_connected = connectIthaca(island_socket, config.name);
-                    //if (island_connected) print("Connected to Ithaca.\n");
-                    curr_island = NAV_getIsland(&map, STR_ITHACA);
-                } else {
+                if (!island_connected || strcmp(curr_island->name, STR_ITHACA) != 0) {
                     print("[error] Already connected to Ithaca\n");
+                    break;
                 }
+                island_socket = COMM_clientConnectSocket(config.ithaca_ip, config.ithaca_port);
+                if (island_socket == -1) {
+                    asprintf(&buffer, "[error] Can't connect to Ithaca on %s:%d\n", config.ithaca_ip, config.ithaca_port);
+                    print(buffer);
+                    free(buffer);
+                    break;
+                }
+                // socket connectat
+
+                island_connected = connectIsland(island_socket, STR_ITHACA, config.name);
+                if (!island_connected) {
+                    print("[error] Couldn't connect to Ithaca\n");
+                    break;
+                }
+                curr_island = NAV_getIsland(&map, STR_ITHACA);
+                print("Connected to Ithaca.\n");
+                
                 break;
 
             case OPTN_LIST_VOYAGES:
-                if (!island_connected) {
+                if (!island_connected || strcmp(curr_island->name, STR_ITHACA) != 0) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -534,7 +561,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_ACCEPT:
-                if (!island_connected) {
+                if (!island_connected || strcmp(curr_island->name, STR_ITHACA) != 0) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -582,6 +609,9 @@ int main(int argc, char **argv) {
                     break;
                 }
                 char *dest_name = cmd_args[1];
+                // AEAEA --> Aeaea
+                UTILS_toLowerCase(dest_name);
+                dest_name[0] = dest_name[0] - ('a' - 'A');
 
                 // mirar en el mapa si existeix la illa
                 NAV_Island *dest_island = NAV_getIsland(&map, dest_name);
@@ -599,14 +629,40 @@ int main(int argc, char **argv) {
                     break;
                 }
 
-                if (exitIsland(island_socket, curr_island->name)) {
-                    // == 1 --> ha exited OK
-                    asprintf(&buffer, "Leaving %s...", island_name);
+                asprintf(&buffer, "Leaving %s...\n", curr_island->name);
+                print(buffer);
+                free(buffer);
+
+                if (!exitIsland(island_socket, curr_island->name)) {
+                    ///TODO: missatge d'error (treurels de dins exitIsland()??)
+                }
+                // ha exited OK
+
+                asprintf(&buffer, "Sailing to %s...\n", dest_island->name);
+                print(buffer);
+                free(buffer);
+
+                island_socket = COMM_clientConnectSocket(dest_island->ip, dest_island->port);
+                if (island_socket == -1) {
+                    asprintf(&buffer, "[error] Can't connect to %s on %s:%d\n", dest_island->name, dest_island->ip, dest_island->port);
                     print(buffer);
                     free(buffer);
-                } else {
-                    ///TODO: missatge d'error
+                    break;
                 }
+
+                island_connected = connectIsland(island_socket, dest_island->name, config.name);
+                if (!island_connected) {
+
+                }
+                current_island = dest_island;
+                asprintf(&buffer, "Connected to %s.\n", curr_island->name);
+                print(buffer);
+                free(buffer);
+
+                // esperar DOCK
+                /*asprintf(&buffer, "%s has granted access to the port.\n", curr_island->name);
+                print(buffer);
+                free(buffer);*/
 
                 //print(MSG_COMMAND_OK);
 

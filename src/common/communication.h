@@ -41,6 +41,8 @@ typedef struct {
     char data[COMM_MAX_DATA];
 } COMM_Message;
 
+COMM_Message COMM_initMessage(uint8_t type, uint8_t flags, char *data);
+
 /**
  * Obre una connexió TCP a una @IP i un PORT on espera connexions un servidor
  * @param ip    string contenint una @ IPv4

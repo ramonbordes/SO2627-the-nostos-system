@@ -103,6 +103,16 @@ void UTILS_toUpperCase(char *str) {
     }
 }
 
+/**
+ * Converteix les majúscules d'una cadena a minúscules
+ * @param str String a convertir a minúscules
+ */
+void UTILS_toLowerCase(char *str) {
+    for (int i = 0; str[i] != '\0'; i++) {
+        if (str[i] >= 'A' && str[i] <= 'Z') str[i] = str[i] + ('a' - 'A');
+    }
+}
+
 
 static char *UTILS_copyString(char *origin, int start, int end) {
     char *dest = NULL;
