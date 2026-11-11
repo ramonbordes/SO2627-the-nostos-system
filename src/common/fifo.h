@@ -3,7 +3,10 @@
 
 typedef struct {
     char *odysseus_name;
+    void *data;            
 } Barco;
+
+
 
 typedef struct {
     Barco *vaixells;
@@ -14,10 +17,10 @@ typedef struct {
 } Fifo;
 
 
-Fifo *FIFO_create();
+Fifo *FIFO_create(int positions);
 
-
-int FIFO_add(Fifo *f, char *odysseus_name);
+int   FIFO_add(Fifo *f, char *odysseus_name, void *data);  
+void *FIFO_pop(Fifo *f); 
 
 int FIFO_remove(Fifo *f, char *odysseus_name);
 

@@ -6,8 +6,8 @@ Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communic
 Ithaca: src/obj/Ithaca.o src/obj/utils.o src/obj/communication.o
 	gcc src/obj/Ithaca.o src/obj/utils.o src/obj/communication.o -o Ithaca -g -Wall -Wextra
 
-Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communication.o
-	gcc src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communication.o -o Island -g -Wall -Wextra
+Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communication.o src/obj/fifo.o
+	gcc src/obj/Island.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o -o Island -g -Wall -Wextra
 
 
 src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h
@@ -28,6 +28,9 @@ src/obj/utils.o: src/common/utils.c src/common/utils.h
 src/obj/communication.o: src/common/communication.c src/common/communication.h
 	gcc src/common/communication.c -c -o src/obj/communication.o -g -Wall -Wextra
 
+src/obj/fifo.o: src/common/fifo.c src/common/fifo.h
+	gcc src/common/fifo.c -c -o src/obj/fifo.o -g -Wall -Wextra
+
 src/obj/navigation.o: src/odysseus/navigation.c src/odysseus/navigation.h
 	gcc src/odysseus/navigation.c -c -o src/obj/navigation.o -g -Wall -Wextra
 
@@ -42,16 +45,16 @@ vTelemachus: Odysseus
 	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/telemachus.dat
 
 vAeaea: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat data/island/Aeaea.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat config/island/Aeaea.db
 
 vAeolia: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat data/island/Aeolia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat config/island/Aeolia.db
 
 vIsmarus: Island
-	valgrind --leak-check-full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat data/island/Ismarus.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat config/island/Ismarus.db
 
 vOgygia: Island
-	valgrind --leak-check-full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat data/island/Ogygia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat config/island/Ogygia.db
 
 #...
 	
