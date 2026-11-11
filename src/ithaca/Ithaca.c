@@ -53,7 +53,6 @@ typedef struct {
     char *destination;
     int reward;
     int assigned;
-    char *odyseus_assigned;
 } Voyage;
 
 
@@ -182,7 +181,6 @@ int carrega_viajes(int fd, Voyage **voyages) {
                 free(temp);
             }
             aux.assigned = 0;
-            aux.odyseus_assigned = NULL;
             *voyages = realloc(*voyages, (count + 1) * sizeof(Voyage));
             (*voyages)[count] = aux;
             count++;
@@ -193,7 +191,7 @@ int carrega_viajes(int fd, Voyage **voyages) {
     return count;
 }
 
-void llista_viajes(OdysseusData *dada, char *odyseus) {
+void llista_viajes(OdysseusData *dada) {
     char *buffer;
     int disponibles = 0;
     int index = 1;
@@ -218,9 +216,7 @@ void llista_viajes(OdysseusData *dada, char *odyseus) {
         }
     }
     for (int i = 0; i < dada->voyages_count; i++) {
-        if (dada->voyages[i].assigned == 1 &&
-            dada->voyages[i].odyseus_assigned != NULL &&
-            strcmp(dada->voyages[i].odyseus_assigned, odyseus) == 0) {
+        if (dada->voyages[i].assigned == 1) {
             asprintf(&buffer, "%d&1&%d&FAILED&%s&%d",
                      index++, i, dada->voyages[i].destination,
                      dada->voyages[i].reward);
@@ -258,13 +254,8 @@ int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
     }
 
     dada->voyages[voyage_id].assigned = 1;
-    free(dada->voyages[voyage_id].odyseus_assigned);
-    strcpy(dada->voyages[voyage_id].odyseus_assigned, odyseus);
-    if (dada->voyages[voyage_id].odyseus_assigned == NULL) {
-        dada->voyages[voyage_id].assigned = 0;
-        COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Memory error.");
-        return 0;
-    }
+    
+   
 
     asprintf(&buffer, VOYAGE, voyage_id, odyseus);
     print(buffer);
@@ -289,7 +280,7 @@ void claim_voyage(OdysseusData *dada, char *id_viatge, char *odyseus) {
 
        
     ///TODO: Ithaca l’envia després de rebre i validar la imatge segellada.
-    if (voyage_id < 0 || voyage_id >= dada->voyages_count || dada->voyages[voyage_id].assigned == 0 || dada->voyages[voyage_id].odyseus_assigned == NULL) {
+    if (voyage_id < 0 || voyage_id >= dada->voyages_count || dada->voyages[voyage_id].assigned == 0 ) {
         asprintf(&buffer, "[DEBUG] Invalid voyage ID: %d\n", voyage_id);
         print(buffer);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid voyage ID.");
@@ -377,7 +368,7 @@ void *atendre_odysseus(void *arg) {
                     asprintf(&buffer, LIST, odyseus_actual);
                     print(buffer);
                     free(buffer);
-                    llista_viajes(odyseus_data, odyseus_actual);
+                    llista_viajes(odyseus_data);
                     pthread_mutex_unlock(&mutex_voyages);
                 } else {
                     COMM_sendMessage(client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE_ERR, "Odysseus is not connected. Cannot list voyages.\n");
@@ -519,7 +510,6 @@ int main(int argc, char **argv) {
             free(voyages[i].object);
             free(voyages[i].file);
             free(voyages[i].destination);
-            free(voyages[i].odyseus_assigned);
         }
         free(voyages);
         return 1;
@@ -565,7 +555,6 @@ int main(int argc, char **argv) {
         free(voyages[i].object);
         free(voyages[i].file);
         free(voyages[i].destination);
-        free(voyages[i].odyseus_assigned);
     }
     free(voyages);
     for (int i = 0; i < MAX_CONN; i++) {

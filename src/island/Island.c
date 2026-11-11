@@ -59,7 +59,6 @@ typedef struct {
 
 typedef struct {
     int client_fd;
-    int fd_stock;
     Stock *productes;
     int total_productes;
     char *name;
@@ -84,9 +83,9 @@ pthread_mutex_t mutex_market = PTHREAD_MUTEX_INITIALIZER;
  * @Return: 1 si el fitxer s'ha llegit correctament o 0 si no es pot obrir
  *          o hi ha un error de lectura.
  */
-int llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes, int *fd_stock) {
-    *fd_stock = open(filename, O_RDONLY);
-    if (*fd_stock == -1) {
+int llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes) {
+    int fd_stock = open(filename, O_RDONLY);
+    if (fd_stock == -1) {
         return 0;
     }
 
@@ -96,12 +95,12 @@ int llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes,
   
     while (1) {
         Stock aux;
-        mida = (int)read(*fd_stock, &aux, sizeof(Stock));
+        mida = (int)read(fd_stock, &aux, sizeof(Stock));
         if (mida == 0) break;
         if (mida < 0) {
             print("Error reading stock!\n");
             free(*productes);
-            close(*fd_stock);
+            close(fd_stock);
             return 0;
         }
         if (mida < (int)sizeof(Stock)) {
@@ -115,8 +114,9 @@ int llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes,
         (*total_productes)++;
         
     }
-    // no el tenquem perque aixi es podra anar acutalitzant amb les vendes i compres
+    close(fd_stock);
     return 1;
+
 }
 
 /**
@@ -522,7 +522,6 @@ void *atendre_odysseus(void *arg) {
      }
 
     //  es desconecti un canviar per el seguent
-    ///TODO: per cada una de les connexions que esta esperant mirar lo del temps
 
     ///TODO: mirar si s'ha de fer ka desdconexio aqui i mirar si s'ha de fer tambe a ithaca
     pthread_mutex_lock(&mutex_fifo);
@@ -575,11 +574,10 @@ int main(int argc, char ** argv){
     signal(SIGINT, handleCtrlC);
 
     Stock *productes = NULL;
-    int fd_stock;
  
     int total_productes = 0;
     
-    if (llegir_fitxer_stock(stock_filename, &productes, &total_productes, &fd_stock) == 0) {
+    if (llegir_fitxer_stock(stock_filename, &productes, &total_productes) == 0) {
         asprintf(&buffer, "Cannot open or read stock file '%s'.\n", stock_filename);
         print(buffer);
         free(buffer);
@@ -665,7 +663,6 @@ int main(int argc, char ** argv){
                 continue;
             }
             odyseus_data->client_fd = clientFD;
-            odyseus_data->fd_stock = fd_stock;
             odyseus_data->total_productes = total_productes;
             odyseus_data->productes = productes;
             odyseus_data->estat_odyseus = DISCONNECTED;
@@ -683,7 +680,6 @@ int main(int argc, char ** argv){
         
     }
     close(listenFD);
-    close(fd_stock);
     FIFO_destroy(fifo);
     pthread_mutex_destroy(&mutex_fifo);
     pthread_mutex_destroy(&mutex_market);
