@@ -34,6 +34,10 @@
 #define COMM_SERIAL_MSG_LEN 256
 #define COMM_MAX_DATA 253
 
+#define COMM_DATA_OK "OK"
+#define COMM_DATA_WAIT "WAIT"
+#define COMM_DATA_DOCKED "DOCKED"
+
 typedef struct {
     uint8_t type;
     uint8_t flags;
