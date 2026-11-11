@@ -21,6 +21,8 @@
 #include "terminal.h"
 #include "navigation.h"
 
+#define STR_ITHACA "Ithaca"
+#define STR_AEAEA "Aeaea"
 // comandes
 #define MSG_COMMAND_OK "Command OK\n"
 #define MSG_COMMAND_UNAVAIL "Command Unavailable\n"
@@ -245,31 +247,62 @@ int connectIthaca(int socket_fd, char *odysseus_name) {
 /**
  * Fa la descinnexió d'Ithaca segons el protocol de comunicació i tanca el socket
  * @param socket_fd FD del socket d'Ithaca
+ * @param ithaca 1 per DISCONNECT de ITHACA, 0 per SAIL marxar d'Island
  * @return `1` si s'ha pogut desconnectar, `0` si no s'ha desconnectat.
  */
-int disconnectIthaca(int socket_fd) {
+int exitIsland(int socket_fd, char *island_name) {
     char *buffer;
 
-    COMM_sendMessage(socket_fd, COMM_DISCONNECT, 0x00, "");
+    // 0x16 per Island genèrica, 0x05 per Ithaca
+    uint8_t msg_type = COMM_SAIL;
+    if (strcmp(island_name, STR_ITHACA) == 0) msg_type = COMM_DISCONNECT;
 
+    int bytes = COMM_sendMessage(socket_fd, msg_type, 0x00, "");
+    if (bytes == -1) {
+        print("[error] Connection error");
+        return 0;
+    }
     COMM_Message msg;
     int bytes = COMM_recieveMsg(socket_fd, &msg);
     if (bytes == -1) {
-        print("[error] Communication error\n");
+        print("[error] Connection error\n");
+        return 0;
     }
 
-    if (msg.type != COMM_DISCONNECT) {
+    if (msg.type != msg_type) {
         asprintf(&buffer, "[error] Message type 0x%02x unrecognized\n", msg.type);
         print(buffer);
         free(buffer);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buffer, "[error] Response error with flags 0x%02x\n", msg.flags);
+        asprintf(&buffer, "[debug] Response error \"%s\" with flags 0x%02x\n", msg.data, msg.flags);
         print(buffer);
         free(buffer);
         return 0;
     }
+
+    close(socket_fd);
+    return 1;
+}
+
+int exitIsland(int socket_fd, ) {
+    char *buffer;
+
+    int bytes = COMM_sendMessage(socket_fd, COMM_SAIL, 0x00, "");
+    if (bytes == -1) {
+        print("[error] Connection error");
+        return 0;
+    }
+    COMM_Message msg;
+    bytes = COMM_recieveMsg(socket_fd, &msg);
+    if (bytes == -1) {
+        print("[error] Connection error");
+        return 0;
+    }
+
+    
+    // rebut ok
 
     close(socket_fd);
     return 1;
@@ -430,17 +463,17 @@ int main(int argc, char **argv) {
     print(buffer);
     free(buffer);
 
-    int ithaca_socket = -1;
-    int ithaca_connected = 0;
+    int island_socket = -1;
+    int island_connected = 0;
+    NAV_Island *curr_island;
 
     Voyage current_voyage;
     int voyage_set = 0;
 
-    int island_socket = -1;
-    int docked = 0;
-
     NAV_Map map = NAV_newMap();
-    NAV_addIsland(&map, "Aeaea", config.aeaea_ip, config.aeaea_port);//TODO: pulir funcions / returns comprovacions reallocs
+    NAV_addIsland(&map, STR_ITHACA, config.ithaca_ip, config.ithaca_port);
+    NAV_addAdjacent(&map, STR_ITHACA, STR_AEAEA);
+    NAV_addIsland(&map, STR_AEAEA, config.aeaea_ip, config.aeaea_port);//TODO: pulir funcions / returns comprovacions reallocs
 
     while (running) {
         char *command = TERM_getCommand();
@@ -461,9 +494,9 @@ int main(int argc, char **argv) {
         switch (option) {
             case OPTN_CONNECT_ITHACA:
                 //print(MSG_COMMAND_OK);
-                if (!ithaca_connected) {
-                    ithaca_socket = COMM_clientConnectSocket(config.ithaca_ip, config.ithaca_port);
-                    if (ithaca_socket == -1) {
+                if (!island_connected) {
+                    island_socket = COMM_clientConnectSocket(config.ithaca_ip, config.ithaca_port);
+                    if (island_socket == -1) {
                         asprintf(&buffer, "[error] Can't connect to Ithaca on %s:%d\n", config.ithaca_ip, config.ithaca_port);
                         print(buffer);
                         free(buffer);
@@ -471,24 +504,25 @@ int main(int argc, char **argv) {
                     }
                     // socket connectat
 
-                    ithaca_connected = connectIthaca(ithaca_socket, config.name);
-                    //if (ithaca_connected) print("Connected to Ithaca.\n");
+                    island_connected = connectIthaca(island_socket, config.name);
+                    //if (island_connected) print("Connected to Ithaca.\n");
+                    curr_island = NAV_getIsland(&map, STR_ITHACA);
                 } else {
                     print("[error] Already connected to Ithaca\n");
                 }
                 break;
 
             case OPTN_LIST_VOYAGES:
-                if (!ithaca_connected) {
+                if (!island_connected) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
                 //print(MSG_COMMAND_OK);
-                COMM_sendMessage(ithaca_socket, COMM_LIST_VOYAGES, 0x00, "");
+                COMM_sendMessage(island_socket, COMM_LIST_VOYAGES, 0x00, "");
 
                 // va fent read()s dels voyages de ithaca
                 Voyage *voyages = NULL;
-                int num_voyages = getListVoyagesResponse(ithaca_socket, &voyages);
+                int num_voyages = getListVoyagesResponse(island_socket, &voyages);
                 
                 // mostra voyages per pantalla
                 printVoyagesList(voyages, num_voyages);
@@ -500,7 +534,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_ACCEPT:
-                if (!ithaca_connected) {
+                if (!island_connected) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -509,9 +543,9 @@ int main(int argc, char **argv) {
                 int voyage_id = atoi(cmd_args[1]);
 
                 asprintf(&buffer, "%d", voyage_id);
-                COMM_sendMessage(ithaca_socket, COMM_ACCEPT, 0x00, buffer);
+                COMM_sendMessage(island_socket, COMM_ACCEPT, 0x00, buffer);
                 free(buffer);
-                if (COMM_recieveMsg(ithaca_socket, &msg) == -1) {
+                if (COMM_recieveMsg(island_socket, &msg) == -1) {
                     print("[debug] CACA error read()");
                     break;
                 }
@@ -543,30 +577,40 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_SAIL:
-                if (!voyage_set) {
+                if (!voyage_set || !island_connected) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
-                char *destination = cmd_args[1];
+                char *dest_name = cmd_args[1];
 
-                if (ithaca_connected) {
-                    ithaca_connected = !disconnectIthaca(ithaca_socket);
-                    if (ithaca_connected) break;
+                // mirar en el mapa si existeix la illa
+                NAV_Island *dest_island = NAV_getIsland(&map, dest_name);
+                if (dest_island == NULL) {
+                    asprintf(&buffer, ">>> %s is not a known island :(\n", dest_name);
+                    print(buffer);
+                    free(buffer);
+                    break;
+                }
+                // mira si és adjacent a l'actual
+                if (NAV_isAdjacent(&map, curr_island->name, dest_name) != 1) {
+                    asprintf(&buffer, "We can't sail to %s from here...\n", dest_name);
+                    print(buffer);
+                    free(buffer);
+                    break;
                 }
 
-                if (docked) {
-                    close(island_socket);
-                    docked = 0;
+                if (exitIsland(island_socket, curr_island->name)) {
+                    // == 1 --> ha exited OK
+                    asprintf(&buffer, "Leaving %s...", island_name);
+                    print(buffer);
+                    free(buffer);
+                } else {
+                    ///TODO: missatge d'error
                 }
 
-                // mirar en les adjacent
-                
                 //print(MSG_COMMAND_OK);
 
-
                 
-
-
                 break;
 
             case OPTN_MAP:
@@ -578,9 +622,6 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_BUY:
-                if (!docked) {
-
-                }
                 print(MSG_COMMAND_OK);
                 break;
 
