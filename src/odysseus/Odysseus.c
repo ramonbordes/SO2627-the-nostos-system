@@ -23,12 +23,14 @@
 
 #define STR_ITHACA "Ithaca"
 #define STR_AEAEA "Aeaea"
+#define STR_MAP "MAP"
+
 // comandes
 #define MSG_COMMAND_OK "Command OK\n"
 #define MSG_COMMAND_UNAVAIL "Command Unavailable\n"
 
 #define MSG_HARBOR_FULL "The harbor is full. We drop anchor and wait.\n"
-#define MSG_CONSUME_RATION "\n>>> The crew consumes another ration.\n";
+#define MSG_CONSUME_RATION "\n>>> The crew consumes another ration.\n"
 #define MSG_EXHAUSTED_PROVISIONS "\nThe crew has run out of provisions.\n"
 
 typedef struct {
@@ -120,7 +122,7 @@ void handleSIGALRM() {
     if (fails < odysseus.product_count) {
         int provisions = getTotalProvisions(&odysseus);
         print(MSG_CONSUME_RATION);
-        asprintf(&buffer, "Provisions remaining: %d kg\n", total_kg);
+        asprintf(&buffer, "Provisions remaining: %d kg\n", provisions);
         print(buffer);
         free(buffer);
     } else {
@@ -321,7 +323,7 @@ int connectIthaca(int socket_fd, char *odysseus_name) {
  * @param odysseus_name string amb el nom d'aquest proces Odysseus
  * @return `1` si s'ha connectat bé, Sino `0`.
  */
-int connectIsland(int socket_fd, char *odysseus_name) {
+int connectAndWaitIsland(int socket_fd, char *odysseus_name) {
     char *buffer;
     int bytes;
 
@@ -468,14 +470,12 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
         }
         if (num_splits != 6) {
             print("[debug] Response format error\n");
+            UTILS_freeStrings(split_data, num_splits);
             break;
         }
 
-        // (allibera sobre la marxa els splits q no es necessiten)
         index = atoi(split_data[0]);
-        free(split_data[0]);
         total = atoi(split_data[1]);
-        free(split_data[1]);
 
         asprintf(&buffer, "[debug] index[%d] total[%d]\n", index, total);
         printf(buffer);
@@ -483,25 +483,24 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
 
         Voyage v;
         v.id = atoi(split_data[2]);
-        free(split_data[2]);
-        v.object = split_data[3];
-        v.destination = split_data[4];
+        v.object = strdup(split_data[3]);
+        v.destination = strdup(split_data[4]);
         v.reward = atoi(split_data[5]);
-        free(split_data[5]);
 
         if (*voyages == NULL) {
             *voyages = (Voyage *)malloc(sizeof(Voyage) * total);
             if (*voyages == NULL) {
                 print("[debug] Memory error v2\n");
+                UTILS_freeStrings(split_data, num_splits);
                 break;
             }
         }
         (*voyages)[voyage_count++] = v;
         
-        free(split_data);
+        UTILS_freeStrings(split_data, num_splits);
         split_data = NULL;
 
-    } while (index != total);
+    } while (index < total);
 
     asprintf(&buffer, "[debug] index=%d, total=%d, voyage_count=%d\n", index, total, voyage_count);
     print(buffer);
@@ -554,9 +553,65 @@ int getListMarketResponse(int socket_fd, MarketProduct **market) {
         print(buffer);
         free(buffer);
 
-        // parsejar splits
-        // emplenar struct MarketProduct
+        int num_splits;
+        char **split_data = UTILS_splitString(msg.data, &num_splits, '&');
+        if (split_data == NULL) {
+            print("[debug] Mem error\n");
+            break;
+        }
+        if (num_splits != 5) {
+            print("[debug] Response format error\n");
+            UTILS_freeStrings(split_data, num_splits);
+            break;
+        }
+
+        index = atoi(split_data[0]);
+        total = atoi(split_data[1]);
+
+        MarketProduct mp;
+        mp.name = strdup(split_data[2]);
+        mp.amount = atoi(split_data[3]);
+        mp.price = atoi(split_data[4]);
+
+        if (*market == NULL) {
+            *market = (MarketProduct *)malloc(sizeof(MarketProduct) * total);
+            if (*market == NULL) {
+                print("[debug] Mem err v2\n");
+                UTILS_freeStrings(split_data, num_splits);
+                break;
+            }
+        }
+        (*market)[count++] = mp;
+
         // (primera volta: ) malloc *market (fent servir <total>)
+        UTILS_freeStrings(split_data, num_splits);
+    } while (index < total);
+
+    asprintf(&buffer, "[debug] index=%d, total=%d, count(# read)=%d\n", index, total, count);
+    print(buffer);
+    free(buffer);
+
+    return count;
+}
+
+void printListMarket(MarketProduct *market, int count, char *island_name) {
+    char *island = strdup(island_name);
+    UTILS_toUpperCase(island);
+
+    char *buffer;
+    asprintf(&buffer, "--- %s MARKET ---\n", island);
+    free(island);
+    print(buffer);
+    free(buffer);
+    
+    for (int i = 0; i < count; i++) {
+        if (strcmp(market[i].name, STR_MAP) == 0) {
+            asprintf(&buffer, "%s\t\t\t\t%d gold\n", market[i].name, market[i].price);//todo: fer be els tabs
+        } else {
+            asprintf(&buffer, "%s\t%d kg\t%d gold/kg\n", market[i].name, market[i].amount, market[i].price);//todo: fer be els tabs
+        }
+        print(buffer);
+        free(buffer);
     }
 }
 
@@ -768,24 +823,16 @@ int main(int argc, char **argv) {
                 print(buffer);
                 free(buffer);
 
-                island_connected = connectIsland(island_socket, odysseus.name);
+                island_connected = connectAndWaitIsland(island_socket, odysseus.name);
                 if (!island_connected) {
                     print("[debug] Can't connect to Island\n");//todo: fer be
                     close(island_socket);
                     break;
                 }
-                
-                
 
-                // esperar DOCK
-
-
-                /*asprintf(&buffer, "%s has granted access to the port.\n", curr_island->name);
+                asprintf(&buffer, "%s has granted access to the port.\n", curr_island->name);
                 print(buffer);
-                free(buffer);*/
-
-                //print(MSG_COMMAND_OK);
-
+                free(buffer);
                 
                 break;
 
@@ -805,19 +852,27 @@ int main(int argc, char **argv) {
                 ///TODO: controlar errors
 
                 MarketProduct *market;
-                int num_items = 
+                int num_items = getListMarketResponse(island_socket, &market);
+                printListMarket(market, num_items, curr_island->name);
+
+                // allibera llista de productes
+                for (int i = 0; i < num_items; i++) free(market[i].name);
+                free(market);
 
                 break;
 
             case OPTN_BUY:
+                ///TODO:
                 print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_SELL:
+                ///TODO:
                 print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_STATUS:
+                ///TODO:
                 print(MSG_COMMAND_OK);
                 break;
 
