@@ -50,5 +50,12 @@ void UTILS_toUpperCase(char *str);
  */
 char **UTILS_splitString(char *str, int *count, char delimitador);
 
+/**
+ * Allibera la memòria d'un array dinàmic d'strings dinàmiques.
+ * @param strings array dinàmic d'strings dinàmiques
+ * @param count # d'strings dinàmiques contenides en `strings`
+ */
+void UTILS_freeStrings(char **strings, int count);
+
 
 #endif

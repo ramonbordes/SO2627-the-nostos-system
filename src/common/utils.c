@@ -147,3 +147,13 @@ char **UTILS_splitString(char *str, int *count, char delimitador) {
 
     return tokens;
 }
+
+/**
+ * Allibera la memòria d'un array dinàmic d'strings dinàmiques.
+ * @param strings array dinàmic d'strings dinàmiques
+ * @param count # d'strings dinàmiques contenides en `strings`
+ */
+void UTILS_freeStrings(char **strings, int count) {
+    for (int i = 0; i < count; i++) free(strings[i]);
+    free(strings);
+}

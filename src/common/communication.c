@@ -56,17 +56,16 @@ int COMM_clientConnectSocket(char *ip, int port) {
 uint8_t *COMM_serializeMsg(COMM_Message msg) {
     uint8_t *serial_data = (uint8_t *)malloc(sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
     if (serial_data == NULL) return serial_data;
-    memset(&serial_data, 0, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
+    memset(serial_data, 0, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
 
     serial_data[0] = msg.type;
     serial_data[1] = msg.flags;
     serial_data[2] = msg.data_len;
     int i = 3;
     int j = 0;
-    while (i < msg.data_len) {
-        serial_data[i] = msg.data[j];
-        i++;
-        j++;
+
+    while (j < msg.data_len && i < COMM_SERIAL_MSG_LEN) {
+        serial_data[i++] = msg.data[j++];
     }
     return serial_data;
 }
@@ -79,15 +78,15 @@ uint8_t *COMM_serializeMsg(COMM_Message msg) {
  *      següents `data_len` bytes: data
  * @return `COMM_Message` es
  */
-COMM_Message COMM_deserializeMsg(uint8_t *serial_data, COMM_Message msg) {
+COMM_Message COMM_deserializeMsg(uint8_t *serial_data) {
     COMM_Message msg;
-    memset(&msg, 0, sizoef(COMM_Message));
+    memset(&msg, 0, sizeof(COMM_Message));
     if (serial_data == NULL) return msg;
 
     msg.type = serial_data[0];
     msg.flags = serial_data[1];
     msg.data_len = serial_data[2];
-    if (msg.data_len > COMM_MAX_DATA);
+    if (msg.data_len > COMM_MAX_DATA) msg.data_len = COMM_MAX_DATA;
     for (int i = 0; i < msg.data_len; i++) msg.data[i] = serial_data[3 + i];
 
     return msg;
