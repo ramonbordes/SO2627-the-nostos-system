@@ -67,3 +67,10 @@ clean:
 	rm -f Odysseus
 	rm -f Ithaca
 	rm -f Island
+
+# Afegit per facilitar la sincronitzacio VSCode --> matagalls/montserrat
+deep-clean-src: clean
+	rm -rf src/common/
+	rm -rf src/island/
+	rm -rf src/ithaca/
+	rm -rf src/odysseus/
