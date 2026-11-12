@@ -41,7 +41,21 @@ char *UTILS_trimString(char *str);
  */
 void UTILS_toUpperCase(char *str);
 
+/**
+ * Divideix una string a partir d'un caràcter delimitador
+ * @param str string a dividir
+ * @param count punter al # de divisions que s'han fet
+ * @param delimitador caràcter delimitador de les divisions
+ * @return array dinàmic d'strings resultants de la divisió
+ */
 char **UTILS_splitString(char *str, int *count, char delimitador);
 
-void UTILS_crear_socket_servidor(int port);
+/**
+ * Allibera la memòria d'un array dinàmic d'strings dinàmiques.
+ * @param strings array dinàmic d'strings dinàmiques
+ * @param count # d'strings dinàmiques contenides en `strings`
+ */
+void UTILS_freeStrings(char **strings, int count);
+
+
 #endif

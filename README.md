@@ -1,4 +1,4 @@
-"# The Nostos System
+# The Nostos System
 
 Projecte de Sistemes Operatius del curs 2026/27. El sistema modela el viatge
 d'Ulisses mitjançant tres tipus de processos:
@@ -13,15 +13,6 @@ d'Ulisses mitjançant tres tipus de processos:
 
 - Ona Brusi i Casadevall
 - Ramon Bordes Margalet
-
-## Requisits
-
-- Sistema operatiu compatible amb POSIX.
-- `gcc`.
-- `make`.
-
-Les ordres següents s'han d'executar des de l'arrel del repositori, ja que les
-configuracions contenen rutes relatives.
 
 ## Estructura del projecte
 
@@ -49,16 +40,16 @@ Els fitxers de configuració d'Odysseus es troben a
 `config/odysseus/`. El format és:
 
 ```text
-<directori dels fitxers del vaixell>
-<nom> <IP d'Ithaca> <port d'Ithaca>
-<IP d'Aeaea> <port d'Aeaea>
-<diners inicials>
-<nombre de productes>
-<producte> <quantitat en kg>
+<path on guardarà fixters>
+<Nom> <IP Ithaca> <PORT Ithaca>
+<IP Aeaea> <PORT Aeaea>
+<# diners>
+<# d'aliments diferents>
+<NOM aliment> <QUANTITAT aliment>
 ...
 ```
 
-Exemple (`config/odysseus/polyphemus.dat`):
+Exemple d'un fitxer `config/odysseus/polyphemus.dat`:
 
 ```text
 ./data/odysseus/polyphemus_files
@@ -128,7 +119,7 @@ AeolusBagOfWinds objects/aeolus_bag_of_winds.png Scheria 1150
 
 ## Compilació
 
-Per compilar els tres executables:
+Per compilar els projecte sencer cal executar `make`.
 
 ```bash
 make
@@ -142,7 +133,7 @@ make Island
 make Ithaca
 ```
 
-Els executables es generen a l'arrel del projecte. Per eliminar els fitxers
+Els executables `Odysseus`, `Island` i `Ithaca` es generen a l'arrel del projecte. Per eliminar els fitxers
 generats:
 
 ```bash
@@ -152,16 +143,9 @@ make clean
 Per executar un procés directament amb Valgrind:
 
 ```bash
-make valgrind-Odysseus
-make valgrind-Ithaca
-make valgrind-Island
-```
-
-La regla d'Island assumeix que l'estoc és
-`data/island/stock.db`. Es pot indicar un altre fitxer així:
-
-```bash
-make valgrind-Island ISLAND_STOCK=./ruta/al/stock.db
+make vOdysseus
+make vIthaca
+make vIsland
 ```
 
 ## Execució
@@ -171,7 +155,7 @@ Cada procés s'ha d'executar en un terminal independent.
 ### Odysseus
 
 ```bash
-./Odysseus config/odysseus/polyphemus.dat
+./Odysseus config/odysseus/polyphemus.dat 
 ```
 
 Arguments:
@@ -204,23 +188,31 @@ Arguments:
 Ithaca <config.dat> <voyages.dat>
 ```
 
-## Ordres d'Odysseus
+## Comandes d'Odysseus
 
-Les ordres no distingeixen entre majúscules i minúscules:
+Les comandes són **case-insensitive**, no distingeixen entre majúscules i minúscules:
 
-| Ordre | Descripció |
+| Comanda | Descripció |
 | --- | --- |
 | `CONNECT ITHACA` | Connecta amb Ithaca. |
-| `LIST VOYAGES` | Mostra els viatges disponibles. |
-| `ACCEPT <id>` | Accepta un viatge pel seu identificador. |
-| `SAIL <illa>` | Navega cap a una illa. |
+| `LIST VOYAGES` | Mostra les missions disponibles. |
+| `ACCEPT <ID>` | Accepta una missió pel seu identificador. |
+| `SAIL <Island>` | Navega cap a una illa. |
 | `MAP` | Mostra el mapa de rutes. |
 | `LIST MARKET` | Mostra el mercat de l'illa actual. |
-| `BUY <producte> <quantitat>` | Compra una quantitat de producte. |
-| `SELL <producte> <quantitat>` | Ven una quantitat de producte. |
-| `STATUS` | Mostra l'estat actual d'Odysseus. |
-| `DELILVER` | Intenta lliurar l'objecte del viatge. |
-| `CLAIM` | Reclama la recompensa del viatge. |
+| `BUY <product> <amount>` | Compra `<amount>` unitats de `<product>`. |
+| `SELL <product> <amount>` | Ven `<amount>` unitats de `<product>`. |
+| `STATUS` | Mostra l'estat actual d'`Odysseus`. |
+| `DELILVER` | Intenta lliurar l'objecte de la missió. |
+| `CLAIM` | Reclama la recompensa de la missió. |
 
 Per aturar qualsevol procés, premeu `Ctrl+C`.
-"
+
+## annex IPs
+| server | ip
+| ------ | --
+| matagalls | `172.16.214.20`
+| montserrat | `172.16.214.21`
+| balandrau | `172.15.214.24`
+
+**Ports**: ramon:`8050`-`8054`, ona:`8055-8059` (total:`8050-8059`)

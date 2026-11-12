@@ -31,15 +31,51 @@
 #define COMM_FILE_DATA 0x21
 #define COMM_FILE_ACK 0x23
 
+#define COMM_SERIAL_MSG_LEN 256
+#define COMM_MAX_DATA 253
+
 typedef struct {
     uint8_t type;
     uint8_t flags;
     uint8_t data_len;
-    uint8_t data[253];
+    char data[COMM_MAX_DATA];
 } COMM_Message;
 
+/**
+ * Obre una connexió TCP a una @IP i un PORT on espera connexions un servidor
+ * @param ip    string contenint una @ IPv4
+ * @param port  # port on el servidor espera la connexio
+ * @return file descriptor del socket connectat o `-1` en cas d'error
+ */
+int COMM_clientConnectSocket(char *ip, int port);
 
-// Capçaleres funcions
+/**
+ * Serialitza i Envia un missatge pel File Descriptor especificat
+ * @param fd FD al que es vol enviar el missatge
+ * @param msg missatge en format de struct `COMM_Message` (sense serialitzar)
+ * @return bytes escrits al FD amb èxit. `-1` en cas d'error
+ */
+int COMM_sendMsgStruct(int fd, COMM_Message msg);
 
+/**
+ * Serialitza i Envia un missatge pel File Descriptor especificat
+ * @param fd FD al que es vol enviar el missatge
+ * @param type byte que indica el tipus de missatge
+ * @param flags byte que conte els valors dels possibles flags del missatge
+ * @param data cadena de caràcters que conté les dades del missatge de llargada menor o igual a `253` chars
+ * @return bytes escrits al FD amb èxit. `-1` en cas d'error
+ */
+int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data);
 
-#endif
+/**
+ * Llegeix un missatge del FD indicat. Llegeix 256 bytes de dades serialitzades del FD i les retorna en forma d'struct
+ * @param fd FD del que es vol llegir
+ * @param msg punter a un struct `COMM_Message` on guarda les dades rebudes
+ * @return bytes llegits correctament del FD, `0` si s'ha llegit bé i l'altre extrem ha tancat el FD, `-1` en cas d'error en el `read()`
+ */
+int COMM_recieveMsg(int fd, COMM_Message *msg);
+
+///TODO: comentari
+int COM_openListenConn(char *ip, int port, int valor_max_connexions);
+
+#endif 

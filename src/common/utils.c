@@ -1,5 +1,3 @@
-#include "utils.h"
-
 #define _GNU_SOURCE
 #include <sys/types.h>
 #include <stdio.h>
@@ -7,6 +5,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+
+#include "utils.h"
 
 /**
  * Llegeix caracters d'un FD fins encontrar un caracter concreto
@@ -119,6 +119,13 @@ static char *UTILS_copyString(char *origin, int start, int end) {
     return dest;
 }
 
+/**
+ * Divideix una string a partir d'un caràcter delimitador
+ * @param str string a dividir
+ * @param count punter al # de divisions que s'han fet
+ * @param delimitador caràcter delimitador de les divisions
+ * @return array dinàmic d'strings resultants de la divisió
+ */
 char **UTILS_splitString(char *str, int *count, char delimitador) {
     char **tokens = NULL;
     *count = 0;
@@ -130,6 +137,7 @@ char **UTILS_splitString(char *str, int *count, char delimitador) {
 
         if (start != end) {
             tokens = (char **)realloc(tokens, sizeof(char * ) * (*count + 1));
+            if (tokens == NULL) return NULL;
             tokens[*count] = UTILS_copyString(str, start, end);
             (*count)++;
         }
@@ -138,4 +146,14 @@ char **UTILS_splitString(char *str, int *count, char delimitador) {
     }
 
     return tokens;
+}
+
+/**
+ * Allibera la memòria d'un array dinàmic d'strings dinàmiques.
+ * @param strings array dinàmic d'strings dinàmiques
+ * @param count # d'strings dinàmiques contenides en `strings`
+ */
+void UTILS_freeStrings(char **strings, int count) {
+    for (int i = 0; i < count; i++) free(strings[i]);
+    free(strings);
 }
