@@ -862,8 +862,29 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_BUY:
-                ///TODO:
-                print(MSG_COMMAND_OK);
+                if (!island_connected) {
+                    print("You are not on an island.\n");
+                    break;
+                }
+
+                asprintf(&buffer, "%s&%s", cmd_args[1], cmd_args[2]);   // <product>&<amount>
+                COMM_sendMessage(island_socket, COMM_BUY, 0x00, buffer);
+                free(buffer);
+                ///TODO: comprovar errors
+
+                // ...
+                
+                break;
+
+            case OPTN_BUY_MAP:
+                if (!island_connected) {
+                    print("You are not on an island.\n");
+                }
+                char *map_amount = cmd_args[2];
+
+                COMM_sendMessage(&buffer, COMM_BUY_MAP, 0x00, map_amount);
+                ///TODO: errors + resposta
+
                 break;
 
             case OPTN_SELL:
