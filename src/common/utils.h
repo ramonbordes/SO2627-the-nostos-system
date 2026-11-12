@@ -36,6 +36,12 @@ int UTILS_isInteger(char *str);
 char *UTILS_trimString(char *str);
 
 /**
+ * Converteix les majúscules d'una cadena a minúscules
+ * @param str String a convertir a minúscules
+ */
+void UTILS_toLowerCase(char *str);
+
+/**
  * Converteix les minúscules d'una cadena a majúscules
  * @param str String a convertir a Majúscules
  */
