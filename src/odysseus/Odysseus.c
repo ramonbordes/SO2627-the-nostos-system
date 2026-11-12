@@ -449,7 +449,7 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
             free(buffer);
             break;
         }
-        if (msg.flags & COMM_RESPONSE_ERR) {
+        if (msg.flags == COMM_RESPONSE_ERR) {
             asprintf(&buffer, "[debug] Response error with flags 0x%02x\n", msg.flags);
             print(buffer);
             free(buffer);
@@ -542,7 +542,7 @@ int getListMarketResponse(int socket_fd, MarketProduct **market) {
             free(buffer);
             break;
         }
-        if (msg.flags & COMM_RESPONSE_ERR) {
+        if (msg.flags == COMM_RESPONSE_ERR) {
             asprintf(&buffer, "[debug] Response error with flags 0x%02x\n", msg.flags);
             print(buffer);
             free(buffer);
@@ -882,7 +882,7 @@ int main(int argc, char **argv) {
                 }
                 char *map_amount = cmd_args[2];
 
-                COMM_sendMessage(&buffer, COMM_BUY_MAP, 0x00, map_amount);
+                COMM_sendMessage(island_socket, COMM_BUY_MAP, 0x00, map_amount);
                 ///TODO: errors + resposta
 
                 break;
