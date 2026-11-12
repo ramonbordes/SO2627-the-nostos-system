@@ -21,17 +21,28 @@
 #include "terminal.h"
 #include "navigation.h"
 
+#define STR_ITHACA "Ithaca"
+#define STR_AEAEA "Aeaea"
+#define STR_MAP "MAP"
+
 // comandes
 #define MSG_COMMAND_OK "Command OK\n"
 #define MSG_COMMAND_UNAVAIL "Command Unavailable\n"
 
-/// vars globals
-int running = 1;
+#define MSG_HARBOR_FULL "The harbor is full. We drop anchor and wait.\n"
+#define MSG_CONSUME_RATION "\n>>> The crew consumes another ration.\n"
+#define MSG_EXHAUSTED_PROVISIONS "\nThe crew has run out of provisions.\n"
 
 typedef struct {
     char *name;
     int amount; // en Kg
 } Product;
+
+typedef struct {
+    char *name;
+    int amount;
+    int price;
+} MarketProduct;
 
 typedef struct {
     char *files_path;
@@ -55,6 +66,12 @@ typedef struct {
     int reward;
 } Voyage;
 
+/// vars globals
+Odysseus odysseus;
+int running = 1;
+int waiting_dock = 0;
+
+
 /**
  * Handler del signal Ctrl+C
  */
@@ -64,11 +81,59 @@ void handleSIGINT() {
     print("\n");
     running = 0;
 }
+
+/**
+ * Calcula els Kg restants de provisions d'Odysseus
+ * @param odysseus punter a struct Odysseus
+ * @return Kg restants de provisions
+ */
+int getTotalProvisions(Odysseus *odysseus) {
+    int total_kg = 0;
+    for (int i = 0; i < odysseus->product_count; i++) total_kg += odysseus->products[i].amount;
+    return total_kg;
+}
+
 /**
  * Handler del SIGALRM
  */
 void handleSIGALRM() {
-    ///TODO:
+    ///TODO:restar 7 Kg d'aliments (heurística a escollir)
+    if (!waiting_dock) return;
+    // else:
+    alarm(5);
+
+    char *buffer;
+
+    int hits = 0;   // Kg totals restats
+    int fails = 0;  // faults consecutius
+    int i = 0;
+    while (hits < 7 || fails < odysseus.product_count) {
+        if (odysseus.products[i].amount > 0) {
+            odysseus.products[i].amount--;
+            hits++;
+            fails = 0;
+        } else {
+            fails++;
+        }
+        i++;
+        if (i >= odysseus.product_count) i = 0;
+    }
+
+    if (fails < odysseus.product_count) {
+        int provisions = getTotalProvisions(&odysseus);
+        print(MSG_CONSUME_RATION);
+        asprintf(&buffer, "Provisions remaining: %d kg\n", provisions);
+        print(buffer);
+        free(buffer);
+    } else {
+        print(MSG_EXHAUSTED_PROVISIONS);
+        asprintf(&buffer, "Odysseus %s has been lost at sea.\n", odysseus.name);
+        print(buffer);
+        free(buffer);
+        waiting_dock = 0;
+        ///TODO: tancar algun socket (el de la illa... ?)
+        //raise(SIGINT); ?????????
+    }
 }
 
 
@@ -213,6 +278,7 @@ int loadConfig(int fd, Odysseus *config) {
     }
     return 1;
 }
+///TODO: repensar si posar directament al MAIN!! (missatges d'error fent servir <Reason>) + tancar socket si hi ha errors
 /**
  * Executa la comanda CONNECT ITHACA
  * @param socket_fd File Descriptor del socket on escolta connexions Ithaca
@@ -220,52 +286,115 @@ int loadConfig(int fd, Odysseus *config) {
  * @return `1` si s'ha connectat a Ithaca bé, Sino `0`.
  */
 int connectIthaca(int socket_fd, char *odysseus_name) {
-    COMM_sendMessage(socket_fd, COMM_CONNECT, 0x00, odysseus_name);
-
-    COMM_Message msg;
-    int bytes = COMM_recieveMsg(socket_fd, &msg);
-    if (bytes == -1) {
-        print("[error] Communication error\n");
-        return 0;
-    }
-
-    if (msg.type == COMM_CONNECT && msg.flags == COMM_RESPONSE) {
-        print("Connected to Ithaca\n");
-        return 1;
-    } else {
-        // msg.flags == COMM_RESPONSE_ERR
-        char *buffer;
-        asprintf(&buffer, "[error] %s\n", msg.data);
-        print(buffer);
-        free(buffer);
-        return 0;
-    }
-}
-
-/**
- * Fa la descinnexió d'Ithaca segons el protocol de comunicació i tanca el socket
- * @param socket_fd FD del socket d'Ithaca
- * @return `1` si s'ha pogut desconnectar, `0` si no s'ha desconnectat.
- */
-int disconnectIthaca(int socket_fd) {
     char *buffer;
 
-    COMM_sendMessage(socket_fd, COMM_DISCONNECT, 0x00, "");
-
+    int bytes = COMM_sendMessage(socket_fd, COMM_CONNECT, 0x00, odysseus_name);
+    if (bytes <= 0) {
+        print("[debug] Communication error\n");
+        return 0;
+    }
     COMM_Message msg;
-    int bytes = COMM_recieveMsg(socket_fd, &msg);
-    if (bytes == -1) {
-        print("[error] Communication error\n");
+    bytes = COMM_recieveMsg(socket_fd, &msg);
+    if (bytes <= 0) {
+        print("[debug] Communication error\n");
+        return 0;
     }
 
-    if (msg.type != COMM_DISCONNECT) {
-        asprintf(&buffer, "[error] Message type 0x%02x unrecognized\n", msg.type);
+    if (msg.type != COMM_CONNECT) {
+        asprintf(&buffer, "[debug] Unrecognized message type 0x%02x\n", msg.type);
         print(buffer);
         free(buffer);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buffer, "[error] Response error with flags 0x%02x\n", msg.flags);
+        asprintf(&buffer, "[debug] Response error \"%s\" with flags 0x%02x\n", msg.data, msg.flags);
+        print(buffer);
+        free(buffer);
+        return 0;
+    }
+    // tot OK
+
+    return 1;
+}
+
+/**
+ * Fa el "handshake" amb la illa i espera a que obri el port
+ * @param socket_fd File Descriptor del socket on escolta la illa
+ * @param odysseus_name string amb el nom d'aquest proces Odysseus
+ * @return `1` si s'ha connectat bé, Sino `0`.
+ */
+int connectAndWaitIsland(int socket_fd, char *odysseus_name) {
+    char *buffer;
+    int bytes;
+
+    int alarm_set = 0;
+
+    bytes = COMM_sendMessage(socket_fd, COMM_DOCK, 0x00, odysseus_name);
+    if (bytes <= 0) {
+        print("[debug] Communication error\n");
+        return 0;
+    }
+    COMM_Message msg;
+    do {
+        bytes = COMM_recieveMsg(socket_fd, &msg);
+        if (bytes <= 0) {
+            print("[debug] Communication error\n");
+            return 0;
+        }
+
+        if (msg.type != COMM_DOCK) {
+            asprintf(&buffer, "[debug] Unrecognized mesage type 0x%02x\n", msg.type);
+            print(buffer);
+            free(buffer);
+            return 0;
+        }
+        if (msg.flags != COMM_RESPONSE) {
+            asprintf(&buffer, "[debug] Response error \"%s\" with flags 0x%02x\n", msg.data, msg.flags);
+            print(buffer);
+            free(buffer);
+            return 0;
+        }
+        // msg.flags == COMM_RESPONSE 0x80
+        if (!alarm_set) alarm(5);
+    } while (strcmp(msg.data, COMM_DATA_DOCKED) != 0);
+
+    return 1;
+}
+
+/**
+ * Fa la descinnexió d'Ithaca segons el protocol de comunicació i tanca el socket
+ * @param socket_fd FD del socket d'Ithaca
+ * @param island_name nom de la illa actual
+ * @return `1` si s'ha pogut desconnectar, `0` si no s'ha desconnectat.
+ */
+int exitIsland(int socket_fd, char *island_name) {
+    char *buffer;
+    int bytes;
+
+    // 0x16 per Island genèrica, 0x05 per Ithaca
+    uint8_t msg_type = COMM_SAIL;
+    if (strcmp(island_name, STR_ITHACA) == 0) msg_type = COMM_DISCONNECT;
+
+    bytes = COMM_sendMessage(socket_fd, msg_type, 0x00, "");
+    if (bytes <= 0) {
+        print("[debug] Connection error");
+        return 0;
+    }
+    COMM_Message msg;
+    bytes = COMM_recieveMsg(socket_fd, &msg);
+    if (bytes <= 0) {
+        print("[debug] Connection error\n");
+        return 0;
+    }
+
+    if (msg.type != msg_type) {
+        asprintf(&buffer, "[debug] Message type 0x%02x unrecognized\n", msg.type);
+        print(buffer);
+        free(buffer);
+        return 0;
+    }
+    if (msg.flags != COMM_RESPONSE) {
+        asprintf(&buffer, "[debug] Response error \"%s\" with flags 0x%02x\n", msg.data, msg.flags);
         print(buffer);
         free(buffer);
         return 0;
@@ -311,17 +440,17 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
     do {
         int bytes_read = COMM_recieveMsg(ithaca_socket, &msg);
         if (bytes_read <= 0) {
-            print("[error] Read error. Truncating voyage list\n");
+            print("[debug] Read error. Truncating voyage list\n");
             break;
         }
         if (msg.type != COMM_LIST_VOYAGES) {
-            asprintf(&buffer, "[error] Message type 0x%02x unrecognized\n", msg.type);
+            asprintf(&buffer, "[debug] Message type 0x%02x unrecognized\n", msg.type);
             print(buffer);
             free(buffer);
             break;
         }
-        if (msg.flags & COMM_ERROR) {
-            asprintf(&buffer, "[error] Response error with flags 0x%02x\n", msg.flags);
+        if (msg.flags & COMM_RESPONSE_ERR) {
+            asprintf(&buffer, "[debug] Response error with flags 0x%02x\n", msg.flags);
             print(buffer);
             free(buffer);
             break;
@@ -336,19 +465,17 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
         int num_splits;
         char **split_data = UTILS_splitString(msg.data, &num_splits, '&');
         if (split_data == NULL) {
-            print("[error] Memory error\n");
+            print("[debug] Memory error\n");
             break;
         }
         if (num_splits != 6) {
-            print("[error] Response format error\n");
+            print("[debug] Response format error\n");
+            UTILS_freeStrings(split_data, num_splits);
             break;
         }
 
-        // (allibera sobre la marxa els splits q no es necessiten)
         index = atoi(split_data[0]);
-        free(split_data[0]);
         total = atoi(split_data[1]);
-        free(split_data[1]);
 
         asprintf(&buffer, "[debug] index[%d] total[%d]\n", index, total);
         printf(buffer);
@@ -356,25 +483,24 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
 
         Voyage v;
         v.id = atoi(split_data[2]);
-        free(split_data[2]);
-        v.object = split_data[3];
-        v.destination = split_data[4];
+        v.object = strdup(split_data[3]);
+        v.destination = strdup(split_data[4]);
         v.reward = atoi(split_data[5]);
-        free(split_data[5]);
 
         if (*voyages == NULL) {
             *voyages = (Voyage *)malloc(sizeof(Voyage) * total);
             if (*voyages == NULL) {
-                print("[error] Memory error v2\n");
+                print("[debug] Memory error v2\n");
+                UTILS_freeStrings(split_data, num_splits);
                 break;
             }
         }
         (*voyages)[voyage_count++] = v;
         
-        free(split_data);
+        UTILS_freeStrings(split_data, num_splits);
         split_data = NULL;
 
-    } while (index != total);
+    } while (index < total);
 
     asprintf(&buffer, "[debug] index=%d, total=%d, voyage_count=%d\n", index, total, voyage_count);
     print(buffer);
@@ -389,6 +515,101 @@ void printVoyagesList(Voyage *voyages, int num_voyages) {
     print("--- AVAILABLE VOYAGES ---\n");
     for (int i = 0; i < num_voyages; i++) {
         asprintf(&buffer, "%d. %s\t-> %s\t[%04d]\n", voyages[i].id, voyages[i].object, voyages[i].destination, voyages[i].reward);
+        print(buffer);
+        free(buffer);
+    }
+}
+
+int getListMarketResponse(int socket_fd, MarketProduct **market) {
+    char *buffer;
+
+    COMM_Message msg;
+    int index = -1;
+    int total = 0;
+
+    *market = NULL;
+    int count = 0;
+
+    do {
+        int bytes = COMM_recieveMsg(socket_fd, &msg);
+        if (bytes <= 0) {
+            print("[debug] Read error. Truncating market list.\n");
+            break;
+        }
+        if (msg.type != COMM_LIST_MARKET) {
+            asprintf(&buffer, "[debug] Message type 0x%02x unrecognized\n", msg.type);
+            print(buffer);
+            free(buffer);
+            break;
+        }
+        if (msg.flags & COMM_RESPONSE_ERR) {
+            asprintf(&buffer, "[debug] Response error with flags 0x%02x\n", msg.flags);
+            print(buffer);
+            free(buffer);
+            break;
+        }
+        //debug
+        asprintf(&buffer, "[debug] trama: <%s>\n", msg.data);
+        print(buffer);
+        free(buffer);
+
+        int num_splits;
+        char **split_data = UTILS_splitString(msg.data, &num_splits, '&');
+        if (split_data == NULL) {
+            print("[debug] Mem error\n");
+            break;
+        }
+        if (num_splits != 5) {
+            print("[debug] Response format error\n");
+            UTILS_freeStrings(split_data, num_splits);
+            break;
+        }
+
+        index = atoi(split_data[0]);
+        total = atoi(split_data[1]);
+
+        MarketProduct mp;
+        mp.name = strdup(split_data[2]);
+        mp.amount = atoi(split_data[3]);
+        mp.price = atoi(split_data[4]);
+
+        if (*market == NULL) {
+            *market = (MarketProduct *)malloc(sizeof(MarketProduct) * total);
+            if (*market == NULL) {
+                print("[debug] Mem err v2\n");
+                UTILS_freeStrings(split_data, num_splits);
+                break;
+            }
+        }
+        (*market)[count++] = mp;
+
+        // (primera volta: ) malloc *market (fent servir <total>)
+        UTILS_freeStrings(split_data, num_splits);
+    } while (index < total);
+
+    asprintf(&buffer, "[debug] index=%d, total=%d, count(# read)=%d\n", index, total, count);
+    print(buffer);
+    free(buffer);
+
+    return count;
+}
+
+void printListMarket(MarketProduct *market, int count, char *island_name) {
+    char *island = strdup(island_name);
+    UTILS_toUpperCase(island);
+
+    char *buffer;
+    asprintf(&buffer, "--- %s MARKET ---\n", island);
+    free(island);
+    print(buffer);
+    free(buffer);
+    
+    for (int i = 0; i < count; i++) {
+        if (strcmp(market[i].name, STR_MAP) == 0) {
+            asprintf(&buffer, "%s\t\t\t\t%d gold\n", market[i].name, market[i].price);//todo: fer be els tabs
+        } else {
+            asprintf(&buffer, "%s\t%d kg\t%d gold/kg\n", market[i].name, market[i].amount, market[i].price);//todo: fer be els tabs
+        }
         print(buffer);
         free(buffer);
     }
@@ -419,28 +640,28 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    Odysseus config;
-    if (loadConfig(fd, &config) == 0) {
-        freeConfig(&config);
+    //Odysseus odysseus;
+    if (loadConfig(fd, &odysseus) == 0) {
+        freeConfig(&odysseus);
         return 1;
     }
     close(fd);
 
-    asprintf(&buffer, "Odysseus %s is ready to sail.\n", config.name);
+    asprintf(&buffer, "Odysseus %s is ready to sail.\n", odysseus.name);
     print(buffer);
     free(buffer);
 
-    int ithaca_socket = -1;
-    int ithaca_connected = 0;
+    int island_socket = -1;
+    int island_connected = 0;
+    NAV_Island *curr_island;
 
     Voyage current_voyage;
     int voyage_set = 0;
 
-    int island_socket = -1;
-    int docked = 0;
-
     NAV_Map map = NAV_newMap();
-    NAV_addIsland(&map, "Aeaea", config.aeaea_ip, config.aeaea_port);//TODO: pulir funcions / returns comprovacions reallocs
+    NAV_addIsland(&map, STR_ITHACA, odysseus.ithaca_ip, odysseus.ithaca_port);
+    NAV_addAdjacent(&map, STR_ITHACA, STR_AEAEA);
+    NAV_addIsland(&map, STR_AEAEA, odysseus.aeaea_ip, odysseus.aeaea_port);//TODO: pulir funcions / returns comprovacions reallocs
 
     while (running) {
         char *command = TERM_getCommand();
@@ -461,34 +682,41 @@ int main(int argc, char **argv) {
         switch (option) {
             case OPTN_CONNECT_ITHACA:
                 //print(MSG_COMMAND_OK);
-                if (!ithaca_connected) {
-                    ithaca_socket = COMM_clientConnectSocket(config.ithaca_ip, config.ithaca_port);
-                    if (ithaca_socket == -1) {
-                        asprintf(&buffer, "[error] Can't connect to Ithaca on %s:%d\n", config.ithaca_ip, config.ithaca_port);
-                        print(buffer);
-                        free(buffer);
-                        break;
-                    }
-                    // socket connectat
-
-                    ithaca_connected = connectIthaca(ithaca_socket, config.name);
-                    //if (ithaca_connected) print("Connected to Ithaca.\n");
-                } else {
-                    print("[error] Already connected to Ithaca\n");
+                if (island_connected == 1 && strcmp(curr_island->name, STR_ITHACA) == 0) {
+                    print("Already connected to Ithaca\n");
+                    break;
                 }
+                island_socket = COMM_clientConnectSocket(odysseus.ithaca_ip, odysseus.ithaca_port);
+                if (island_socket == -1) {
+                    asprintf(&buffer, "Can't connect to Ithaca on %s:%d\n", odysseus.ithaca_ip, odysseus.ithaca_port);
+                    print(buffer);
+                    free(buffer);
+                    break;
+                }
+                // socket connectat
+
+                island_connected = connectIthaca(island_socket, odysseus.name);
+                if (!island_connected) {
+                    print("[debug] Couldn't connect to Ithaca\n");
+                    close(island_socket);
+                    break;
+                }
+                curr_island = NAV_getIsland(&map, STR_ITHACA);
+                print("Connected to Ithaca.\n");
+                
                 break;
 
             case OPTN_LIST_VOYAGES:
-                if (!ithaca_connected) {
+                if (!island_connected || strcmp(curr_island->name, STR_ITHACA) != 0) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
                 //print(MSG_COMMAND_OK);
-                COMM_sendMessage(ithaca_socket, COMM_LIST_VOYAGES, 0x00, "");
+                COMM_sendMessage(island_socket, COMM_LIST_VOYAGES, 0x00, "");
 
                 // va fent read()s dels voyages de ithaca
                 Voyage *voyages = NULL;
-                int num_voyages = getListVoyagesResponse(ithaca_socket, &voyages);
+                int num_voyages = getListVoyagesResponse(island_socket, &voyages);
                 
                 // mostra voyages per pantalla
                 printVoyagesList(voyages, num_voyages);
@@ -500,7 +728,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_ACCEPT:
-                if (!ithaca_connected) {
+                if (!island_connected || strcmp(curr_island->name, STR_ITHACA) != 0) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -509,9 +737,9 @@ int main(int argc, char **argv) {
                 int voyage_id = atoi(cmd_args[1]);
 
                 asprintf(&buffer, "%d", voyage_id);
-                COMM_sendMessage(ithaca_socket, COMM_ACCEPT, 0x00, buffer);
+                COMM_sendMessage(island_socket, COMM_ACCEPT, 0x00, buffer);
                 free(buffer);
-                if (COMM_recieveMsg(ithaca_socket, &msg) == -1) {
+                if (COMM_recieveMsg(island_socket, &msg) == -1) {
                     print("[debug] CACA error read()");
                     break;
                 }
@@ -543,52 +771,108 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_SAIL:
-                if (!voyage_set) {
+                if (!voyage_set || !island_connected) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
-                char *destination = cmd_args[1];
+                char *dest_name = cmd_args[1];
+                // AEAEA --> Aeaea
+                UTILS_toLowerCase(dest_name);
+                dest_name[0] = dest_name[0] - ('a' - 'A');
 
-                if (ithaca_connected) {
-                    ithaca_connected = !disconnectIthaca(ithaca_socket);
-                    if (ithaca_connected) break;
+                // mirar en el mapa si existeix la illa
+                NAV_Island *dest_island = NAV_getIsland(&map, dest_name);
+                if (dest_island == NULL) {
+                    asprintf(&buffer, ">>> %s is not a known island :(\n", dest_name);
+                    print(buffer);
+                    free(buffer);
+                    break;
+                }
+                // mira si és adjacent a l'actual
+                if (NAV_isAdjacent(&map, curr_island->name, dest_name) != 1) {
+                    asprintf(&buffer, "We can't sail to %s from here...\n", dest_name);
+                    print(buffer);
+                    free(buffer);
+                    break;
                 }
 
-                if (docked) {
+                asprintf(&buffer, "Leaving %s...\n", curr_island->name);
+                print(buffer);
+                free(buffer);
+
+                if (!exitIsland(island_socket, curr_island->name)) {
+                    ///TODO: missatge d'error (treurels de dins exitIsland()??)
+                    print("[debug] error exitIsland()\n");
+                    break;
+                }
+                // ha exited OK
+
+                asprintf(&buffer, "Sailing to %s...\n", dest_island->name);
+                print(buffer);
+                free(buffer);
+
+                island_socket = COMM_clientConnectSocket(dest_island->ip, dest_island->port);
+                if (island_socket == -1) {
+                    asprintf(&buffer, "Can't connect to %s on %s:%d\n", dest_island->name, dest_island->ip, dest_island->port);
+                    print(buffer);
+                    free(buffer);
+                    break;
+                }
+                curr_island = dest_island;
+                asprintf(&buffer, "Connected to %s.\n", curr_island->name);
+                print(buffer);
+                free(buffer);
+
+                island_connected = connectAndWaitIsland(island_socket, odysseus.name);
+                if (!island_connected) {
+                    print("[debug] Can't connect to Island\n");//todo: fer be
                     close(island_socket);
-                    docked = 0;
+                    break;
                 }
 
-                // mirar en les adjacent
+                asprintf(&buffer, "%s has granted access to the port.\n", curr_island->name);
+                print(buffer);
+                free(buffer);
                 
-                //print(MSG_COMMAND_OK);
-
-
-                
-
-
                 break;
 
             case OPTN_MAP:
+                ///TODO: passar de NAV_Map a array d'SPHRAGIS_Island
+                // cridar sphargis map
                 print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_LIST_MARKET:
-                print(MSG_COMMAND_OK);
+                if (!island_connected || strcmp(curr_island->name, STR_ITHACA) != 0) {
+                    print(MSG_COMMAND_UNAVAIL);
+                    break;
+                }
+
+                COMM_sendMessage(island_socket, COMM_LIST_MARKET, 0x00, "");
+                ///TODO: controlar errors
+
+                MarketProduct *market;
+                int num_items = getListMarketResponse(island_socket, &market);
+                printListMarket(market, num_items, curr_island->name);
+
+                // allibera llista de productes
+                for (int i = 0; i < num_items; i++) free(market[i].name);
+                free(market);
+
                 break;
 
             case OPTN_BUY:
-                if (!docked) {
-
-                }
+                ///TODO:
                 print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_SELL:
+                ///TODO:
                 print(MSG_COMMAND_OK);
                 break;
 
             case OPTN_STATUS:
+                ///TODO:
                 print(MSG_COMMAND_OK);
                 break;
 
@@ -607,7 +891,7 @@ int main(int argc, char **argv) {
         free(command);
     }
 
-    freeConfig(&config);
+    freeConfig(&odysseus);
     NAV_resetMap(&map);
 
     return 0;

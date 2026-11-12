@@ -46,7 +46,7 @@ int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent) {
         if (strcmp(current, map->islands[i].name) == 0) {
             NAV_Island *island = &(map->islands[i]);
 
-            island->adjacents = (char **)realloc(island->adjacents, sizeof(char *) * island->adjacent_count + 1);
+            island->adjacents = (char **)realloc(island->adjacents, sizeof(char *) * (island->adjacent_count + 1));
             island->adjacents[island->adjacent_count] = strdup(adjacent);
             island->adjacent_count++;
 

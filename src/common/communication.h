@@ -34,12 +34,18 @@
 #define COMM_SERIAL_MSG_LEN 256
 #define COMM_MAX_DATA 253
 
+#define COMM_DATA_OK "OK"
+#define COMM_DATA_WAIT "WAIT"
+#define COMM_DATA_DOCKED "DOCKED"
+
 typedef struct {
     uint8_t type;
     uint8_t flags;
     uint8_t data_len;
     char data[COMM_MAX_DATA];
 } COMM_Message;
+
+COMM_Message COMM_initMessage(uint8_t type, uint8_t flags, char *data);
 
 /**
  * Obre una connexió TCP a una @IP i un PORT on espera connexions un servidor

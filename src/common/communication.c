@@ -19,6 +19,19 @@
 #define ERR_BIND "ERROR: Could not bind to port\n"
 #define ERR_ACCEPT "ERROR accepting connection\n"
 
+COMM_Message COMM_initMessage(uint8_t type, uint8_t flags, char *data) {
+    COMM_Message msg;
+    memset(&msg, 0, sizeof(COMM_Message));
+    msg.type = type;
+    msg.flags = flags;
+    msg.data_len = (uint8_t)strlen(data);
+    if (msg.data_len > COMM_MAX_DATA) msg.data_len = COMM_MAX_DATA;
+    strncpy(msg.data, data, COMM_MAX_DATA);
+    msg.data[COMM_MAX_DATA - 1] = '\0'; // per si de cas
+
+    return msg;
+}
+
 /**
  * Obre una connexió TCP a una @IP i un PORT on espera connexions un servidor
  * @param ip    string contenint una @ IPv4
