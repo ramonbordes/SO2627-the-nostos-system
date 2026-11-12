@@ -9,10 +9,11 @@
 #define OPTN_MAP 4      // MAP
 #define OPTN_LIST_MARKET 5  // LIST MARKET
 #define OPTN_BUY 6      // BUY <product> <amount>
-#define OPTN_SELL 7     // SELL <product> <amount>
-#define OPTN_STATUS 8   // STATUS
-#define OPTN_DELIVER 9  // DELIVER
-#define OPTN_CLAIM 10   // CLAIM
+#define OPTN_BUY_MAP 7  // BUY MAP 1
+#define OPTN_SELL 8     // SELL <product> <amount>
+#define OPTN_STATUS 9   // STATUS
+#define OPTN_DELIVER 10 // DELIVER
+#define OPTN_CLAIM 11   // CLAIM
 
 /**
  * Mostra el prompt i demana a l'usuari que entri una comanda

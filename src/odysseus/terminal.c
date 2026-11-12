@@ -52,8 +52,10 @@ int TERM_parseCommand(char *cmd, int *count, char ***args) {
         }
     }
     if (!strcmp((*args)[0], "BUY")) {
-        if (*count == 3 && UTILS_isInteger((*args)[2])) return OPTN_BUY;
-        else {
+        if (*count == 3 && UTILS_isInteger((*args)[2])) {
+            if (!strcmp((*args[1]), "MAP")) return OPTN_BUY_MAP;
+            return OPTN_BUY;
+        } else {
             print("Usage: BUY <product> <amount>\n");
             return OPTN_UNKNOWN;
         }

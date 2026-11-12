@@ -449,7 +449,7 @@ int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
             free(buffer);
             break;
         }
-        if (msg.flags & COMM_RESPONSE_ERR) {
+        if (msg.flags == COMM_RESPONSE_ERR) {
             asprintf(&buffer, "[debug] Response error with flags 0x%02x\n", msg.flags);
             print(buffer);
             free(buffer);
@@ -542,7 +542,7 @@ int getListMarketResponse(int socket_fd, MarketProduct **market) {
             free(buffer);
             break;
         }
-        if (msg.flags & COMM_RESPONSE_ERR) {
+        if (msg.flags == COMM_RESPONSE_ERR) {
             asprintf(&buffer, "[debug] Response error with flags 0x%02x\n", msg.flags);
             print(buffer);
             free(buffer);
@@ -862,8 +862,29 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_BUY:
-                ///TODO:
-                print(MSG_COMMAND_OK);
+                if (!island_connected) {
+                    print("You are not on an island.\n");
+                    break;
+                }
+
+                asprintf(&buffer, "%s&%s", cmd_args[1], cmd_args[2]);   // <product>&<amount>
+                COMM_sendMessage(island_socket, COMM_BUY, 0x00, buffer);
+                free(buffer);
+                ///TODO: comprovar errors
+
+                // ...
+                
+                break;
+
+            case OPTN_BUY_MAP:
+                if (!island_connected) {
+                    print("You are not on an island.\n");
+                }
+                char *map_amount = cmd_args[2];
+
+                COMM_sendMessage(island_socket, COMM_BUY_MAP, 0x00, map_amount);
+                ///TODO: errors + resposta
+
                 break;
 
             case OPTN_SELL:
