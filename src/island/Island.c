@@ -64,7 +64,7 @@ typedef struct {
     char *name;
     int estat_odyseus; // CONNECTED  DISCONNECTED WAITING
     Island *island;
-    int *actual_odysseus;
+    int actual_odysseus;
     int max_odysseus;
     Fifo *fifo;
 }OdysseusData;
@@ -434,7 +434,10 @@ void *atendre_odysseus(void *arg) {
 
         switch (msg_rebut.type) {
             case COMM_DOCK: //arribada a la illa
-                strcpy(odyseus_data->name, msg_rebut.data);
+                if (odysseus_actual == NULL) {
+                    odyseus_data->name = strndup((char *)msg_rebut.data, msg_rebut.data_len);
+                    odysseus_actual = odyseus_data->name;
+                }
                 odysseus_actual = odyseus_data->name;
                 odyseus_data->name = odysseus_actual;
                 
@@ -443,13 +446,13 @@ void *atendre_odysseus(void *arg) {
                 free(buffer);
 
                 pthread_mutex_lock(&mutex_fifo);
-                if (odyseus_data->estat_odyseus != DISCONNECTED) {
+                /*if (odyseus_data->estat_odyseus != DISCONNECTED) {
                     pthread_mutex_unlock(&mutex_fifo);
                     COMM_sendMessage(client_fd, COMM_DOCK, COMM_RESPONSE_ERR, "Already docked or waiting.");
                     break;
-                }
+                }*/
                
-                if (*odyseus_data->actual_odysseus >= odyseus_data->max_odysseus) {
+                if (odyseus_data->actual_odysseus >= odyseus_data->max_odysseus) {
                      // no hauria de passar mai pero es comprova per seguretat, ja la hem dimencionat perque no hi hagi overflow
                     if (FIFO_add(odyseus_data->fifo, odysseus_actual, odyseus_data) < 0) {
                         pthread_mutex_unlock(&mutex_fifo);
@@ -460,12 +463,12 @@ void *atendre_odysseus(void *arg) {
                     asprintf(&buffer, MSG_IS_FULL, odysseus_actual);
                     print(buffer);
                     free(buffer);
-                    COMM_sendMessage(client_fd, COMM_DOCK, COMM_RESPONSE_ERR, "Port full. Waiting in queue.");
+                    COMM_sendMessage(client_fd, COMM_DOCK, COMM_RESPONSE_ERR, "WAIT");
                     ///TODO: mirar si el print esta be
                 } else {
-                    (*odyseus_data->actual_odysseus)++;
+                    odyseus_data->actual_odysseus++;
                     odyseus_data->estat_odyseus = CONNECTED;
-                    COMM_sendMessage(client_fd, COMM_DOCK, COMM_RESPONSE, "OK");
+                    COMM_sendMessage(client_fd, COMM_DOCK, COMM_RESPONSE, "DOKED");
                     asprintf(&buffer, MSG_ENTER, odysseus_actual);
                     print(buffer);
                     free(buffer);
@@ -670,6 +673,7 @@ int main(int argc, char ** argv){
             odyseus_data->actual_odysseus = &actual_odysseus;
             odyseus_data->max_odysseus = max_odysseus;
             odyseus_data->fifo = fifo;
+            odyseus_data->name = NULL;
 
             if (pthread_create(&client_thread, NULL, atendre_odysseus, odyseus_data) != 0) {
                 close(clientFD);

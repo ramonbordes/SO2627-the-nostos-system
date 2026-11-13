@@ -61,6 +61,7 @@ typedef struct {
     Voyage *voyages;
     int voyages_count;
     int viatge_assigned;
+    int id_voyage_assigned;
 } OdysseusData;
 
 // vars globals
@@ -215,28 +216,19 @@ void llista_viajes(OdysseusData *dada) {
             }
         }
     }
-    for (int i = 0; i < dada->voyages_count; i++) {
-        if (dada->voyages[i].assigned == 1) {
-            asprintf(&buffer, "%d&1&%d&FAILED&%s&%d",
-                     index++, i, dada->voyages[i].destination,
-                     dada->voyages[i].reward);
-            COMM_sendMessage(dada->client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE, buffer);
-            free(buffer);
-        }
-    }
 }
 
 int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
    
     char *buffer;
-
+    //mirar que siguiu un enter
     if (!UTILS_isInteger(dades)) {
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Invalid voyage ID.");
         return 0;
     }
 
     int voyage_id = atoi(dades);
-
+    //mirar si el viatge es valid
     if (voyage_id < 0 || voyage_id >= dada->voyages_count) {
         asprintf(&buffer, "Invalid voyage ID: %d\n", voyage_id);
         print(buffer);
@@ -244,7 +236,7 @@ int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Invalid voyage ID.");
         return 0;
     }
-
+    //mirar si el viatge ja ha estat assignat a un altre odyseus
     if (dada->voyages[voyage_id].assigned != 0) {
         asprintf(&buffer, "Voyage ID %d is already assigned.\n", voyage_id);
         print(buffer);
@@ -252,7 +244,17 @@ int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Voyage is already assigned.");
         return 0;
     }
-
+    // mirar si el odyseus ja te un viatge assignat
+    if (dada->viatge_assigned == 1) {
+        asprintf(&buffer, "Odysseus %s already has an assigned voyage.\n", odyseus);
+        print(buffer);
+        free(buffer);
+        COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Odysseus already has an assigned voyage.");
+        return 0;
+    }
+    
+    dada->viatge_assigned = 1;
+    dada->id_voyage_assigned = voyage_id;
     dada->voyages[voyage_id].assigned = 1;
     
    
