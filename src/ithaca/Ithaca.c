@@ -31,14 +31,6 @@
 #define DISCONNECTED 2
 
 
-
-/*typedef struct{
-    char *odyseus_name;
-    int status;
-    int connected_before;
-} Connection;*/
- ///TODO: mirar amb la retroacció si cal guardar més info de cada odysseus connectat
-
 typedef struct {
     char *name;
     char *path;
@@ -68,6 +60,9 @@ typedef struct {
 int alliberar = 0;
 pthread_mutex_t mutex_voyages = PTHREAD_MUTEX_INITIALIZER;
 int listen_fd = -1;
+pthread_t *g_fils = NULL;
+int g_num_fils = 0;
+
 char *connected_names[MAX_CONN] = {NULL};
 
 int name_is_connected(char *name) {
@@ -314,9 +309,24 @@ void *atendre_odysseus(void *arg) {
     char *odyseus_actual = NULL;
     int sortir = 0;
 
-    while (!sortir) {
-        
+   while (!sortir && !alliberar) {
+
+        fd_set fds;
+        FD_ZERO(&fds);
+        FD_SET(client_fd, &fds);
+        struct timeval timeout;
+        timeout.tv_sec = 1;
+        timeout.tv_usec = 0;
+
+        int activitat = select(client_fd + 1, &fds, NULL, NULL, &timeout);
+        if (activitat < 0) {
+            if (errno == EINTR) continue;
+            break;
+        }
+        if (activitat == 0) continue;  
+
         int bytes = COMM_recieveMsg(client_fd, &msg_rebut);
+     
         if (bytes <= 0) {
             if (bytes == -1) {
                 print("[debug] Communication error.\n");
@@ -420,7 +430,7 @@ void *atendre_odysseus(void *arg) {
                 }
                 break;
             default:
-                COMM_sendMessage(client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE_ERR, "Unknown message type.");
+                COMM_sendMessage(client_fd, 0x7F, COMM_RESPONSE_ERR, "Unknown message type.");
                 asprintf(&buffer, "[DEBUG] Received unknown message type: %d\n", msg_rebut.type);
                 print(buffer);
                 free(buffer);
@@ -536,16 +546,25 @@ int main(int argc, char **argv) {
         odyseus_data->voyages = voyages;
         odyseus_data->voyages_count = voyages_count;
         odyseus_data->viatge_assigned = 0;
+        odyseus_data->id_voyage_assigned = -1;
         
         pthread_t client_thread;
-        if (pthread_create(&client_thread, NULL, atendre_odysseus,odyseus_data) != 0) {
+        if (pthread_create(&client_thread, NULL, atendre_odysseus, odyseus_data) != 0) {
             close(clientFD);
             free(odyseus_data);
             print("Error creating client thread.\n");
-
+        } else {
+            g_fils = realloc(g_fils, (g_num_fils + 1) * sizeof(pthread_t));
+            g_fils[g_num_fils] = client_thread;
+            g_num_fils++;
         }
         
     }           
+    //tencar els fils
+    for (int i = 0; i < g_num_fils; i++) {
+        pthread_join(g_fils[i], NULL);
+    }
+    free(g_fils);
 
     //frees
     close(listen_fd);

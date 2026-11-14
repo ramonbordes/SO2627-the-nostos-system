@@ -102,6 +102,8 @@ int FIFO_remove(Fifo *f, char *odysseus_name) {
     return -1;
 }
 
+
+
 int FIFO_isEmpty(Fifo *f) {
     return f == NULL || f->count == 0;
 }

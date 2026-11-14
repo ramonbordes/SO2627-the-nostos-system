@@ -45,16 +45,16 @@ vTelemachus: Odysseus
 	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/telemachus.dat
 
 vAeaea: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat data/island/Aeaea.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat config/island/Aeaea.db
 
 vAeolia: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat data/island/Aeolia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat config/island/Aeolia.db
 
 vIsmarus: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat data/island/Ismarus.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat config/island/Ismarus.db
 
 vOgygia: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat data/island/Ogygia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat config/island/Ogygia.db
 
 #...
 	
