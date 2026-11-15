@@ -525,7 +525,7 @@ void printVoyagesList(Voyage *voyages, int num_voyages) {
 int performListMarket(int socket_fd, char *island_name, MRKT_Market *market) {
     char *buffer;
     
-    if (COMM_sendMessage(island_socket, COMM_LIST_MARKET, 0x00, "") == -1) {
+    if (COMM_sendMessage(socket_fd, COMM_LIST_MARKET, 0x00, "") == -1) {
         print("Connection error\n");
         return ODY_ERR_SOCKET;
     }
@@ -543,7 +543,7 @@ int performListMarket(int socket_fd, char *island_name, MRKT_Market *market) {
     int total = 0;
     int count = 0;
 
-    *market = MRKT_resetMarket();
+    MRKT_resetMarket(market);
 
     do {
         int bytes = COMM_recieveMsg(socket_fd, &msg);
@@ -584,11 +584,11 @@ int performListMarket(int socket_fd, char *island_name, MRKT_Market *market) {
         total = atoi(split_data[1]);
 
         char *name = split_data[2];
-        char *amount = atoi(split_data[3]);
-        char *price = atoi(split_data[4]);
+        int amount = atoi(split_data[3]);
+        int price = atoi(split_data[4]);
 
         // mostra item de la llista
-        if (strcmp(name, STR_MAP) != 0) asprintf(&buffer, "%-16s%4d kg %4d gold/kg\n"); // 36
+        if (strcmp(name, STR_MAP) != 0) asprintf(&buffer, "%-16s%4d kg %4d gold/kg\n", name, amount, price); // 36
         else asprintf(&buffer, "%-16s\t\t\t%4d gold\n", name, price);
         print(buffer);
         free(buffer);
@@ -619,7 +619,7 @@ void printProvisions(Product *products, int count) {
         }
     }
 
-    asprintf(&buffer, "Total provisions: %d kg\n", getTotalProvisions(products, count);)
+    asprintf(&buffer, "Total provisions: %d kg\n", getTotalProvisions(products, count));
     print(buffer);
     free(buffer);
 }
@@ -792,7 +792,6 @@ int main(int argc, char **argv) {
         }
 
         COMM_Message msg;
-        int bytes;
 
         switch (option) {
             case OPTN_CONNECT_ITHACA:
@@ -1016,7 +1015,7 @@ int main(int argc, char **argv) {
                 print(buffer);
                 free(buffer);
 
-                printCargo(odysseus.products, odysseus.product_count);
+                printProvisions(odysseus.products, odysseus.product_count);
 
                 if (voyage_set) {
                     asprintf(&buffer, "\nCurrent voyage: %s -> %s\nReward: %d\n", current_voyage.object, current_voyage.destination, current_voyage.reward);

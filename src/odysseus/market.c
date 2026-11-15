@@ -57,5 +57,5 @@ int MRKT_getProductPrice(MRKT_Market *market, char *product_name) {
 void MRKT_resetMarket(MRKT_Market *market) {
     for (int i = 0; i < market->count; i++) free(market->products[i].name);
     free(market->products);
-    *market = NULL;
+    *market = MRKT_newMarket();
 }

@@ -52,7 +52,7 @@ void UTILS_toUpperCase(char *str);
  * @param src cadena base
  * @return punter a la nova cadena en majúscules
  */
-char *UTILS_dupToUpperCase(char *src)
+char *UTILS_dupToUpperCase(char *src);
 
 /**
  * Divideix una string a partir d'un caràcter delimitador
