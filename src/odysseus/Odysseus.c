@@ -727,6 +727,88 @@ int performBuyProduct(int socket_fd, char *product, int amount, Odysseus *odysse
     return ODY_NO_ERR;
 }
 
+int sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *odysseus) {
+    char *buffer;
+    
+    // Busca el producte i comprova si hi ha stock
+    Product *stock_product;
+    int found = 0;
+    for (int i = 0; i < odysseus->product_count && !found; i++) {
+        char *aux = UTILS_dupToUpperCase(odysseus->products[i].name);
+        if (aux == NULL) return ODY_ERR_MEMORY;/// ???????????
+        if (strcmp(product_name, aux) == 0) {
+            found = 1;
+            stock_product = &(odysseus->products[i]);
+            if (sell_amount > stock_product->amount) {
+                asprintf(&buffer, "You only have %d kg of %s.\n", stock_product->amount, stock_product->name);
+                print(buffer);
+                free(buffer);
+                free(aux);
+                return ODY_NO_ERR;
+            }
+        }
+        free(aux);
+    }
+    if (!found) {
+        asprintf(&buffer, "You don't have any %s", product_name);
+        print(buffer);
+        free(buffer);
+        return ODY_NO_ERR;
+    }
+    // Producte trobat i suficient stock :)
+
+    asprintf(&buffer, "%s&%d", stock_product->name, sell_amount);
+    int bytes = COMM_sendMessage(socket_fd, COMM_SELL, 0x00, buffer);
+    free(buffer);
+    if (bytes == -1) {
+        print("[debug] Communication error.\n");
+        return ODY_ERR_SOCKET;
+    }
+
+    COMM_Message msg;
+    bytes = COMM_recieveMsg(socket_fd, &msg);
+    if (bytes <= 0) {
+        print("[debug] Communication error.\n");
+        return ODY_ERR_SOCKET;
+    }
+    if (msg.type != COMM_SELL) {
+        asprintf(&buffer, "[debug] Unrecognized message type 0x%02X\n", msg.type);
+        print(buffer);
+        free(buffer);
+        return ODY_NO_ERR;
+    }
+    if (msg.type != COMM_RESPONSE) {
+        asprintf(&buffer, "[debug] Response error: data=%s flags=0x%02X\n", msg.data, msg.flags);
+        print(buffer);
+        free(buffer);
+        return ODY_NO_ERR;
+    }
+
+    int split_count;
+    char **splits = UTILS_splitString(msg.data, &split_count, '&');// OK&<product>&<amount>&<income>
+    if (splits == NULL) {
+        print("Memory error.\n");
+        return ODY_ERR_MEMORY;
+    }
+    if (split_count != 4) {
+        print("Response format error.\n");
+        return ODY_NO_ERR;
+    }
+
+    int income = atoi(splits[3]);
+    if (strcmp(stock_product->name, splits[1]) == 0 && stock_product->amount == atoi(splits[2])) {
+        stock_product->amount -= sell_amount;
+        odysseus->gold += income;
+
+        asprintf(&buffer, "Sold %d kg of %s for %d gold.\n", sell_amount, stock_product->name, income);
+        print(buffer);
+        free(buffer);
+    } else {
+        print("[debug] Caca no match :/\n");
+    }
+    return ODY_NO_ERR;
+}
+
 /**
  * main
  */
@@ -958,7 +1040,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_MAP:
-                ///TODO: passar de NAV_Map a array d'SPHRAGIS_Island
+                // TODO passar de NAV_Map a array d'SPHRAGIS_Island
                 // cridar sphargis map
                 print(MSG_COMMAND_OK);
                 break;
@@ -976,7 +1058,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_BUY:
-                if (!island_connected) {
+                if (!island_connected || strcmp(current_island->name, STR_ITHACA) != 0) {
                     print("You are not on an island.\n");
                     break;
                 }
@@ -995,8 +1077,9 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_BUY_MAP:
-                if (!island_connected) {
+                if (!island_connected || strcmp(current_island->name, STR_ITHACA) != 0) {
                     print("You are not on an island.\n");
+                    break;
                 }
                 char *map_amount = cmd_args[2];
 
@@ -1006,8 +1089,17 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_SELL:
-                ///TODO:
-                print(MSG_COMMAND_OK);
+                if (!island_connected) {
+                    print("You are not on an island.\n");
+                    break;
+                }
+
+                if (sellProduct(island_socket, cmd_args[1], atoi(cmd_args[2]), &odysseus) == ODY_ERR_SOCKET) {
+                    close(island_socket);
+                    island_connected = 0;
+                    current_island = NULL;
+                }
+
                 break;
 
             case OPTN_STATUS:
