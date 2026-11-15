@@ -1,7 +1,7 @@
 all: Odysseus Ithaca Island cleanObj
 
-Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o
-	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o -o Odysseus -g -Wall -Wextra
+Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o
+	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o -o Odysseus -g -Wall -Wextra
 
 Ithaca: src/obj/Ithaca.o src/obj/utils.o src/obj/communication.o
 	gcc src/obj/Ithaca.o src/obj/utils.o src/obj/communication.o -o Ithaca -g -Wall -Wextra
@@ -10,7 +10,7 @@ Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communicatio
 	gcc src/obj/Island.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o -o Island -g -Wall -Wextra
 
 
-src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h
+src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h src/odysseus/market.h
 	gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
 
 src/obj/terminal.o: src/odysseus/terminal.c src/odysseus/terminal.h src/common/utils.h
@@ -33,6 +33,9 @@ src/obj/fifo.o: src/common/fifo.c src/common/fifo.h
 
 src/obj/navigation.o: src/odysseus/navigation.c src/odysseus/navigation.h
 	gcc src/odysseus/navigation.c -c -o src/obj/navigation.o -g -Wall -Wextra
+
+src/obj/market.o: src/odysseus/market.c src/odysseus/market.h
+	gcc src/odysseus/market.c -c -o src/obj/market.o -g -Wall -Wextra
 
 
 vIthaca: Ithaca

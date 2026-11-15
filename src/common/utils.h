@@ -48,6 +48,13 @@ void UTILS_toLowerCase(char *str);
 void UTILS_toUpperCase(char *str);
 
 /**
+ * Duplica i converteix a majúscules una cadena
+ * @param src cadena base
+ * @return punter a la nova cadena en majúscules
+ */
+char *UTILS_dupToUpperCase(char *src);
+
+/**
  * Divideix una string a partir d'un caràcter delimitador
  * @param str string a dividir
  * @param count punter al # de divisions que s'han fet

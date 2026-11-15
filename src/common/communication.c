@@ -72,7 +72,7 @@ uint8_t *COMM_serializeMsg(COMM_Message msg) {
     memset(serial_data, 0, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
 
     serial_data[0] = msg.type;
-    serial_data[1] = msg.flags;
+    serial_data[1] = msg.flags & COMM_FLGS_MASK;
     serial_data[2] = msg.data_len;
     int i = 3;
     int j = 0;
@@ -80,6 +80,7 @@ uint8_t *COMM_serializeMsg(COMM_Message msg) {
     while (j < msg.data_len && i < COMM_SERIAL_MSG_LEN) {
         serial_data[i++] = msg.data[j++];
     }
+    while (i < COMM_SERIAL_MSG_LEN) serial_data[i++] = 0x00;
     return serial_data;
 }
 /**
@@ -98,6 +99,7 @@ COMM_Message COMM_deserializeMsg(uint8_t *serial_data) {
 
     msg.type = serial_data[0];
     msg.flags = serial_data[1];
+    msg.flags &= COMM_FLGS_MASK;
     msg.data_len = serial_data[2];
     if (msg.data_len > COMM_MAX_DATA) msg.data_len = COMM_MAX_DATA;
     for (int i = 0; i < msg.data_len; i++) msg.data[i] = serial_data[3 + i];
@@ -139,8 +141,8 @@ int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data) {
     msg.type = type;
     msg.flags = flags;
     msg.data_len = strlen(data);
+    if (msg.data_len > COMM_MAX_DATA) msg.data_len = COMM_MAX_DATA;
     strncpy(msg.data, data, COMM_MAX_DATA);
-    msg.data[COMM_MAX_DATA - 1] = '\0'; // per si de cas
 
     uint8_t *serial_msg = COMM_serializeMsg(msg);
     if (serial_msg == NULL) return -1;

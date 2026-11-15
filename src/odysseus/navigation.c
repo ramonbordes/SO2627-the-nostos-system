@@ -96,6 +96,11 @@ void NAV_resetMap(NAV_Map *map) {
     for (int i = 0; i < map->count; i++) {
         free(map->islands[i].name);
         free(map->islands[i].ip);
+
+        for (int j = 0; i < map->islands[i].adjacent_count; j++) {
+            free(map->islands[i].adjacents[j]);
+        }
+        free(map->islands[i].adjacents);
     }
     free(map->islands);
     map->count = 0;

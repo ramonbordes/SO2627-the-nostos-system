@@ -104,6 +104,17 @@ void UTILS_toUpperCase(char *str) {
 }
 
 /**
+ * Duplica i converteix a majúscules una cadena
+ * @param src cadena base
+ * @return punter a la nova cadena en majúscules
+ */
+char *UTILS_dupToUpperCase(char *src) {
+    char *dest = strdup(src);
+    UTILS_toUpperCase(dest);
+    return dest;
+}
+
+/**
  * Converteix les majúscules d'una cadena a minúscules
  * @param str String a convertir a minúscules
  */
