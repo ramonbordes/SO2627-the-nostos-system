@@ -67,6 +67,7 @@ typedef struct {
     int reward;
 } Voyage;
 
+
 /// vars globals
 Odysseus odysseus;
 int running = 1;
@@ -412,12 +413,11 @@ void parseVoyageData(Voyage *v, char *raw_data) {
     char **split_data = UTILS_splitString(raw_data, &num_splits, '&');
 
     v->id = atoi(split_data[1]);
-    v->object = split_data[2];
-    v->destination = split_data[3];
+    v->object = strdup(split_data[2]);
+    v->destination = strdup(split_data[3]);
     v->reward = atoi(split_data[4]);
 
-    free(split_data[0]);
-    free(split_data[1]);
+    UTILS_freeStrings(split_data, num_splits);
 }
 
 /**
@@ -753,7 +753,7 @@ int sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *od
         free(aux);
     }
     if (!found) {
-        asprintf(&buffer, "You don't have any %s", product_name);
+        asprintf(&buffer, "You don't have any %s\n", product_name);
         print(buffer);
         free(buffer);
         return ODY_NO_ERR;
@@ -811,9 +811,8 @@ int sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *od
         asprintf(&buffer, "Sold %d kg of %s for %d gold.\n", sell_amount, stock_product->name, income);
         print(buffer);
         free(buffer);
-    } else {
-        //print("[debug] Caca no match :/\n");
-    }
+    } else print("[debug] caca no match\n");
+    UTILS_freeStrings(splits, split_count);
     return ODY_NO_ERR;
 }
 
@@ -1148,8 +1147,10 @@ int main(int argc, char **argv) {
         free(command);
     }
 
-    freeConfig(&odysseus);
+    if (voyage_set) freeVoyage(current_voyage);
     NAV_resetMap(&map);
+    MRKT_resetMarket(&market);
+    freeConfig(&odysseus);
 
     return 0;
 }
