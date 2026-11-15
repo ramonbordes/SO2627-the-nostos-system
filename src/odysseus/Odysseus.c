@@ -31,6 +31,7 @@
 #define ODY_NO_ERR 0
 
 // missatges
+#define MSG_USAGE "Usage: ./Odysseus <config.dat>\n"
 #define MSG_COMMAND_OK "Command OK\n"
 #define MSG_COMMAND_UNAVAIL "Command Unavailable\n"
 
@@ -729,12 +730,14 @@ int performBuyProduct(int socket_fd, char *product, int amount, Odysseus *odysse
 
 int sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *odysseus) {
     char *buffer;
+    char *aux;
     
     // Busca el producte i comprova si hi ha stock
     Product *stock_product;
     int found = 0;
     for (int i = 0; i < odysseus->product_count && !found; i++) {
-        char *aux = UTILS_dupToUpperCase(odysseus->products[i].name);
+        aux = UTILS_dupToUpperCase(odysseus->products[i].name);
+        UTILS_toUpperCase(product_name);
         if (aux == NULL) return ODY_ERR_MEMORY;/// ???????????
         if (strcmp(product_name, aux) == 0) {
             found = 1;
@@ -777,7 +780,7 @@ int sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *od
         free(buffer);
         return ODY_NO_ERR;
     }
-    if (msg.type != COMM_RESPONSE) {
+    if (msg.flags != COMM_RESPONSE) {
         asprintf(&buffer, "[debug] Response error: data=%s flags=0x%02X\n", msg.data, msg.flags);
         print(buffer);
         free(buffer);
@@ -795,8 +798,13 @@ int sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *od
         return ODY_NO_ERR;
     }
 
+    
     int income = atoi(splits[3]);
-    if (strcmp(stock_product->name, splits[1]) == 0 && stock_product->amount == atoi(splits[2])) {
+
+    //UTILS_toUpperCase(splits[1]);
+    //aux = UTILS_dupToUpperCase(stock_product->name);  // per fer el match dels noms 100% case-insensitive
+
+    if (strcmp(stock_product->name, splits[1]) == 0 && sell_amount == atoi(splits[2])) {
         stock_product->amount -= sell_amount;
         odysseus->gold += income;
 
@@ -804,7 +812,7 @@ int sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *od
         print(buffer);
         free(buffer);
     } else {
-        print("[debug] Caca no match :/\n");
+        //print("[debug] Caca no match :/\n");
     }
     return ODY_NO_ERR;
 }
@@ -813,13 +821,12 @@ int sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *od
  * main
  */
 int main(int argc, char **argv) {
-    char *buffer;
     if (argc != 2) {
-        asprintf(&buffer, "Usage: %s <config.dat>\n", argv[0]);
-        print(buffer);
-        free(buffer);
+        print(MSG_USAGE);
         return 1;
     }
+    char *buffer;
+    char *aux;
 
     char *config_file = argv[1];
 
@@ -1046,7 +1053,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_LIST_MARKET:
-                if (!island_connected || strcmp(current_island->name, STR_ITHACA) != 0) {
+                if (!island_connected || strcmp(current_island->name, STR_ITHACA) == 0) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -1058,7 +1065,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_BUY:
-                if (!island_connected || strcmp(current_island->name, STR_ITHACA) != 0) {
+                if (!island_connected || strcmp(current_island->name, STR_ITHACA) == 0) {
                     print("You are not on an island.\n");
                     break;
                 }
@@ -1077,7 +1084,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_BUY_MAP:
-                if (!island_connected || strcmp(current_island->name, STR_ITHACA) != 0) {
+                if (!island_connected || strcmp(current_island->name, STR_ITHACA) == 0) {
                     print("You are not on an island.\n");
                     break;
                 }
@@ -1103,7 +1110,9 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_STATUS:
-                asprintf(&buffer, "--- %s ---\nGold: %d\n", odysseus.name, odysseus.gold);
+                aux = UTILS_dupToUpperCase(odysseus.name);
+                asprintf(&buffer, "--- %s ---\nGold: %d\n", aux, odysseus.gold);
+                free(aux);
                 print(buffer);
                 free(buffer);
 

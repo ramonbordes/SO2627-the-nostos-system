@@ -18,19 +18,18 @@ char *TERM_getCommand() {
 
 int TERM_parseCommand(char *cmd, int *count, char ***args) {
     char *command = UTILS_trimString(cmd);
-    UTILS_toUpperCase(command);
+    char *aux;
+    int optn;
 
     *args = UTILS_splitString(command, count, ' ');
     free(command);
 
     if (*count == 0 || *args == NULL) return OPTN_UNKNOWN;
-
-    /*char *buff;
-    asprintf(&buff, "[debug] # args = %d\n", count);
-    print(buff);
-    free(buff);*/
+    
+    UTILS_toUpperCase((*args)[0]);
 
     if (*count == 2) {
+        UTILS_toUpperCase((*args)[1]);
         if (!strcmp((*args)[0], "CONNECT") && !strcmp((*args)[1], "ITHACA")) return OPTN_CONNECT_ITHACA;
         if (!strcmp((*args)[0], "LIST")) {
             if (!strcmp((*args)[1], "VOYAGES")) return OPTN_LIST_VOYAGES;
@@ -53,8 +52,13 @@ int TERM_parseCommand(char *cmd, int *count, char ***args) {
     }
     if (!strcmp((*args)[0], "BUY")) {
         if (*count == 3 && UTILS_isInteger((*args)[2])) {
-            if (!strcmp((*args[1]), "MAP")) return OPTN_BUY_MAP;
-            return OPTN_BUY;
+            aux = UTILS_dupToUpperCase((*args)[1]);
+
+            if (!strcmp(aux, "MAP")) optn = OPTN_BUY_MAP;
+            else optn = OPTN_BUY;
+            
+            free(aux);
+            return optn;
         } else {
             print("Usage: BUY <product> <amount>\n");
             return OPTN_UNKNOWN;
