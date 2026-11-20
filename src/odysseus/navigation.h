@@ -2,11 +2,12 @@
 #define _NAVIGATION_H_
 
 typedef struct {
-    char *name;
+    //char *name;
+    //char **adjacents;
+    //int adjacent_count;
+    SPHRAGIS_Island data;
     char *ip;
     int port;
-    char **adjacents;
-    int adjacent_count;
 } NAV_Island;
 
 typedef struct {
