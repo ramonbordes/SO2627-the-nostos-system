@@ -284,6 +284,12 @@ void handleCtrlC() {
     ///TODO:comprobar que funioni el crtl C
 }
 
+/**
+ * @Purpose: Envia al client la llista de productes i el mapa.
+ * @Parameters: client_fd = descriptor del client; productes = estoc disponible;
+ *              total_productes = nombre de productes.
+ * @Return: No retorna cap valor.
+ */
 void llistar_market(int client_fd, Stock *productes, int total_productes) {
     char *buffer;
     int index = 0;
@@ -304,6 +310,13 @@ void llistar_market(int client_fd, Stock *productes, int total_productes) {
     free(buffer);
 }
 
+/**
+ * @Purpose: Processa la compra d'un producte.
+ * @Parameters: client_fd = descriptor del client; dades = producte i quantitat;
+ *              productes = estoc disponible; total_productes = nombre de productes;
+ *              odysseus_actual = nom de l'Odysseus.
+ * @Return: No retorna cap valor.
+ */
 void comprar_producte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
     char *buffer;
 
@@ -354,6 +367,12 @@ void comprar_producte(int client_fd, char *dades, Stock *productes, int total_pr
 }
 
 
+/**
+ * @Purpose: Processa la compra del mapa de l'illa.
+ * @Parameters: client_fd = descriptor del client; dades = dades de la compra;
+ *              island = configuració de l'illa; nom_odysseus = nom de l'Odysseus.
+ * @Return: No retorna cap valor.
+ */
 void comprar_mapa(int client_fd, char *dades, Island *island, char *nom_odysseus) {
     char *buffer;
     if (!UTILS_isInteger(dades) || atoi(dades) != 1) {
@@ -376,6 +395,11 @@ void comprar_mapa(int client_fd, char *dades, Island *island, char *nom_odysseus
     free(buffer);
 }
 
+/**
+ * @Purpose: Desconnecta un Odysseus i gestiona el següent vaixell de la cua.
+ * @Parameters: data = dades de l'Odysseus que surt del port.
+ * @Return: No retorna cap valor.
+ */
 void sortir_del_port(OdysseusData *data){
     char *buffer;
     pthread_mutex_lock(&mutex_fifo);
@@ -409,6 +433,13 @@ void sortir_del_port(OdysseusData *data){
 
 }
 
+/**
+ * @Purpose: Processa la venda d'un producte.
+ * @Parameters: client_fd = descriptor del client; dades = producte i quantitat;
+ *              productes = estoc disponible; total_productes = nombre de productes;
+ *              odysseus_actual = nom de l'Odysseus.
+ * @Return: No retorna cap valor.
+ */
 void vendre_producte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
     char *buffer;
     int token_count;
@@ -606,6 +637,11 @@ void *atendre_odysseus(void *arg) {
   
 }
 
+/**
+ * @Purpose: Allibera la memòria de la configuració i l'estoc de l'illa.
+ * @Parameters: island = configuració de l'illa; productes = estoc disponible.
+ * @Return: No retorna cap valor.
+ */
 void alliberar_island(Island *island, Stock *productes) {
     for (int i = 0; i < island->total_routes; i++) {
         free(island->rutes[i].nom);

@@ -25,7 +25,7 @@ d'Ulisses mitjançant tres tipus de processos:
 ├── src/
 │   ├── common/       Funcions comunes
 │   ├── island/       Implementació del procés Island
-│   ├── ithaca/       Implementació del procés Ithaca
+│   ├── ithaca/       Implementació i utilitats d'Ithaca
 │   ├── lib/          Llibreries i objectes auxiliars
 │   └── odysseus/     Implementació del procés Odysseus
 ├── Makefile
@@ -133,6 +133,9 @@ make Island
 make Ithaca
 ```
 
+Ithaca enllaça `md5sum.o`, que calcula l'MD5 dels objectes mitjançant l'ordre
+de sistema `md5sum`. Aquesta eina ha d'estar disponible al `PATH`.
+
 Els executables `Odysseus`, `Island` i `Ithaca` es generen a l'arrel del projecte. Per eliminar els fitxers
 generats:
 
@@ -203,7 +206,7 @@ Les comandes són **case-insensitive**, no distingeixen entre majúscules i min�
 | `BUY <product> <amount>` | Compra `<amount>` unitats de `<product>`. |
 | `SELL <product> <amount>` | Ven `<amount>` unitats de `<product>`. |
 | `STATUS` | Mostra l'estat actual d'`Odysseus`. |
-| `DELILVER` | Intenta lliurar l'objecte de la missió. |
+| `DELIVER` | Intenta lliurar l'objecte de la missió. |
 | `CLAIM` | Reclama la recompensa de la missió. |
 
 Per aturar qualsevol procés, premeu `Ctrl+C`.

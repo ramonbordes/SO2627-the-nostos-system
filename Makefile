@@ -3,8 +3,8 @@ all: Odysseus Ithaca Island cleanObj
 Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o
 	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o -o Odysseus -g -Wall -Wextra
 
-Ithaca: src/obj/Ithaca.o src/obj/utils.o src/obj/communication.o
-	gcc src/obj/Ithaca.o src/obj/utils.o src/obj/communication.o -o Ithaca -g -Wall -Wextra
+Ithaca: src/obj/Ithaca.o src/obj/md5sum.o src/obj/utils.o src/obj/communication.o src/lib/sphragis.o
+	gcc src/obj/Ithaca.o src/obj/md5sum.o src/obj/utils.o src/obj/communication.o src/lib/sphragis.o -o Ithaca -g -Wall -Wextra
 
 Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communication.o src/obj/fifo.o
 	gcc src/obj/Island.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o -o Island -g -Wall -Wextra
@@ -16,8 +16,11 @@ src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.
 src/obj/terminal.o: src/odysseus/terminal.c src/odysseus/terminal.h src/common/utils.h
 	gcc src/odysseus/terminal.c -c -o src/obj/terminal.o -g -Wall -Wextra
 
-src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/lib/sphragis.h
+src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/lib/sphragis.h src/ithaca/md5sum.h
 	gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra
+
+src/obj/md5sum.o: src/ithaca/md5sum.c src/ithaca/md5sum.h
+	gcc src/ithaca/md5sum.c -c -o src/obj/md5sum.o -g -Wall -Wextra
 
 src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h
 	gcc src/island/Island.c -c -o src/obj/Island.o -g -Wall -Wextra
@@ -39,25 +42,31 @@ src/obj/market.o: src/odysseus/market.c src/odysseus/market.h
 
 
 vIthaca: Ithaca
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca data/ithaca/ithaca.dat data/ithaca/voyages.dat
 
 vPolyphemus: Odysseus
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/polyphemus.dat
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus data/odysseus/polyphemus.dat
 
 vTelemachus: Odysseus
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/telemachus.dat
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus data/odysseus/telemachus.dat
 
 vAeaea: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat data/island/Aeaea.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island data/island/aeaea.dat data/island/Aeaea.db
 
 vAeolia: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat data/island/Aeolia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island data/island/aeolia.dat data/island/Aeolia.db
 
 vIsmarus: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat data/island/Ismarus.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island data/island/ismarus.dat data/island/Ismarus.db
 
 vOgygia: Island
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat data/island/Ogygia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island data/island/ogygia.dat data/island/Ogygia.db
+
+vScheria: Island
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island data/island/scheria.dat data/island/Scheria.db
+
+vThrinacia: Island
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island data/island/thrinacia.dat data/island/Thrinacia.db
 
 #...
 	
