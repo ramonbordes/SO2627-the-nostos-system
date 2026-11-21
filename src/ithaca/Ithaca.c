@@ -18,12 +18,11 @@
 #include <sys/socket.h>
 
 #include <errno.h>
-
+#include <sys/wait.h>
 #include "../common/utils.h"
-#include  "../lib/sphragis.h"
+#include "../lib/sphragis.h"
 #include "../common/communication.h"
-#include "../common/md5sum.h"
-
+#include "../common/transfer.h"
 #define MAX_CONN 10
 
 #define CONNECTION ">>> %s connected to Ithaca.\n"
@@ -41,46 +40,34 @@
 #define ESTAT_COMPLETAT 2
 #define ESTAT_FALLIT 3 
 
-
-// defines per el missatge de transferència d'objectes
-#define COMM_FILE_HEADER 0x20
-#define COMM_FILE_DATA   0x21
-#define COMM_FILE_READY  0x22
-#define FLAGS_FILE_OK    0x80
-#define FLAGS_FILE_ERR   0xC0
-#define FLAGS_FILE_DATA  0xA0
-#define MIDA_BLOC 253
-
-/// TODO: etiqueta que fa servir l'Odysseus quan envia la imatge segellada a Ithaca
-#define TAG_IMATGE_CLAIM "SIGNED"
-
 //nom del fitxer de registre de viatges
 #define FITXER_REGISTRE "voyages_log.txt"
 
 typedef struct {
-    char *name;
-    char *path;
-    char *ip;
-    int port;
+    char *name;       // nom d'Ithaca
+    char *path;       // directori on es guarden els objectes 
+    char *ip;         // ip on Ithaca listens for connections
+    int port;         // port on Ithaca listens for connections
 } Ithaca;
 
 typedef struct {
-    char *object;
-    char *file;
-    char *destination;
-    int reward;
-    int estat; //  0 = no assignat, 1 = assignat, 2 = completat, 3 = fallit
-    char *odysseus;
+    char *object;           // nom de l'objecte a transferir
+    char *file;             // nom del fitxer a transferir
+    char *destination;      // nom de l'illa on ha d'anar l'objecte
+    int reward;             // recompensa 
+    int estat;              //  0 = no assignat, 1 = assignat, 2 = completat, 3 = fallit
+    char *odysseus;         // nom de l'Odysseus que té assignat el viatge
 } Voyage;
 
 
-typedef struct {
-    int client_fd;
-    Voyage *voyages;
-    int voyages_count;
-    int viatge_assigned;
-    int id_voyage_assigned;
-    char *path; 
+typedef struct {    
+    int client_fd;              // descriptor del client
+    Voyage *voyages;            // array de viatges disponibles
+    int voyages_count;          // nombre total de viatges
+    int viatge_assigned;        // 1 si hi ha un viatge assignat, 0 altrament
+    int id_voyage_assigned;     // id del viatge assignat
+    char *path;                 // directori dels objectes
+    char *dir_claims;           // directori on es guarden les trames segellades rebudes
 } OdysseusData;
 
 // vars globals
@@ -92,144 +79,39 @@ int g_num_fils = 0;
 
 char *connected_names[MAX_CONN] = {NULL};
 
-
 /**
- * @Purpose: Envia un objecte de viatge a l'Odysseus.
- * @Parameters: client_fd = descriptor del client; dir = directori dels objectes;
- *              v = dades del viatge.
- * @Return: 1 si la transferència acaba correctament o 0 si falla.
+ * @Purpose: Crea un directori executant la comanda mkdir amb fork + exec.
+ * @Parameters: dir = camí del directori a crear.
+ * @Return: 1 si el directori existeix o s'ha creat correctament, 0 si hi ha error.
  */
-int envia_objecte(int client_fd, char *dir, Voyage *v) {
-    char *path, *buffer;
-    COMM_Message msg;
+int crea_directori(char *dir) {
+    pid_t pid = fork();
 
-    asprintf(&path, "%s/%s", dir, v->file);
-
-    int fd = open(path, O_RDONLY);
-    if (fd < 0) {
-        asprintf(&buffer, "Cannot open object file '%s'.\n", path);
-        print(buffer);
-        free(buffer);
-        free(path);
+    if (pid < 0) {
+        print("Error creating process for mkdir.\n");
         return 0;
     }
 
-    struct stat st;
-    fstat(fd, &st);
-    long mida = st.st_size;
+    if (pid == 0) {
+        // FILL: executa "mkdir -p <dir>"
+        // -p fa que no doni error si el directori ja existeix
+        execlp("mkdir", "mkdir", "-p", dir, NULL);
 
-    char *md5 = calcula_md5(path);
-    free(path);
-    if (md5 == NULL) {
-        print("[DEBUG] Error computing MD5.\n");
-        close(fd);
-        return 0;
+        // només arriba aquí si execlp falla
+        print("Error executing mkdir.\n");
+        exit(1);
     }
 
-    // OBJECT&<FileName>&<FileSize>&<MD5SUM>
-    asprintf(&buffer, "OBJECT&%s&%ld&%s", v->file, mida, md5);
-    COMM_sendMessage(client_fd, COMM_FILE_HEADER, FLAGS_FILE_ERR, buffer);
-    free(buffer);
-    free(md5);
+    // PARE: espera que el fill acabi
+    int status;
+    waitpid(pid, &status, 0);
 
-    // esperem READY
-    if (COMM_recieveMsg(client_fd, &msg) <= 0) {
-        close(fd);
-        return 0;
+    // comprovem que el fill ha acabat bé (exit 0)
+    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+        return 1;
     }
-    
-    if (msg.type != COMM_FILE_READY || msg.flags != FLAGS_FILE_OK) {
-        print("[DEBUG] Odysseus rejected the object header.\n");
-        close(fd);
-        return 0;
-    }
-
-    // enviar N trames de 253 bytes 
-    char bloc[MIDA_BLOC];
-    long enviats = 0;
-    while (enviats < mida) {
-        int a_llegir = (mida - enviats < MIDA_BLOC) ? (mida - enviats) : MIDA_BLOC;
-        int llegits = 0, n;
-        while (llegits < a_llegir && (n = read(fd, bloc + llegits, a_llegir - llegits)) > 0) {
-            llegits += n;
-        }
-        if (llegits <= 0) break;
-
-        COMM_sendMessage(client_fd, COMM_FILE_DATA, FLAGS_FILE_DATA, bloc);
-        enviats += llegits;
-    }
-    close(fd);
-
-    // esperem ACK final
-    if (COMM_recieveMsg(client_fd, &msg) <= 0) {
-        return 0;
-    }
-    /// TODO: ajusta al format de l'ACK de l'enunciat (OK / error d'MD5)
-    if (msg.flags == COMM_RESPONSE_ERR) {
-        print("[DEBUG] Odysseus reported a corrupted transfer.\n");
-        return 0;
-    }
-
-    print("[DEBUG] Object transferred successfully.\n");
-    return 1;
-}
-
-char *rep_fitxer(int fd, char *dir, char *prefix, char *tag_esperat, char **nom_out) {
-    COMM_Message msg;
-    char *path = NULL;
-
-    if (COMM_recieveMsg(fd, &msg) <= 0 || msg.type != COMM_FILE_HEADER) return NULL;
-
-    char *dades = strndup((char *)msg.data, msg.data_len);
-    char *save;
-    char *tag    = strtok_r(dades, "&", &save);
-    char *nom    = strtok_r(NULL, "&", &save);
-    char *mida_s = strtok_r(NULL, "&", &save);
-    char *md5    = strtok_r(NULL, "&", &save);
-
-    if (tag == NULL || strcmp(tag, tag_esperat) != 0 || nom == NULL ||
-        mida_s == NULL || !UTILS_isInteger(mida_s) || md5 == NULL) {
-        COMM_sendMessage(fd, COMM_FILE_READY, FLAGS_FILE_ERR, "Invalid file header.");
-        free(dades);
-        return NULL;
-    }
-    long mida = atol(mida_s);
-
-    asprintf(&path, "%s/%s%s", dir, prefix, nom);
-    int out = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (out < 0) {
-        COMM_sendMessage(fd, COMM_FILE_READY, FLAGS_FILE_ERR, "Cannot create file.");
-        free(dades);
-        free(path);
-        return NULL;
-    }
-
-    COMM_sendMessage(fd, COMM_FILE_READY, FLAGS_FILE_OK, "READY");
-
-    long rebuts = 0;
-    while (rebuts < mida) {
-        if (COMM_recieveMsg(fd, &msg) <= 0 || msg.type != COMM_FILE_DATA) break;
-        write(out, msg.data, msg.data_len);
-        rebuts += msg.data_len;
-    }
-    close(out);
-
-    char *md5_calc = (rebuts == mida) ? calcula_md5(path) : NULL;
-    int ok = md5_calc != NULL && strcmp(md5_calc, md5) == 0;
-    free(md5_calc);
-
-    // TODO: tipus/flags de l'ACK segons l'enunciat
-    COMM_sendMessage(fd, COMM_FILE_DATA, ok ? FLAGS_FILE_OK : FLAGS_FILE_ERR, ok ? "OK" : "MD5 mismatch");
-
-    if (!ok) {
-        unlink(path);
-        free(path);
-        free(dades);
-        return NULL;
-    }
-    *nom_out = strdup(nom);
-    free(dades);
-    return path;
+    print("Error creating claims directory.\n");
+    return 0;
 }
 
 /**
@@ -371,6 +253,21 @@ int carrega_viajes(int fd, Voyage **voyages) {
 }
 
 /**
+ * @Purpose: Allibera l'array de viatges.
+ * @Parameters: voyages = array de viatges; count = nombre de viatges.
+ * @Return: No retorna cap valor.
+ */
+void allibera_viatges(Voyage *voyages, int count) {
+    for (int i = 0; i < count; i++) {
+        free(voyages[i].object);
+        free(voyages[i].file);
+        free(voyages[i].destination);
+        free(voyages[i].odysseus);
+    }
+    free(voyages);
+}
+
+/**
  * @Purpose: Envia a l'Odysseus la llista de viatges disponibles.
  * @Parameters: dada = dades de l'Odysseus i els viatges.
  * @Return: No retorna cap valor.
@@ -434,33 +331,33 @@ int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
     //mirar que siguiu un enter
     if (!UTILS_isInteger(dades)) {
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Invalid voyage ID.");
-        return 0;
+        return -1;
     }
 
     int voyage_id = atoi(dades);
     //mirar si el viatge es valid
     if (voyage_id < 0 || voyage_id >= dada->voyages_count) {
-        asprintf(&buffer, "Invalid voyage ID: %d\n", voyage_id);
+        asprintf(&buffer, "[DEBUG] Invalid voyage ID: %d\n", voyage_id);
         print(buffer);
         free(buffer);
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Invalid voyage ID.");
-        return 0;
+        return -1;
     }
     //mirar si el viatge ja ha estat assignat a un altre odyseus
-    if (dada->voyages[voyage_id].estat != 0) {
-        asprintf(&buffer, "Voyage ID %d is already assigned.\n", voyage_id);
+    if (dada->voyages[voyage_id].estat != ESTAT_NO_ASSIGNAT) {
+        asprintf(&buffer, "[DEBUG] Voyage ID %d is already assigned.\n", voyage_id);
         print(buffer);
         free(buffer);
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Voyage is already assigned.");
-        return 0;
+        return -1;
     }
     // mirar si el odyseus ja te un viatge assignat
     if (dada->viatge_assigned == ESTAT_ASSIGNAT) {
-        asprintf(&buffer, "Odysseus %s already has an assigned voyage.\n", odyseus);
+        asprintf(&buffer, "[DEBUG] Odysseus %s already has an assigned voyage.\n", odyseus);
         print(buffer);
         free(buffer);
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Odysseus already has an assigned voyage.");
-        return 0;
+        return -1;
     }
     
     //assignar el viatge a l'odyseus
@@ -475,86 +372,91 @@ int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
     print(buffer);
     free(buffer);
 
+    // OK&<VoyageID>&<Object>&<Destination>&<Reward>
     asprintf(&buffer, "OK&%d&%s&%s&%d", voyage_id, dada->voyages[voyage_id].object,dada->voyages[voyage_id].destination, dada->voyages[voyage_id].reward);
     COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE, buffer);
-    free(buffer);
-    return 1;
-}
-/**
- * @Purpose: Valida un viatge per a un Odysseus.
- * @Parameters: dada = punter a les dades de l'Odysseus.
- *              id_viatge = ID del viatge a validar.
- *              odyseus = nom de l'Odysseus que valida el viatge.
- * @Return: Retorna l'ID del viatge si és vàlid, o -1 si no ho és.
- */
-int valida_voyage(OdysseusData *dada, char *id_viatge, char *odyseus) {
-    char *buffer;
-
-    if (!UTILS_isInteger(id_viatge)) {
-        COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid voyage ID.");
-        return -1;
-    }
-    int voyage_id = atoi(id_viatge);
-    // comprovar que el viatge és vàlid i que està assignat a l'Odysseus correcte
-    if (voyage_id < 0 || voyage_id >= dada->voyages_count || dada->voyages[voyage_id].estat != ESTAT_ASSIGNAT 
-        || dada->voyages[voyage_id].odysseus == NULL ||
-        strcmp(dada->voyages[voyage_id].odysseus, odyseus) != 0) {
-        asprintf(&buffer, "[DEBUG] Invalid claim of voyage %d by %s\n", voyage_id, odyseus);
-        print(buffer);
-        free(buffer);
-        COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid voyage ID.");
-        return -1;
-    }
-
-    
-    // marcar el viatge com a completat i registrar-ho
-    dada->voyages[voyage_id].estat = ESTAT_COMPLETAT;
-    registrar_viatge(voyage_id, odyseus, ESTAT_COMPLETAT);
-    dada->viatge_assigned = 0;
-    dada->id_voyage_assigned = -1;
-
-    asprintf(&buffer, "OK&%d", dada->voyages[voyage_id].reward);
-    COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE, buffer);
     free(buffer);
     return voyage_id;
 }
 
-void claim_voyage(OdysseusData *dada, int voyage_id, char *odyseus) {
-    Voyage *v = &dada->voyages[voyage_id];
-    char *buffer;
-    char *nom_rebut = NULL;
+/**
+ * @Purpose: Envia l'objecte del viatge a l'Odysseus (transferència OBJECT).
+ * @Parameters: dada = dades de l'Odysseus; voyage_id = viatge assignat.
+ * @Return: No retorna cap valor.
+ */
+void envia_objecte(OdysseusData *dada, int voyage_id) {
+    char *path;
 
-    // rebre la imatge segellada (prefix sealed_ per no trepitjar l'original)
-    char *path = rep_fitxer(dada->client_fd, dada->path, "sealed_", TAG_IMATGE_CLAIM, &nom_rebut);
+    pthread_mutex_lock(&mutex_voyages);
+    char *nom = strdup(dada->voyages[voyage_id].file);
+    pthread_mutex_unlock(&mutex_voyages);
+
+    asprintf(&path, "%s/%s", dada->path, nom);
+    if (!TRANSFER_send(dada->client_fd, path, nom, "OBJECT", 0x80, 0xA0)) {
+        print("[DEBUG] Object transfer failed.\n");
+    }
+    free(path);
+    free(nom);
+}
+
+
+
+/**
+ * @Purpose: Gestiona un CLAIM: rep la imatge segellada, la valida i respon.
+ *           Primer es rep el fitxer (l'Odysseus l'envia sempre després del CLAIM)
+ *           i després es decideix la resposta.
+ * @Parameters: dada = dades de l'Odysseus; dades = VoyageID rebut;
+ *              odyseus = nom de l'Odysseus.
+ * @Return: No retorna cap valor.
+ */
+void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
+    char *buffer;
+
+    // 1. rebre la imatge segellada (transferència CLAIM)
+    char *path = TRANSFER_recv(dada->client_fd, dada->dir_claims, "CLAIM");
     if (path == NULL) {
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Sealed object transfer failed.");
         return;
     }
+    char *nom_rebut = strrchr(path, '/') + 1;
 
-    // ha de ser l'objecte d'aquesta missió
+    // 2. validar el viatge
+    if (!UTILS_isInteger(dades)) {
+        COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid voyage ID.");
+        free(path);
+        return;
+    }
+    int voyage_id = atoi(dades);
+
+    pthread_mutex_lock(&mutex_voyages);
+    if (voyage_id < 0 || voyage_id >= dada->voyages_count ||
+        dada->voyages[voyage_id].estat != ESTAT_ASSIGNAT ||
+        dada->voyages[voyage_id].odysseus == NULL ||
+        strcmp(dada->voyages[voyage_id].odysseus, odyseus) != 0) {
+        pthread_mutex_unlock(&mutex_voyages);
+        COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Voyage not assigned to this Odysseus.");
+        free(path);
+        return;
+    }
+    Voyage *v = &dada->voyages[voyage_id];
+
+    // 3. ha de ser l'objecte d'aquesta missió
     if (strcmp(nom_rebut, v->file) != 0) {
+        pthread_mutex_unlock(&mutex_voyages);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Object does not match the voyage.");
         free(path);
-        free(nom_rebut);
         return;
     }
 
-    // ha de portar el glif de l'illa de destinació
+    // 4. ha de portar el glif de l'illa de destinació
     if (SPHRAGIS_has_glyph(v->destination, path) != 1) {
-        char *illa = SPHRAGIS_identify_glyph(path);  
-        asprintf(&buffer, "[DEBUG] Expected glyph of %s, found: %s\n", v->destination, illa != NULL ? illa : "none");
-        print(buffer);
-        free(buffer);
+        pthread_mutex_unlock(&mutex_voyages);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid or missing glyph for the destination island.");
         free(path);
-        free(nom_rebut);
         return;
     }
-    free(path);
-    free(nom_rebut);
 
-    // tancar el viatge 
-    pthread_mutex_lock(&mutex_voyages);
+    // 5. tancar el viatge
     v->estat = ESTAT_COMPLETAT;
     registrar_viatge(voyage_id, odyseus, ESTAT_COMPLETAT);
     dada->viatge_assigned = 0;
@@ -562,6 +464,9 @@ void claim_voyage(OdysseusData *dada, int voyage_id, char *odyseus) {
     int reward = v->reward;
     pthread_mutex_unlock(&mutex_voyages);
 
+    free(path);
+
+    // OK&<Reward>
     asprintf(&buffer, "OK&%d", reward);
     COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE, buffer);
     free(buffer);
@@ -683,13 +588,12 @@ void *atendre_odysseus(void *arg) {
 
             case COMM_ACCEPT:
                 if (estat_odyseus == CONNECTED) {
-                    pthread_mutex_lock(&mutex_voyages);
-                    int ok = assignar_viatge(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
-                    Voyage *v = ok ? &odyseus_data->voyages[odyseus_data->id_voyage_assigned] : NULL;
+                   pthread_mutex_lock(&mutex_voyages);
+                    int id = assignar_viatge(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
                     pthread_mutex_unlock(&mutex_voyages);
-
-                    if (ok) {
-                        envia_objecte(client_fd, odyseus_data->path, v);
+                    // despres del accept enviem el objecte
+                    if (id >= 0) {
+                        envia_objecte(odyseus_data, id);
                     }
                 } else {
                     print("[DEBUG] Odysseus is not connected. Cannot accept voyage.\n");
@@ -716,12 +620,7 @@ void *atendre_odysseus(void *arg) {
                 break;
             case COMM_CLAIM:
                 if (estat_odyseus == CONNECTED) {
-                    pthread_mutex_lock(&mutex_voyages);
-                    int id = valida_voyage(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
-                    pthread_mutex_unlock(&mutex_voyages);
-                    if (id >= 0) {
-                        claim_voyage(odyseus_data, id, odyseus_actual);
-                    }
+                    claim_voyage(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
                 } else {
                     asprintf(&buffer, "[DEBUG] Odysseus is not connected. Cannot claim voyage.\n");
                     print(buffer);
@@ -809,7 +708,10 @@ int main(int argc, char **argv) {
     free(buffer);
     print("Waiting for Odysseus...\n");
 
-    // mirar conexions
+    // crear directori claims
+    char *dir_claims;
+    asprintf(&dir_claims, "%s/claims", ithaca.path);
+    crea_directori(dir_claims);
 
    // passar el ip i port de la config 
     listen_fd = COM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);
@@ -818,12 +720,8 @@ int main(int argc, char **argv) {
         free(ithaca.name);
         free(ithaca.path);
         free(ithaca.ip);
-        for (int i = 0; i < voyages_count; i++) {
-            free(voyages[i].object);
-            free(voyages[i].file);
-            free(voyages[i].destination);
-        }
-        free(voyages);
+        free(dir_claims);
+        allibera_viatges(voyages, voyages_count);
         return 1;
     }
 
@@ -847,6 +745,7 @@ int main(int argc, char **argv) {
         odyseus_data->viatge_assigned = 0;
         odyseus_data->id_voyage_assigned = -1;
         odyseus_data->path = ithaca.path;
+        odyseus_data->dir_claims = dir_claims;
         
         pthread_t client_thread;
         if (pthread_create(&client_thread, NULL, atendre_odysseus, odyseus_data) != 0) {
@@ -867,18 +766,13 @@ int main(int argc, char **argv) {
     free(g_fils);
 
     //frees
-    close(listen_fd);
  
     free(ithaca.name);
     free(ithaca.path);
     free(ithaca.ip);
-    for (int i = 0; i < voyages_count; i++) {
-        free(voyages[i].object);
-        free(voyages[i].file);
-        free(voyages[i].destination);
-        free(voyages[i].odysseus);
-    }
-    free(voyages);
+    free(dir_claims);
+    allibera_viatges(voyages, voyages_count);
+
     for (int i = 0; i < MAX_CONN; i++) {
         free(connected_names[i]);
     }

@@ -606,6 +606,8 @@ void *atendre_odysseus(void *arg) {
                     COMM_sendMessage(client_fd, COMM_BUY_MAP, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
                 break;
+            case COMM_SEGELAR:
+            
 
             case COMM_DISCONNECT:
                 if(estat_odyseus != DISCONNECTED) {

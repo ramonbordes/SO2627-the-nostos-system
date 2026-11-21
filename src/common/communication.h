@@ -25,6 +25,8 @@
 #define COMM_BUY_MAP 0x14
 #define COMM_DELIVER 0x15
 #define COMM_SAIL 0x16          // marxa d'una illa / tanca controladament
+#define COMM_SEGELAR 0x17       // envia imatge segellada a Ithaca
+#define COMM_OBJECT_HEADER 0x20 // envia header objecte a Ithaca
 // tipus missatges per transferencia fitxers
 #define COMM_FILE_HEADER 0x20
 #define COMM_FILE_READY 0x22
@@ -72,6 +74,17 @@ int COMM_sendMsgStruct(int fd, COMM_Message msg);
  * @return bytes escrits al FD amb èxit. `-1` en cas d'error
  */
 int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data);
+
+/**
+ * Envia un missatge amb dades binàries de longitud exacta.
+ * @param fd descriptor del socket
+ * @param type tipus de trama
+ * @param flags flags de la trama
+ * @param data dades a enviar
+ * @param length nombre de bytes vàlids
+ * @return bytes escrits o -1 si falla
+ */
+int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, char *data, int length);
 
 /**
  * Llegeix un missatge del FD indicat. Llegeix 256 bytes de dades serialitzades del FD i les retorna en forma d'struct
