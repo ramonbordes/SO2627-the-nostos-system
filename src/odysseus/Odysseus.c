@@ -580,7 +580,6 @@ int performListMarket(int socket_fd, char *island_name, MRKT_Market *market) {
 
     int index = -1;
     int total = 0;
-    int count = 0;
 
     MRKT_resetMarket(market);
 
@@ -824,6 +823,44 @@ void sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *o
     return;
 }
 
+void buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
+    COMM_Message msg;
+    char *buffer;
+
+    asprintf(&buffer, "%d", map_amount);
+    COMM_sendMessage(socket, COMM_BUY_MAP, 0x00, buffer);   // TODO controlar errors socket
+    free(buffer);
+
+    int index = -1, total = 0;
+
+    do {
+        COMM_recieveMsg(socket, &msg);  // TODO controlar errors socket
+        if (msg.flags == COMM_RESPONSE_ERR) {
+            asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
+            print(buffer);
+            free(buffer);
+            break;
+        }
+
+        int split_count;
+        char **splits = UTILS_splitString(msg.data, &split_count, '&');
+        // OK&50&<index>&<total>&<name>&<ip>&<port>
+
+        index = atoi(splits[2]);
+        total = atoi(splits[3]);
+        char *name = splits[4];
+        char *ip = splits[5];
+        int port = atoi(splits[6]);
+
+        NAV_addIsland(map, name, ip, port);
+        NAV_addAdjacent(map, island_name, name);
+
+        UTILS_freeStrings(splits, split_count);
+    } while (index != total);
+
+    if (index == total) odysseus.gold -= 50;    // Si no s'ha completat la compra, no descompta el preu
+}
+
 /**
  * main
  */
@@ -1042,6 +1079,7 @@ int main(int argc, char **argv) {
                 }
 
                 performBuyProduct(curr_island_socket, cmd_args[1], atoi(cmd_args[2]), &odysseus, &market);
+
                 
                 break;
 
@@ -1050,10 +1088,8 @@ int main(int argc, char **argv) {
                     print("You are not on an island.\n");
                     break;
                 }
-                char *map_amount = cmd_args[2];
 
-                COMM_sendMessage(curr_island_socket, COMM_BUY_MAP, 0x00, map_amount);
-                //TODO
+                buyMap(curr_island_socket, atoi(cmd_args[2]), curr_island_name, &map);
 
                 break;
 
