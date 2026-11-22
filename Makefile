@@ -3,8 +3,8 @@ all: Odysseus Ithaca Island cleanObj
 Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o
 	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o -o Odysseus -g -Wall -Wextra
 
-Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communication.o src/obj/fifo.o
-	gcc src/obj/Island.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o -o Island -g -Wall -Wextra
+Island: src/obj/Island.o src/obj/transfer.o src/obj/md5sum.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o src/lib/sphragis.o
+	gcc src/obj/Island.o src/obj/transfer.o src/obj/md5sum.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o src/lib/sphragis.o -o Island -g -Wall -Wextra
 
 Ithaca: src/obj/Ithaca.o src/obj/transfer.o src/obj/md5sum.o src/obj/utils.o src/obj/communication.o src/lib/sphragis.o
 	gcc src/obj/Ithaca.o src/obj/transfer.o src/obj/md5sum.o src/obj/utils.o src/obj/communication.o src/lib/sphragis.o -o Ithaca -g -Wall -Wextra
@@ -25,7 +25,7 @@ src/obj/terminal.o: src/odysseus/terminal.c src/odysseus/terminal.h src/common/u
 src/obj/md5sum.o: src/common/md5sum.c src/common/md5sum.h
 	gcc src/common/md5sum.c -c -o src/obj/md5sum.o -g -Wall -Wextra
 
-src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h
+src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h src/common/fifo.h src/common/transfer.h src/lib/sphragis.h
 	gcc src/island/Island.c -c -o src/obj/Island.o -g -Wall -Wextra
 
 src/obj/utils.o: src/common/utils.c src/common/utils.h

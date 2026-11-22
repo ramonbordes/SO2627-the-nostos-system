@@ -21,6 +21,7 @@
 #include  "../lib/sphragis.h"
 #include "../common/communication.h"
 #include "../common/fifo.h"
+#include "../common/transfer.h"
 
 
 #define MSG_APROACH   ">>> %s approaching %s.\n"
@@ -70,6 +71,7 @@ typedef struct {
     Stock *productes;
     int total_productes;
     Island *island;
+    char *dir_signatures;
 } OdysseusData;
 
 // variables globals
@@ -83,6 +85,8 @@ int g_num_fils = 0;
 pthread_mutex_t mutex_fifo = PTHREAD_MUTEX_INITIALIZER;
 
 pthread_mutex_t mutex_market = PTHREAD_MUTEX_INITIALIZER;
+
+
 
 /**
  * @Purpose: Llegeix els productes del fitxer d'estoc.
@@ -125,6 +129,35 @@ int llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes)
     close(fd_stock);
     return 1;
 
+}
+
+
+/**
+ * @Purpose: Recorre el fitxer d'estoc, busca el producte pel nom i
+ *           l'actualitza amb la quantitat nova.
+ *           S'ha de cridar amb mutex_market agafat.
+ * @Parameters: producte = producte ja actualitzat a memòria.
+ * @Return: No retorna cap valor.
+ */
+void edit_fitxer_stock(Stock *producte) {
+    Stock aux;
+
+    int fd_stock = open(g_stock_filename, O_RDWR);
+    if (fd_stock == -1) {
+        print("Error opening stock file.\n");
+        return;
+    }
+
+    while (read(fd_stock, &aux, sizeof(Stock)) == sizeof(Stock)) {
+        if (strcmp(aux.name, producte->name) == 0) {
+            // tornar enrere fins al principi d'aquest producte
+            lseek(fd_stock, -sizeof(Stock), SEEK_CUR);
+            write(fd_stock, producte, sizeof(Stock));
+            break;
+        }
+    }
+
+    close(fd_stock);
 }
 
 /**
@@ -281,7 +314,6 @@ int load_island_config(char *island_filename, Island *island) {
 void handleCtrlC() {
     print("\nIsland closes its port.\n");
     alliberar = 1;
-    ///TODO:comprobar que funioni el crtl C
 }
 
 /**
@@ -320,7 +352,7 @@ void llistar_market(int client_fd, Stock *productes, int total_productes) {
 void comprar_producte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
     char *buffer;
 
-    // dades: <Product>&<Amount>
+    //<Product>&<Amount>
     int token_count;
     char **tokens = UTILS_splitString(dades, &token_count, '&');
     if (tokens == NULL || token_count != 2 || !UTILS_isInteger(tokens[1])) {
@@ -344,12 +376,14 @@ void comprar_producte(int client_fd, char *dades, Stock *productes, int total_pr
             trobat = 1;
             if (productes[i].amount >= quantitat) {
                 productes[i].amount -= quantitat;
+                edit_fitxer_Stock(productes[i]);
                 asprintf(&buffer, "OK&%s&%d&%d", producte, quantitat, productes[i].price * quantitat);
                 COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE, buffer);
                 free(buffer);
                 asprintf(&buffer, MSG_BUY_FOOD, odysseus_actual, quantitat, producte);
                 print(buffer);
                 free(buffer);
+               
             } else {
                 asprintf(&buffer, "Not enough stock for %s. Available: %d", producte, productes[i].amount);
                 COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE_ERR, buffer);
@@ -382,7 +416,6 @@ void comprar_mapa(int client_fd, char *dades, Island *island, char *nom_odysseus
     if (island->total_routes == 0) {
         COMM_sendMessage(client_fd, COMM_BUY_MAP, COMM_RESPONSE, "OK&50&0");
     } else {
-        ///TODO: mirar si esta ben escrit
         for (int i = 0; i < island->total_routes; i++) {
             asprintf(&buffer, "OK&50&%d&%d&%s&%s&%d", i + 1, island->total_routes,
                      island->rutes[i].nom, island->rutes[i].ip, island->rutes[i].port);
@@ -460,6 +493,7 @@ void vendre_producte(int client_fd, char *dades, Stock *productes, int total_pro
         for(int i=0; i < total_productes; i++) {
             if(strcmp(productes[i].name, producte) == 0) {
                 productes[i].amount += quantitat;
+                edit_fitxer_Stock(productes[i]);
                 asprintf(&buffer, "OK&%s&%d&%d", producte, quantitat, productes[i].price * quantitat);
                 COMM_sendMessage(client_fd, COMM_SELL, COMM_RESPONSE, buffer);
                 free(buffer);
@@ -476,6 +510,50 @@ void vendre_producte(int client_fd, char *dades, Stock *productes, int total_pro
         }
     }
     UTILS_freeStrings(tokens, token_count);
+}
+
+void entrega_objecte(OdysseusData *data) {
+    char *dir = data->dir_signatures;
+    char *path_signat;
+    char *nom;
+    int i;
+
+    // rebre l'objecte
+    char *path = TRANSFER_recv(data->client_fd, dir, "DELIVERY");
+    if (path == NULL) {
+        COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Delivery failed.");
+        return;
+    }
+
+    // treure el nom del fitxer del path (el que hi ha després '/')
+    nom = path;
+    for (i = 0; path[i] != '\0'; i++) {
+        if (path[i] == '/') {
+            nom = &path[i + 1];
+        }
+    }
+
+    // segellar la imatge
+    asprintf(&path_signat, "%s/signed_%s", dir, nom);
+    if (SPHRAGIS_sign_with_glyph(data->island->nom, path, path_signat) != SPHRAGIS_OK) {
+        COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Cannot seal the object.");
+        free(path_signat);
+        free(path);
+        return;
+    }
+
+    // tornar la imatge segellada amb el nom original
+    if (TRANSFER_send(data->client_fd, path_signat, nom, "SIGNED", COMM_RESPONSE, COMM_RESPONSE | COMM_BINARY) == 0) {
+        COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Signed transfer failed.");
+        free(path_signat);
+        free(path);
+        return;
+    }
+
+    COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE, "OK");
+    
+    free(path_signat);
+    free(path);
 }
 
 /**
@@ -606,19 +684,24 @@ void *atendre_odysseus(void *arg) {
                     COMM_sendMessage(client_fd, COMM_BUY_MAP, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
                 break;
-            case COMM_SEGELAR:
-            
 
-            case COMM_DISCONNECT:
+            case COMM_DELIVER:
+                if (estat_odyseus == CONNECTED) {
+                    entrega_objecte(odyseus_data);
+                } else {
+                    COMM_sendMessage(client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Not connected to the island.");
+                }
+                break;
+            
+            case COMM_SAIL:
                 if(estat_odyseus != DISCONNECTED) {
                     sortir_del_port(odyseus_data);
-                    COMM_sendMessage(client_fd, COMM_DISCONNECT, COMM_RESPONSE, "OK");
-                    odyseus_data->estat = DISCONNECTED;
+                    COMM_sendMessage(client_fd, COMM_SAIL, COMM_RESPONSE, "OK");
                     sortir = 1;
                 }
                 break;
             default:
-                COMM_sendMessage(client_fd, msg_rebut.type, COMM_RESPONSE_ERR, "Unknown message type.");
+                COMM_sendMessage(client_fd, 0x7F, COMM_RESPONSE_ERR, "INVALID_TYPE");
                 asprintf(&buffer, "[DEBUG] Received unknown message type: %d\n", msg_rebut.type);
                 print(buffer);
                 free(buffer);
@@ -630,7 +713,6 @@ void *atendre_odysseus(void *arg) {
    
     //  es desconecti un canviar per el seguent
 
-    ///TODO: mirar si s'ha de fer ka desdconexio aqui i mirar si s'ha de fer tambe a ithaca
     sortir_del_port(odyseus_data);
     close(client_fd);
     free(odyseus_data->name);
@@ -699,6 +781,12 @@ int main(int argc, char ** argv){
         free(productes);
         return 1;
     }
+
+    //crear directori signat
+    char *dir_signat;
+    asprintf(&dir_signat, "%s/signat", island.ruta);
+    UTILS_crea_directori(dir_signat);
+
     
 
     asprintf(&buffer,"Island %s initialized.\n", island.nom);
@@ -769,6 +857,7 @@ int main(int argc, char ** argv){
             odyseus_data->estat = DISCONNECTED;
             odyseus_data->island = &island;
             odyseus_data->name = NULL;
+            odyseus_data->dir_signatures = dir_signat;
 
             if (pthread_create(&client_thread, NULL, atendre_odysseus, odyseus_data) != 0) {
                 close(clientFD);
@@ -788,6 +877,7 @@ int main(int argc, char ** argv){
         pthread_join(g_fils[i], NULL);
     }
     free(g_fils);
+    free(dir_signat);
 
     close(listenFD);
     FIFO_destroy(g_fifo);

@@ -79,40 +79,7 @@ int g_num_fils = 0;
 
 char *connected_names[MAX_CONN] = {NULL};
 
-/**
- * @Purpose: Crea un directori executant la comanda mkdir amb fork + exec.
- * @Parameters: dir = camí del directori a crear.
- * @Return: 1 si el directori existeix o s'ha creat correctament, 0 si hi ha error.
- */
-int crea_directori(char *dir) {
-    pid_t pid = fork();
 
-    if (pid < 0) {
-        print("Error creating process for mkdir.\n");
-        return 0;
-    }
-
-    if (pid == 0) {
-        // FILL: executa "mkdir -p <dir>"
-        // -p fa que no doni error si el directori ja existeix
-        execlp("mkdir", "mkdir", "-p", dir, NULL);
-
-        // només arriba aquí si execlp falla
-        print("Error executing mkdir.\n");
-        exit(1);
-    }
-
-    // PARE: espera que el fill acabi
-    int status;
-    waitpid(pid, &status, 0);
-
-    // comprovem que el fill ha acabat bé (exit 0)
-    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
-        return 1;
-    }
-    print("Error creating claims directory.\n");
-    return 0;
-}
 
 /**
  * @Purpose: Comprova si un nom d'Odysseus ja està connectat.
@@ -711,7 +678,7 @@ int main(int argc, char **argv) {
     // crear directori claims
     char *dir_claims;
     asprintf(&dir_claims, "%s/claims", ithaca.path);
-    crea_directori(dir_claims);
+    UTILS_crea_directori(dir_claims);
 
    // passar el ip i port de la config 
     listen_fd = COM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);

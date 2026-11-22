@@ -26,7 +26,7 @@ int TRANSFER_send(int fd, char *path, char *nom, char *tag, int flags_cap, int f
     if (f < 0) return 0;
     struct stat st;
     fstat(f, &st);
-    char *md5 = calcula_md5(path);
+    char *md5 = MD5SUM_calcula_md5(path);
 
     asprintf(&buffer, "%s&%s&%ld&%s", tag, nom, (long)st.st_size, md5);
     COMM_sendMessage(fd, T_HEADER, flags_cap, buffer);
@@ -91,7 +91,7 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
     close(f);
 
     // comprovar i enviar ACK
-    char *md5 = calcula_md5(path);
+    char *md5 = MD5SUM_calcula_md5(path);
     char *error = NULL;
     if (rebuts != mida) error = "SIZE_ERROR";
     else if (md5 == NULL || strcmp(md5, tok[3]) != 0) error = "MD5_ERROR";

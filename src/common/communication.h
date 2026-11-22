@@ -2,6 +2,8 @@
 #define _COMM_H_
 
 #include <stdint.h>
+#include <sys/types.h>
+#include <sys/socket.h>
 
 // Flags del protocol
 #define COMM_RESPONSE 0x80  // 1000 0000 bit 7

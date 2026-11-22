@@ -6,7 +6,7 @@
 #include <unistd.h>
 #include "md5sum.h"
 
-char *calcula_md5(char *path) {
+char *MD5SUM_calcula_md5(char *path) {
     int pipe_fd[2];
     if (pipe(pipe_fd) < 0) return NULL;
 

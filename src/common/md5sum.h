@@ -6,6 +6,6 @@
  * @Parameters: path = ruta del fitxer.
  * @Return: Cadena de 32 caràcters o NULL si hi ha error.
  */
-char *calcula_md5(char *path);
+char *MD5SUM_calcula_md5(char *path);
 
 #endif
