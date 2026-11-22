@@ -31,8 +31,8 @@ src/obj/communication.o: src/common/communication.c src/common/communication.h
 src/obj/fifo.o: src/common/fifo.c src/common/fifo.h
 	gcc src/common/fifo.c -c -o src/obj/fifo.o -g -Wall -Wextra
 
-src/obj/navigation.o: src/odysseus/navigation.c src/odysseus/navigation.h
-	gcc src/odysseus/navigation.c -c -o src/obj/navigation.o -g -Wall -Wextra
+src/obj/navigation.o: src/odysseus/navigation.c src/odysseus/navigation.h src/lib/sphragis.h
+	gcc src/odysseus/navigation.c src/lib/sphragis.o -c -o src/obj/navigation.o  -g -Wall -Wextra
 
 src/obj/market.o: src/odysseus/market.c src/odysseus/market.h
 	gcc src/odysseus/market.c -c -o src/obj/market.o -g -Wall -Wextra

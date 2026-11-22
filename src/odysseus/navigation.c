@@ -6,8 +6,8 @@
 #include <unistd.h>
 #include <string.h>
 
+#include "../common/utils.h"
 #include "navigation.h"
-#include "../lib/sphragis.h"
 
 /**
  * Crea un nou mapa buit
@@ -45,7 +45,7 @@ int NAV_getIslandCount(NAV_Map *map) {
 
 int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent) {
     for (int i = 0; i < map->count; i++) {
-        if (strcmp(current, map->islands[i].name) == 0) {
+        if (strcmp(current, map->islands[i].data.name) == 0) {
             NAV_Island *nav = &(map->islands[i]);
 
             nav->data.known_islands = (char **)realloc(nav->data.known_islands, sizeof(char *) * (nav->data.known_island_count + 1));
@@ -81,13 +81,58 @@ int NAV_isAdjacent(NAV_Map *map, char *current, char *adjacent) {
  * @param name nom de la illa a buscar
  * @return punter al struct NAV_Island de la illa (NULL si no existeix)
  */
-NAV_Island *NAV_getIsland(NAV_Map *map, char *name) {
+/*NAV_Island *NAV_getIsland(NAV_Map *map, char *name) {
     for (int i = 0; i < map->count; i++) {
         if (strcmp(name, map->islands[i].data.name) == 0) {
             return &(map->islands[i]);
         }
     }
     return NULL;
+}*/
+
+/**
+ * Comprova si una illa està registrada al mapa
+ * @param map punter al mapa
+ * @param island_name nom de la illa
+ * @return 1 si existeix, sino 0
+ */
+int NAV_isRegistered(NAV_Map *map, char *island_name) {
+    for (int i = 0; i < map->count; i++) {
+        if (strcmp(island_name, map->islands[i].data.name) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/**
+ * Troba la IP associada a una illa
+ * @param map mapa de les illes registrades
+ * @param island_name nom d ela illa a consultar
+ * @return cadena de la IP de la illa, NULL si no existeix
+ */
+char *NAV_getIP(NAV_Map *map, char *island_name) {
+    for (int i = 0; i < map->count; i++) {
+        if (strcmp(island_name, map->islands[i].data.name) == 0) {
+            return map->islands[i].ip;
+        }
+    }
+    return NULL;
+}
+
+/**
+ * Troba el port associada a una illa
+ * @param map mapa de les illes registrades
+ * @param island_name nom d ela illa a consultar
+ * @return port associat a la illa, -1 si no existeix la illa
+ */
+int NAV_getPort(NAV_Map *map, char *island_name) {
+    for (int i = 0; i < map->count; i++) {
+        if (strcmp(island_name, map->islands[i].data.name) == 0) {
+            return map->islands[i].port;
+        }
+    }
+    return -1;
 }
 
 /**
@@ -121,7 +166,6 @@ void NAV_printMap(NAV_Map *map) {
     }
 
     int error = SPHRAGIS_display_map(islands, map->count);
-    if (error != SPHRAGIS_OK) {
-        print("[error] Error displaying map\n");
-    }
+    if (error != SPHRAGIS_OK) print("ERROR: Error displaying map\n");
+    free(islands);
 }
