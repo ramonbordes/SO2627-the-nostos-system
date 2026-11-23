@@ -35,6 +35,10 @@
 #define MSG_CONSUME_RATION "\n>>> The crew consumes another ration.\n"
 #define MSG_EXHAUSTED_PROVISIONS "\nThe crew has run out of provisions.\n"
 
+#define MSG_BOUGHT_PRODUCT "Bought %d kg of %s for %d gold\n"
+#define MSG_BOUGHT_MAP "Bought the map of %s for %d gold.\nNew routes have been charted.\n"
+#define MSG_SOLD_PRODUCT "Sold %d kg of %s for %d gold.\n"
+
 #define MSG_RESPONSE_ERR "ERROR: %s\n(flags 0x%02X)\n"
 #define MSG_TYPE_ERR "ERROR: Communication error. Unexpected messge type 0x%02X\n"
 
@@ -733,7 +737,7 @@ void performBuyProduct(int socket_fd, char *product, int amount, Odysseus *odyss
 
     addProduct(odysseus, final_product, final_amount, final_cost);
     
-    asprintf(&buffer, "Bought %d kg of %s for %d gold\n", final_amount, final_product, final_cost);
+    asprintf(&buffer, MSG_BOUGHT_PRODUCT, final_amount, final_product, final_cost);
     print(buffer);
     free(buffer);
 
@@ -815,7 +819,7 @@ void sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *o
         stock_product->amount -= sell_amount;
         odysseus->gold += income;
 
-        asprintf(&buffer, "Sold %d kg of %s for %d gold.\n", sell_amount, stock_product->name, income);
+        asprintf(&buffer, MSG_SOLD_PRODUCT, sell_amount, stock_product->name, income);
         print(buffer);
         free(buffer);
     } else print("[debug] caca no match\n");
@@ -825,26 +829,29 @@ void sellProduct(int socket_fd, char *product_name, int sell_amount, Odysseus *o
 
 void buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
     COMM_Message msg;
-    char *buffer;
+    char *buf;
 
-    asprintf(&buffer, "%d", map_amount);
-    COMM_sendMessage(socket, COMM_BUY_MAP, 0x00, buffer);   // TODO controlar errors socket
-    free(buffer);
+    asprintf(&buf, "%d", map_amount);
+    COMM_sendMessage(socket, COMM_BUY_MAP, 0x00, buf);   // TODO controlar errors socket
+    free(buf);
 
     int index = -1, total = 0;
 
     do {
         COMM_recieveMsg(socket, &msg);  // TODO controlar errors socket
         if (msg.flags == COMM_RESPONSE_ERR) {
-            asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
-            print(buffer);
-            free(buffer);
+            asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+            print(buf);
+            free(buf);
             break;
         }
 
         int split_count;
         char **splits = UTILS_splitString(msg.data, &split_count, '&');
         // OK&50&<index>&<total>&<name>&<ip>&<port>
+
+        print(msg.data);
+        print("\n");// DEBUG
 
         index = atoi(splits[2]);
         total = atoi(splits[3]);
@@ -856,9 +863,15 @@ void buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
         NAV_addAdjacent(map, island_name, name);
 
         UTILS_freeStrings(splits, split_count);
-    } while (index != total);
+    } while (index < total);
 
-    if (index == total) odysseus.gold -= 50;    // Si no s'ha completat la compra, no descompta el preu
+    if (index == total) {
+        odysseus.gold -= 50;    // Si no s'ha completat la compra, no descompta el preu
+        asprintf(&buf, MSG_BOUGHT_MAP, island_name, 50);
+        print(buf);
+        free(buf);
+    }
+    print("ERROR: Couldn't buy MAP due to communication errors.\n");
 }
 
 /**
@@ -1144,8 +1157,6 @@ int main(int argc, char **argv) {
         }
 
         UTILS_freeStrings(cmd_args, arg_count);
-        //for (int i = 0; i < arg_count; i++) free(cmd_args[i]);
-        //free(cmd_args);
         free(command);
     }
 
