@@ -31,12 +31,18 @@
 #define MSG_COMMAND_OK "Command OK\n"
 #define MSG_COMMAND_UNAVAIL "Command Unavailable\n"
 
+
+#define MSG_SAILING_TO ""
+#define MSG_CANT_SAIL "We can't sail to %s from here...\n"
+
 #define MSG_HARBOR_FULL "The harbor is full. We drop anchor and wait.\n"
 #define MSG_CONSUME_RATION "\n>>> The crew consumes another ration.\n"
 #define MSG_EXHAUSTED_PROVISIONS "\nThe crew has run out of provisions.\n"
 
+#define MSG_ACCESS_GRANTED "%s has granted access to the port.\n"
 #define MSG_BOUGHT_PRODUCT "Bought %d kg of %s for %d gold\n"
 #define MSG_BOUGHT_MAP "Bought the map of %s for %d gold.\nNew routes have been charted.\n"
+#define MSG_FULL_MAP "This island has no new routes to chart...\n"
 #define MSG_SOLD_PRODUCT "Sold %d kg of %s for %d gold.\n"
 
 #define MSG_RESPONSE_ERR "ERROR: %s\n(flags 0x%02X)\n"
@@ -531,7 +537,20 @@ void printVoyagesList(Voyage *voyages, int num_voyages) {
     }
 }
 
-int performSail(int socket, char *curr_name, char *dest_name, NAV_Map *map) {
+int canSailTo(char *curr_name, char *dest_name, NAV_Map *map) {
+    if (!strcmp(curr_name, STR_ITHACA)) {
+        // a Ithaca
+        if (!strcmp(dest_name, STR_AEAEA)) return 1;
+        else return 0;
+    } else {
+        // a Island genèrica
+        if (NAV_isAdjacent(map, curr_name, dest_name)) return 1;
+        else return 0;
+    }
+    return 0;
+}
+
+int performSail(int socket, char *dest_name, NAV_Map *map) {
     char *buf;
 
     asprintf(&buf, "Sailing to %s...\n", dest_name);
@@ -559,7 +578,7 @@ int performSail(int socket, char *curr_name, char *dest_name, NAV_Map *map) {
         return -1;
     }
 
-    asprintf(&buf, "%s has granted access to the port.\n", curr_name);
+    asprintf(&buf, MSG_ACCESS_GRANTED, dest_name);
     print(buf);
     free(buf);
 
@@ -843,6 +862,7 @@ void buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
             asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
             print(buf);
             free(buf);
+            print("Some routes may be skipped.\n");
             break;
         }
 
@@ -853,7 +873,12 @@ void buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
         print(msg.data);
         print("\n");// DEBUG
 
-        index = atoi(splits[2]);
+        index = atoi(splits[2]);    // si ha rebut OK&50&0
+        if (index == 0) {
+            UTILS_freeStrings(splits, split_count);
+            print(MSG_FULL_MAP);
+            break;
+        }
         total = atoi(splits[3]);
         char *name = splits[4];
         char *ip = splits[5];
@@ -865,13 +890,14 @@ void buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
         UTILS_freeStrings(splits, split_count);
     } while (index < total);
 
-    if (index == total) {
+    if (index >= 0) {
         odysseus.gold -= 50;    // Si no s'ha completat la compra, no descompta el preu
         asprintf(&buf, MSG_BOUGHT_MAP, island_name, 50);
         print(buf);
         free(buf);
+    } else {
+        print("ERROR: Couldn't buy MAP due to communication errors.\n");
     }
-    print("ERROR: Couldn't buy MAP due to communication errors.\n");
 }
 
 /**
@@ -947,6 +973,8 @@ int main(int argc, char **argv) {
                 
                 if (location == LOCATION_ISLAND) {
                     if (!exitIsland(curr_island_socket, curr_island_name)) break;
+                    free(curr_island_name);
+                    location = LOCATION_UNKNOWN;
                 }
 
                 // connexio socket
@@ -1041,9 +1069,14 @@ int main(int argc, char **argv) {
                 UTILS_toLowerCase(dest_name);
                 dest_name[0] = dest_name[0] - ('a' - 'A');
 
-                // mira en el mapa si existeix la illa + si es adjacent a l'actual (map no inclou Ithaca)
-                if (!NAV_isRegistered(&map, dest_name) && NAV_isAdjacent(&map, curr_island_name, dest_name) != 1) {
-                    asprintf(&buffer, "We can't sail to %s from here...\n", dest_name);
+                if (!strcmp(curr_island_name, dest_name)) {
+                    print("You are already here!\n");
+                    break;
+                }
+
+                // Comprova si és adjacent la illa
+                if (!canSailTo(curr_island_name, dest_name, &map)) {
+                    asprintf(&buffer, MSG_CANT_SAIL, dest_name);
                     print(buffer);
                     free(buffer);
                     break;
@@ -1053,7 +1086,7 @@ int main(int argc, char **argv) {
 
                 location = LOCATION_UNKNOWN;
 
-                performSail(curr_island_socket, curr_island_name, dest_name, &map);
+                performSail(curr_island_socket, dest_name, &map);
 
                 // ha exited OK
                 free(curr_island_name);

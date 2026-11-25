@@ -24,6 +24,10 @@ NAV_Map NAV_newMap() {
  * @return 1 si tot OK, 0 si error
  */
 int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port) {
+    if (NAV_isRegistered(map, name)) {
+        return 0;
+    }
+
     NAV_Island island;
     island.data.name = strdup(name);
     island.data.known_island_count = 0;
@@ -60,6 +64,7 @@ int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent) {
 
 /**
  * Comprova si 2 illes són adjacents
+ * @return 1 si ho són, sino 0
  */
 int NAV_isAdjacent(NAV_Map *map, char *current, char *adjacent) {
     for (int i = 0; i < map->count; i++) {
@@ -72,7 +77,7 @@ int NAV_isAdjacent(NAV_Map *map, char *current, char *adjacent) {
             return 0;   // no adjacents
         }
     }
-    return -1;// no existeix current
+    return 0;
 }
 
 /**
