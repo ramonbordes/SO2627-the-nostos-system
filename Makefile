@@ -1,4 +1,4 @@
-all: Odysseus Ithaca Island cleanO
+all: Odysseus Ithaca Island
 
 Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o
 	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o -o Odysseus -g -Wall -Wextra
