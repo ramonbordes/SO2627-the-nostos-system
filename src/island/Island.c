@@ -576,10 +576,10 @@ void *atendre_odysseus(void *arg) {
                 }
                 break;
 
-            case COMM_DISCONNECT:
+            case COMM_SAIL:
                 if(estat_odyseus != DISCONNECTED) {
                     sortir_del_port(odyseus_data);
-                    COMM_sendMessage(client_fd, COMM_DISCONNECT, COMM_RESPONSE, "OK");
+                    COMM_sendMessage(client_fd, COMM_SAIL, COMM_RESPONSE, "OK");
                     odyseus_data->estat = DISCONNECTED;
                     sortir = 1;
                 }

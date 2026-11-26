@@ -1,4 +1,4 @@
-all: Odysseus Ithaca Island cleanObj
+all: Odysseus Ithaca Island
 
 Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o
 	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o -o Odysseus -g -Wall -Wextra
@@ -7,34 +7,43 @@ Ithaca: src/obj/Ithaca.o src/obj/utils.o src/obj/communication.o
 	gcc src/obj/Ithaca.o src/obj/utils.o src/obj/communication.o -o Ithaca -g -Wall -Wextra
 
 Island: src/obj/Island.o src/obj/utils.o src/lib/sphragis.o src/obj/communication.o src/obj/fifo.o
-	gcc src/obj/Island.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o -o Island -g -Wall -Wextra
+	gcc src/obj/Island.o src/obj/utils.o src/lib/sphragis.o  src/obj/communication.o src/obj/fifo.o -o Island -g -Wall -Wextra
 
 
 src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h src/odysseus/market.h
+	mkdir -p src/obj/
 	gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
 
 src/obj/terminal.o: src/odysseus/terminal.c src/odysseus/terminal.h src/common/utils.h
+	mkdir -p src/obj/
 	gcc src/odysseus/terminal.c -c -o src/obj/terminal.o -g -Wall -Wextra
 
 src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/lib/sphragis.h
+	mkdir -p src/obj/
 	gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra
 
 src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h
+	mkdir -p src/obj/
 	gcc src/island/Island.c -c -o src/obj/Island.o -g -Wall -Wextra
 
 src/obj/utils.o: src/common/utils.c src/common/utils.h
+	mkdir -p src/obj/
 	gcc src/common/utils.c -c -o src/obj/utils.o -g -Wall -Wextra
 
 src/obj/communication.o: src/common/communication.c src/common/communication.h
+	mkdir -p src/obj/
 	gcc src/common/communication.c -c -o src/obj/communication.o -g -Wall -Wextra
 
 src/obj/fifo.o: src/common/fifo.c src/common/fifo.h
+	mkdir -p src/obj/
 	gcc src/common/fifo.c -c -o src/obj/fifo.o -g -Wall -Wextra
 
-src/obj/navigation.o: src/odysseus/navigation.c src/odysseus/navigation.h
-	gcc src/odysseus/navigation.c -c -o src/obj/navigation.o -g -Wall -Wextra
+src/obj/navigation.o: src/odysseus/navigation.c src/odysseus/navigation.h src/lib/sphragis.h
+	mkdir -p src/obj/
+	gcc src/odysseus/navigation.c -c -o src/obj/navigation.o  -g -Wall -Wextra
 
 src/obj/market.o: src/odysseus/market.c src/odysseus/market.h
+	mkdir -p src/obj/
 	gcc src/odysseus/market.c -c -o src/obj/market.o -g -Wall -Wextra
 
 
@@ -59,10 +68,14 @@ vIsmarus: Island
 vOgygia: Island
 	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat data/island/Ogygia.db
 
-#...
+vScheria: Island
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/scheria.dat data/island/Scheria.db
+
+vThrinacia: Island
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/thrinacia.dat data/island/Thrinacia.db
 	
 
-cleanObj:
+cleanO:
 	rm -f src/obj/*.o
 
 clean:
