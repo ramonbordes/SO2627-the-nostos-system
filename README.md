@@ -25,12 +25,33 @@ d'Ulisses mitjançant tres tipus de processos:
 ├── src/
 │   ├── common/       Funcions comunes
 │   ├── island/       Implementació del procés Island
-│   ├── ithaca/       Implementació del procés Ithaca
+│   ├── ithaca/       Implementació i utilitats d'Ithaca
 │   ├── lib/          Llibreries i objectes auxiliars
 │   └── odysseus/     Implementació del procés Odysseus
 ├── Makefile
 └── README.md
 ```
+
+## Requisits
+
+- Linux o un altre sistema amb eines POSIX.
+- `gcc`, `make` i `md5sum`.
+- Valgrind és opcional i només cal per a la comprovació de memòria.
+- Les direccions IP i els ports dels fitxers de configuració han de ser
+  accessibles des dels equips que executaran els processos.
+
+## Distribució dels processos
+
+| Procés | Fitxer de configuració | Fitxers de dades | Exemple |
+| --- | --- | --- | --- |
+| Odysseus | `config/odysseus/<vaixell>.dat` | `files_path` indicat dins la configuració | `./Odysseus config/odysseus/polyphemus.dat` |
+| Island | `config/island/<illa>.dat` | Fitxer binari d'estoc passat com a segon argument | `./Island config/island/aeaea.dat <stock.db>` |
+| Ithaca | `config/ithaca/ithaca.dat` i `config/ithaca/voyages.dat` | Objectes indicats a `voyages.dat` i directoris creats per Ithaca | `./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat` |
+
+Cada procés s'executa en un terminal independent i a la màquina que tingui
+l'adreça configurada per a aquest procés. L'IP i el port de cada component
+són autoritats a partir dels fitxers de `config/`; els processos han de poder
+connectar-se entre les màquines per aquests ports.
 
 ## Configuració
 
@@ -53,8 +74,8 @@ Exemple d'un fitxer `config/odysseus/polyphemus.dat`:
 
 ```text
 ./data/odysseus/polyphemus_files
-Polyphemus 172.16.214.18 9001
-172.16.214.20 9002
+Polyphemus 172.16.214.21 8055
+172.16.214.20 8056
 250
 2
 Barley 40
@@ -81,12 +102,12 @@ Exemple (`config/island/aeaea.dat`):
 ```text
 Aeaea
 ./data/island/aeaea_files
-172.16.214.20 9002
+172.16.214.20 8051
 2
 --- ROUTES ---
-Aeolia 172.16.214.18 9003
-Ismarus 172.16.214.21 9004
-Scheria 172.16.214.20 9005
+Aeolia 172.16.214.21 8057
+Ismarus 172.16.214.21 8058
+Scheria 172.16.214.21 8059
 ```
 
 El fitxer d'estoc (`stock.db`) és un fitxer binari amb els registres
@@ -133,6 +154,9 @@ make Island
 make Ithaca
 ```
 
+Ithaca enllaça `md5sum.o`, que calcula l'MD5 dels objectes mitjançant l'ordre
+de sistema `md5sum`. Aquesta eina ha d'estar disponible al `PATH`.
+
 Els executables `Odysseus`, `Island` i `Ithaca` es generen a l'arrel del projecte. Per eliminar els fitxers
 generats:
 
@@ -143,7 +167,7 @@ make clean
 Per executar un procés directament amb Valgrind:
 
 ```bash
-make vOdysseus
+make vPolyphemus
 make vIthaca
 make vIsland
 ```
@@ -203,7 +227,7 @@ Les comandes són **case-insensitive**, no distingeixen entre majúscules i min�
 | `BUY <product> <amount>` | Compra `<amount>` unitats de `<product>`. |
 | `SELL <product> <amount>` | Ven `<amount>` unitats de `<product>`. |
 | `STATUS` | Mostra l'estat actual d'`Odysseus`. |
-| `DELILVER` | Intenta lliurar l'objecte de la missió. |
+| `DELIVER` | Intenta lliurar l'objecte de la missió. |
 | `CLAIM` | Reclama la recompensa de la missió. |
 
 Per aturar qualsevol procés, premeu `Ctrl+C`.

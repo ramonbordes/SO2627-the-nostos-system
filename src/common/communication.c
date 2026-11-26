@@ -152,6 +152,23 @@ int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data) {
     return bytes_written;
 }
 
+int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, char *data, int length) {
+    COMM_Message msg;
+    memset(&msg, 0, sizeof(COMM_Message));
+    msg.type = type;
+    msg.flags = flags;
+    if (length < 0) return -1;
+    if (length > COMM_MAX_DATA) length = COMM_MAX_DATA;
+    msg.data_len = (uint8_t)length;
+    memcpy(msg.data, data, length);
+
+    uint8_t *serial_msg = COMM_serializeMsg(msg);
+    if (serial_msg == NULL) return -1;
+    int bytes_written = write(fd, serial_msg, COMM_SERIAL_MSG_LEN);
+    free(serial_msg);
+    return bytes_written;
+}
+
 /**
  * Llegeix un missatge del FD indicat. Llegeix 256 bytes de dades serialitzades del FD i les retorna en forma d'struct
  * @param fd FD del que es vol llegir

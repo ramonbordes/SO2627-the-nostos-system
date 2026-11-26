@@ -1,6 +1,13 @@
 #ifndef _UTILS_H_
 #define _UTILS_H_
 
+#include <sys/types.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <string.h>
+
 #define print(x)        write(STDOUT_FILENO, x, strlen(x))
 #define print_fd(fd, x) write(fd, x, strlen(x))
 
@@ -70,5 +77,6 @@ char **UTILS_splitString(char *str, int *count, char delimitador);
  */
 void UTILS_freeStrings(char **strings, int count);
 
+int UTILS_crea_directori(char *dir);
 
 #endif

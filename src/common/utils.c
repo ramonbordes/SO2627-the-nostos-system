@@ -178,3 +178,38 @@ void UTILS_freeStrings(char **strings, int count) {
     for (int i = 0; i < count; i++) free(strings[i]);
     free(strings);
 }
+
+/**
+ * @Purpose: Crea un directori executant la comanda mkdir amb fork + exec.
+ * @Parameters: dir = camí del directori a crear.
+ * @Return: 1 si el directori existeix o s'ha creat correctament, 0 si hi ha error.
+ */
+int UTILS_crea_directori(char *dir) {
+    pid_t pid = fork();
+
+    if (pid < 0) {
+        print("Error creating process for mkdir.\n");
+        return 0;
+    }
+
+    if (pid == 0) {
+        // FILL: executa "mkdir -p <dir>"
+        // -p fa que no doni error si el directori ja existeix
+        execlp("mkdir", "mkdir", "-p", dir, NULL);
+
+        // només arriba aquí si execlp falla
+        print("Error executing mkdir.\n");
+        exit(1);
+    }
+
+    // PARE: espera que el fill acabi
+    int status;
+    waitpid(pid, &status, 0);
+
+    // comprovem que el fill ha acabat bé (exit 0)
+    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+        return 1;
+    }
+    print("Error creating claims directory.\n");
+    return 0;
+}

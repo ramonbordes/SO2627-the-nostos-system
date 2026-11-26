@@ -1,6 +1,8 @@
 #ifndef _TERMINAL_H_
 #define _TERMINAL_H_
 
+#include "../common/utils.h"
+
 #define OPTN_UNKNOWN -1
 #define OPTN_CONNECT_ITHACA 0   // CONNECT ITHACA
 #define OPTN_LIST_VOYAGES 1     // LIST VOYAGES
