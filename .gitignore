@@ -7,7 +7,6 @@ data/
 objects/
 
 # fitxers .o
-src/obj/
 *.o
 # excepcio (llibreria SPHRAGIS)
 !sphragis.o
