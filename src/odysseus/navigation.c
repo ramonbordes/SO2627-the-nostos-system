@@ -63,6 +63,24 @@ int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent) {
 }
 
 /**
+ * Afegeix una adjacència (ruta BIDIRECCIONAL entre la illa anomenada src i dest)
+ * @param map
+ * @param src
+ * @param dest
+ * @return 1 si OK, sino 0
+ */
+int NAV_addRoute(NAV_Map *map, char *isl_1, char *isl_2) {
+    int added = 0;
+    if (!NAV_isAdjacent(map, isl_1, isl_2)) {
+        added = NAV_addAdjacent(map, isl_1, isl_2);
+    }
+    if (!NAV_isAdjacent(map, isl_2, isl_1)) {
+        added = NAV_addAdjacent(map, isl_2, isl_1);
+    }
+    return added;
+}
+
+/**
  * Comprova si 2 illes són adjacents
  * @return 1 si ho són, sino 0
  */
@@ -79,21 +97,6 @@ int NAV_isAdjacent(NAV_Map *map, char *current, char *adjacent) {
     }
     return 0;
 }
-
-/**
- * Retorna la info d'una illa de les guardades al mapa
- * @param map mapa amb les illes registrades
- * @param name nom de la illa a buscar
- * @return punter al struct NAV_Island de la illa (NULL si no existeix)
- */
-/*NAV_Island *NAV_getIsland(NAV_Map *map, char *name) {
-    for (int i = 0; i < map->count; i++) {
-        if (strcmp(name, map->islands[i].data.name) == 0) {
-            return &(map->islands[i]);
-        }
-    }
-    return NULL;
-}*/
 
 /**
  * Comprova si una illa està registrada al mapa

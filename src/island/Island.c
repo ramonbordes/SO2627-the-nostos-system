@@ -81,6 +81,7 @@ int g_capacitat = 0;
 Fifo *g_fifo = NULL;
 pthread_t *g_fils = NULL;
 int g_num_fils = 0;
+char *g_stock_filename;
 
 pthread_mutex_t mutex_fifo = PTHREAD_MUTEX_INITIALIZER;
 
@@ -139,7 +140,7 @@ int llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes)
  * @Parameters: producte = producte ja actualitzat a memòria.
  * @Return: No retorna cap valor.
  */
-void edit_fitxer_stock(Stock *producte) {
+void editFitxerStock(Stock producte) {
     Stock aux;
 
     int fd_stock = open(g_stock_filename, O_RDWR);
@@ -149,10 +150,10 @@ void edit_fitxer_stock(Stock *producte) {
     }
 
     while (read(fd_stock, &aux, sizeof(Stock)) == sizeof(Stock)) {
-        if (strcmp(aux.name, producte->name) == 0) {
+        if (strcmp(aux.name, producte.name) == 0) {
             // tornar enrere fins al principi d'aquest producte
             lseek(fd_stock, -sizeof(Stock), SEEK_CUR);
-            write(fd_stock, producte, sizeof(Stock));
+            write(fd_stock, &producte, sizeof(Stock));
             break;
         }
     }
@@ -376,7 +377,7 @@ void comprar_producte(int client_fd, char *dades, Stock *productes, int total_pr
             trobat = 1;
             if (productes[i].amount >= quantitat) {
                 productes[i].amount -= quantitat;
-                edit_fitxer_Stock(productes[i]);
+                editFitxerStock(productes[i]);
                 asprintf(&buffer, "OK&%s&%d&%d", producte, quantitat, productes[i].price * quantitat);
                 COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE, buffer);
                 free(buffer);
@@ -493,7 +494,7 @@ void vendre_producte(int client_fd, char *dades, Stock *productes, int total_pro
         for(int i=0; i < total_productes; i++) {
             if(strcmp(productes[i].name, producte) == 0) {
                 productes[i].amount += quantitat;
-                edit_fitxer_Stock(productes[i]);
+                editFitxerStock(productes[i]);
                 asprintf(&buffer, "OK&%s&%d&%d", producte, quantitat, productes[i].price * quantitat);
                 COMM_sendMessage(client_fd, COMM_SELL, COMM_RESPONSE, buffer);
                 free(buffer);
@@ -756,7 +757,7 @@ int main(int argc, char ** argv){
     }
     // Si argc == 3 --> guarda els noms dels fitxers
     char *island_filename = argv[1];
-    char *stock_filename = argv[2];
+    g_stock_filename = argv[2];
 
     // Ctrl+C
     signal(SIGINT, handleCtrlC);
@@ -765,8 +766,8 @@ int main(int argc, char ** argv){
  
     int total_productes = 0;
     
-    if (llegir_fitxer_stock(stock_filename, &productes, &total_productes) == 0) {
-        asprintf(&buffer, "Cannot open or read stock file '%s'.\n", stock_filename);
+    if (llegir_fitxer_stock(g_stock_filename, &productes, &total_productes) == 0) {
+        asprintf(&buffer, "Cannot open or read stock file '%s'.\n", g_stock_filename);
         print(buffer);
         free(buffer);
         return 1;
@@ -884,5 +885,7 @@ int main(int argc, char ** argv){
     pthread_mutex_destroy(&mutex_fifo);
     pthread_mutex_destroy(&mutex_market);
     alliberar_island(&island, productes);
+    free(g_stock_filename);
+
     return 0;
 }

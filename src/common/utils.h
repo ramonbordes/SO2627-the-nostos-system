@@ -79,4 +79,11 @@ void UTILS_freeStrings(char **strings, int count);
 
 int UTILS_crea_directori(char *dir);
 
+/**
+ * @Purpose: Calcula l'MD5 d'un fitxer.
+ * @Parameters: path = ruta del fitxer.
+ * @Return: Cadena de 32 caràcters o NULL si hi ha error.
+ */
+char *UTILS_md5Checksum(char *path);
+
 #endif

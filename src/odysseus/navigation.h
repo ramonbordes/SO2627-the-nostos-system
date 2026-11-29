@@ -24,9 +24,12 @@ int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port);
 
 int NAV_getIslandCount(NAV_Map *map);
 
-int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent);
+//int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent);
+int NAV_addRoute(NAV_Map *map, char *isl_1, char *isl_2);
+
 /**
  * Comprova si 2 illes són adjacents
+ * @return 1 si ho són, sino 0
  */
 int NAV_isAdjacent(NAV_Map *map, char *current, char *adjacent);
 

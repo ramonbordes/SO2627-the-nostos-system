@@ -79,6 +79,20 @@ typedef struct {
     int reward;
 } Voyage;
 
+typedef struct {
+    char *filepath;
+    int size;
+    char checksum[33];  // resultat del md5sum
+} Object;
+
+typedef struct {
+    Voyage voyage;
+    int voyage_set;
+    int location;
+    char *curr_location;
+    Object object;
+} Status;
+
 
 /// vars globals
 Odysseus odysseus;
@@ -884,8 +898,10 @@ void buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
         char *ip = splits[5];
         int port = atoi(splits[6]);
 
-        NAV_addIsland(map, name, ip, port);
-        NAV_addAdjacent(map, island_name, name);
+        if (!NAV_isRegistered(map, name)) {
+            NAV_addIsland(map, name, ip, port);
+        }
+        NAV_addRoute(map, island_name, name);
 
         UTILS_freeStrings(splits, split_count);
     } while (index < total);

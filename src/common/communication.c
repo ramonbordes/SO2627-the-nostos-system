@@ -69,7 +69,7 @@ int COMM_clientConnectSocket(char *ip, int port) {
 uint8_t *COMM_serializeMsg(COMM_Message msg) {
     uint8_t *serial_data = (uint8_t *)malloc(sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
     if (serial_data == NULL) return serial_data;
-    memset(serial_data, 0, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
+    memset(serial_data, 0x00, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
 
     serial_data[0] = msg.type;
     serial_data[1] = msg.flags & COMM_FLGS_MASK;
@@ -152,13 +152,17 @@ int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data) {
     return bytes_written;
 }
 
-int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, char *data, int length) {
+int COMM_sendRawMsg(int fd, uint8_t type, uint8_t flags, uint8_t *raw_data, int data_len);// TODO canviar prototip
+/**
+ * 
+ */
+int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, uint8_t *data, int length) {
     COMM_Message msg;
     memset(&msg, 0, sizeof(COMM_Message));
     msg.type = type;
     msg.flags = flags;
     if (length < 0) return -1;
-    if (length > COMM_MAX_DATA) length = COMM_MAX_DATA;
+    if (length > COMM_MAX_DATA) length = COMM_MAX_DATA; 
     msg.data_len = (uint8_t)length;
     memcpy(msg.data, data, length);
 

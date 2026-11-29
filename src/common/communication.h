@@ -28,12 +28,15 @@
 #define COMM_DELIVER 0x15
 #define COMM_SAIL 0x16          // marxa d'una illa / tanca controladament
 #define COMM_SEGELAR 0x17       // envia imatge segellada a Ithaca
-#define COMM_OBJECT_HEADER 0x20 // envia header objecte a Ithaca
 // tipus missatges per transferencia fitxers
 #define COMM_FILE_HEADER 0x20
 #define COMM_FILE_READY 0x22
 #define COMM_FILE_DATA 0x21
 #define COMM_FILE_ACK 0x23
+
+#define COMM_STR_OBJECT "OBJECT"
+#define COMM_STR_DELIVERY "DELIVERY"
+#define COMM_STR_SIGNED "SIGNED"
 
 #define COMM_SERIAL_MSG_LEN 256
 #define COMM_MAX_DATA 253
@@ -86,7 +89,7 @@ int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data);
  * @param length nombre de bytes vàlids
  * @return bytes escrits o -1 si falla
  */
-int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, char *data, int length);
+int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, uint8_t *data, int length);
 
 /**
  * Llegeix un missatge del FD indicat. Llegeix 256 bytes de dades serialitzades del FD i les retorna en forma d'struct
