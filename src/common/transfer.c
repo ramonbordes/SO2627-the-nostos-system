@@ -12,15 +12,19 @@
 /**
  * Envia el fitxer 'path' seguint el protocol (capçalera, READY, dades, ACK).
  * @param fd FD del socket pel q es vol transferir
- * @param path ruta completa del fitxer a transferir
+ * @param files_dir ruta de la carpeta on es troba el fitxer a transferir
  * @param filename nom del fitxer a transferir
  * @param tag "OBJECT", "DELIVERY", "SIGNED" o "CLAIM"
  * @param flags 0x80 si es una transferència de "resposta" o 0x00 (si no)
  * @return 1 si OK, 0 si error.
  */
-int TRANSFER_send(int fd, char *path, char *filename, char *tag, uint8_t flags) {
+int TRANSFER_send(int fd, char *files_dir, char *filename, char *tag, uint8_t flags) {
+    // TODO borrar el fitxer una vegada enviat???
     COMM_Message msg;
     char *buffer;
+
+    char *path;
+    asprintf(&path, "%s/%s", files_dir, filename);
 
     int f = open(path, O_RDONLY);
     if (f < 0) return 0;
@@ -55,7 +59,7 @@ int TRANSFER_send(int fd, char *path, char *filename, char *tag, uint8_t flags) 
 
 /**
  * Rep un fitxer i el desa a 'dir/nom'.
- * @return el path (cal free) o NULL si error.
+ * @return el filename (cal free) o NULL si error.
  */
 char *TRANSFER_recv(int fd, char *dir, char *tag) {
     COMM_Message msg;
@@ -72,7 +76,7 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
         UTILS_freeStrings(tok, n_tok);
         return NULL;
     }
-    char *filename = tok[1];
+    char *filename = strdup(tok[1]);
     long mida = atol(tok[2]);
     char *path;
     asprintf(&path, "%s/%s", dir, filename);
@@ -81,6 +85,7 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
     if (f < 0) {
         COMM_sendMessage(fd, COMM_FILE_READY, COMM_RESPONSE_ERR, "CANNOT_CREATE_FILE");
         UTILS_freeStrings(tok, n_tok);
+        free(filename);
         free(path);
         return NULL;
     }
@@ -89,7 +94,7 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
 
     //dades
     long rebuts = 0;
-    while (rebuts < mida && COMM_recieveMsg(fd, &msg) > 0 && msg.type == COMM_FILE_DATA) {
+    while (rebuts < mida && COMM_recieveMsg(fd, &msg) > 0 && msg.type == COMM_FILE_DATA && (msg.flags == COMM_BIN_RESPONSE || msg.flags == COMM_BINARY)) {
         write(f, msg.data, msg.data_len);
         rebuts += msg.data_len;
     }
@@ -109,8 +114,10 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
 
         remove(path);
         free(path);
+        free(filename);
         return NULL;
     }
     COMM_sendMessage(fd, COMM_FILE_ACK, COMM_RESPONSE, "OK");
-    return path;
+    free(path);
+    return filename;
 }

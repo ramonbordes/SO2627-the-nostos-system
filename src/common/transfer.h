@@ -9,7 +9,7 @@
 /**
  * Envia el fitxer 'path' seguint el protocol (capçalera, READY, dades, ACK).
  * @param fd FD del socket pel q es vol transferir
- * @param path ruta completa del fitxer a transferir
+ * @param files_dir ruta de la carpeta on es troba el fitxer a transferir
  * @param filename nom del fitxer a transferir
  * @param tag "OBJECT", "DELIVERY", "SIGNED" o "CLAIM"
  * @param flags 0x80 si es una transferència de "resposta" o 0x00 (si no)
@@ -19,7 +19,7 @@ int TRANSFER_send(int fd, char *path, char *filename, char *tag, uint8_t flags);
 
 /**
  * Rep un fitxer i el desa a 'dir/nom'.
- * @return el path (cal free) o NULL si error.
+ * @return el filename (cal free) o NULL si error.
  */
 char *TRANSFER_recv(int fd, char *dir, char *tag);
 

@@ -77,7 +77,7 @@ typedef struct {
     char *object;
     char *destination;  // Nom de la illa destí
     int reward;
-    char *obj_filepath;
+    char *obj_filename;
 } Voyage;
 
 /// vars globals
@@ -467,8 +467,8 @@ int acceptVoyage(int socket, int voyage_id, Voyage *voyage) {
     }
     parseVoyageData(voyage, msg.data);
 
-    voyage->obj_filepath = TRANSFER_recv(curr_island_socket, odysseus.files_path, TRANS_TAG_OBJECT);
-    if (voyage->obj_filepath == NULL) {
+    voyage->obj_filename = TRANSFER_recv(curr_island_socket, odysseus.files_path, TRANS_TAG_OBJECT);
+    if (voyage->obj_filename == NULL) {
         print("Error accepting Object for the voyage!\n");
         freeVoyage(*voyage);
         return 0;
@@ -484,7 +484,7 @@ int acceptVoyage(int socket, int voyage_id, Voyage *voyage) {
 void freeVoyage(Voyage voyage) {
     free(voyage.object);
     free(voyage.destination);
-    free(voyage.obj_filepath);
+    free(voyage.obj_filename);
 }
 
 int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
@@ -946,6 +946,48 @@ void buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
     }
 }
 
+int deliverAndGetSignedObject(int socket, Voyage voyage) {
+    char *buf;
+    COMM_Message msg;
+
+    asprintf(&buf, "%d&%s", voyage.id, voyage.object);
+    COMM_sendMessage(socket, COMM_DELIVER, 0x00, buf);
+    free(buf);
+
+    if (!TRANSFER_send(socket, odysseus.files_path, voyage.obj_filename, TRANS_TAG_DELIVERY, 0x00)) {
+        print("Delivery transference error!\n");
+        return 0;
+    }
+
+    buf = TRANSFER_recv(socket, odysseus.files_path, TRANS_TAG_SIGNED);
+    if (buf == NULL) {
+        print("Signed transference error!\n");
+        return 0;
+    }
+    free(voyage.obj_filename);
+    voyage.obj_filename = buf;
+    buf = NULL;
+
+    if (COMM_recieveMsg(socket, &msg) <= 0) {
+        print("Communication error\n");
+        return 0;
+    }
+    if (msg.type != COMM_DELIVER) {
+        asprintf(&buffer, MSG_TYPE_ERR, msg.type);
+        print(buffer);
+        free(buffer);
+        return 0;
+    }
+    if (msg.flags != COMM_RESPONSE) {
+        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        print(buffer);
+        free(buffer);
+        return 0;
+    }
+
+    return 1;
+}
+
 /**
  * main
  */
@@ -1203,11 +1245,13 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_DELIVER:
-                print(MSG_COMMAND_OK);
+                if (deliverAndGetSignedObject(curr_island_socket, current_voyage)) {
+                    // TODO ja pot tornar a ithaca
+                }
                 break;
 
             case OPTN_CLAIM:
-                print(MSG_COMMAND_OK);
+                // TODO
                 break;
         }
 
