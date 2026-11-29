@@ -9,11 +9,16 @@
 #include "communication.h"
 #include "utils.h"
 
-// Envia el fitxer 'path' seguint el protocol (capçalera, READY, dades, ACK).
-// tag: "OBJECT", "DELIVERY", "SIGNED" o "CLAIM"
-// flags_cap: 0x80 o 0x00 | flags_dades: 0xA0 o 0x20
-// Retorna 1 si OK, 0 si error.
-int TRANSFER_send(int fd, char *path, char *nom, char *tag, int flags_cap, int flags_dades) {
+/**
+ * Envia el fitxer 'path' seguint el protocol (capçalera, READY, dades, ACK).
+ * @param fd FD del socket pel q es vol transferir
+ * @param path ruta completa del fitxer a transferir
+ * @param filename nom del fitxer a transferir
+ * @param tag "OBJECT", "DELIVERY", "SIGNED" o "CLAIM"
+ * @param flags 0x80 si es una transferència de "resposta" o 0x00 (si no)
+ * @return 1 si OK, 0 si error.
+ */
+int TRANSFER_send(int fd, char *path, char *filename, char *tag, uint8_t flags) {
     COMM_Message msg;
     char *buffer;
 
@@ -23,8 +28,9 @@ int TRANSFER_send(int fd, char *path, char *nom, char *tag, int flags_cap, int f
     fstat(f, &st);
     char *md5 = UTILS_md5Checksum(path);
 
-    asprintf(&buffer, "%s&%s&%ld&%s", tag, nom, (long)st.st_size, md5);
-    COMM_sendMessage(fd, COMM_FILE_HEADER, flags_cap, buffer);
+    // {OBJECT|DELIVERY|SIGNED|CLAIM}&<FileName>&<FileSize>&<md5sum>
+    asprintf(&buffer, "%s&%s&%ld&%s", tag, filename, (long)st.st_size, md5);
+    COMM_sendMessage(fd, COMM_FILE_HEADER, flags, buffer);  // flags: 0x00 o 0x80
     free(buffer);
     free(md5);
 
@@ -38,7 +44,7 @@ int TRANSFER_send(int fd, char *path, char *nom, char *tag, int flags_cap, int f
     uint8_t bloc[COMM_MAX_DATA];
     int n;
     while ((n = read(f, bloc, COMM_MAX_DATA)) > 0) {
-        COMM_sendMessageLen(fd, COMM_FILE_DATA, flags_dades, bloc, n);
+        COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, n);  // 0x02 | 0x80 -> 0xA0
     }
     close(f);
 
@@ -47,7 +53,10 @@ int TRANSFER_send(int fd, char *path, char *nom, char *tag, int flags_cap, int f
     return msg.flags == COMM_RESPONSE;
 }
 
-// Rep un fitxer i el desa a 'dir/nom'. Retorna el path (cal free) o NULL si error.
+/**
+ * Rep un fitxer i el desa a 'dir/nom'.
+ * @return el path (cal free) o NULL si error.
+ */
 char *TRANSFER_recv(int fd, char *dir, char *tag) {
     COMM_Message msg;
 
@@ -63,9 +72,10 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
         UTILS_freeStrings(tok, n_tok);
         return NULL;
     }
+    char *filename = tok[1];
     long mida = atol(tok[2]);
     char *path;
-    asprintf(&path, "%s/%s", dir, tok[1]);
+    asprintf(&path, "%s/%s", dir, filename);
 
     int f = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (f < 0) {
@@ -75,7 +85,6 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
         return NULL;
     }
 
-   
     COMM_sendMessage(fd, COMM_FILE_READY, COMM_RESPONSE, "READY");
 
     //dades
@@ -89,14 +98,16 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
     // comprovar i enviar ACK
     char *md5 = UTILS_md5Checksum(path);
     char *error = NULL;
-    if (rebuts != mida) error = "SIZE_ERROR";
-    else if (md5 == NULL || strcmp(md5, tok[3]) != 0) error = "MD5_ERROR";
+    if (rebuts != mida) error = strdup("SIZE_ERROR");
+    else if (md5 == NULL || strcmp(md5, tok[3]) != 0) error = strdup("MD5_ERROR");
     free(md5);
     UTILS_freeStrings(tok, n_tok);
 
     if (error != NULL) {
         COMM_sendMessage(fd, COMM_FILE_ACK, COMM_RESPONSE_ERR, error);
-        unlink(path);
+        free(error);
+
+        remove(path);
         free(path);
         return NULL;
     }

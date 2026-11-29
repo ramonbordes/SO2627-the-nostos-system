@@ -21,6 +21,7 @@
 #include "terminal.h"
 #include "navigation.h"
 #include "market.h"
+#include "transfer.h"
 
 #define STR_ITHACA "Ithaca"
 #define STR_AEAEA "Aeaea"
@@ -30,7 +31,6 @@
 #define MSG_USAGE "Usage: ./Odysseus <config.dat>\n"
 #define MSG_COMMAND_OK "Command OK\n"
 #define MSG_COMMAND_UNAVAIL "Command Unavailable\n"
-
 
 #define MSG_SAILING_TO ""
 #define MSG_CANT_SAIL "We can't sail to %s from here...\n"
@@ -77,28 +77,15 @@ typedef struct {
     char *object;
     char *destination;  // Nom de la illa destí
     int reward;
+    char *obj_filepath;
 } Voyage;
-
-typedef struct {
-    char *filepath;
-    int size;
-    char checksum[33];  // resultat del md5sum
-} Object;
-
-typedef struct {
-    Voyage voyage;
-    int voyage_set;
-    int location;
-    char *curr_location;
-    Object object;
-} Status;
-
 
 /// vars globals
 Odysseus odysseus;
 int running = 1;
 int waiting_dock = 0;
 int location = LOCATION_UNKNOWN;
+// socket illa ???
 
 /**
  * Handler del signal Ctrl+C
@@ -308,7 +295,7 @@ int loadConfig(int fd, Odysseus *config) {
     }
     return 1;
 }
-///TODO: repensar si posar directament al MAIN!! (missatges d'error fent servir <Reason>) + tancar socket si hi ha errors
+
 /**
  * Executa la comanda CONNECT ITHACA
  * @param socket_fd File Descriptor del socket on escolta connexions Ithaca
@@ -449,12 +436,55 @@ void parseVoyageData(Voyage *v, char *raw_data) {
 }
 
 /**
+ * Accepta una missió segons el protocol amb Ithaca
+ * @param socket fd del socket a Ithaca
+ * @param voyage_id ID del viatge a acceptar
+ * @param voyage punter a struct Voyage on es guardaran les dades de la missio
+ * @return 1 si s'ha acceptat correctament, sino 0
+ */
+int acceptVoyage(int socket, int voyage_id, Voyage *voyage) {
+    char *buf;
+
+    asprintf(&buf, "%d", voyage_id);
+    COMM_sendMessage(socket, COMM_ACCEPT, 0x00, buf);
+    free(buf);
+
+    if (COMM_recieveMsg(socket, &msg) <= 0) {
+        print("Communication error.\n");
+        return 0;
+    }
+    if (msg.type != COMM_ACCEPT) {
+        asprintf(&buf, MSG_TYPE_ERR, msg.type);
+        print(buf);
+        free(buf);
+        return 0;
+    }
+    if (msg.flags != COMM_RESPONSE) {
+        asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        print(buf);
+        free(buf);
+        return 0;
+    }
+    parseVoyageData(voyage, msg.data);
+
+    voyage->obj_filepath = TRANSFER_recv(curr_island_socket, odysseus.files_path, TRANS_TAG_OBJECT);
+    if (voyage->obj_filepath == NULL) {
+        print("Error accepting Object for the voyage!\n");
+        freeVoyage(*voyage);
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
  * Allibera la memòria dinàmica dels camps `object` i `destination` d'un struct `Voyage`
  * @param voyage Voyage a alliberar
  */
 void freeVoyage(Voyage voyage) {
     free(voyage.object);
     free(voyage.destination);
+    free(voyage.obj_filepath);
 }
 
 int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
@@ -1034,43 +1064,19 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_ACCEPT:
-                if (location != LOCATION_ITHACA) {
+                if (location != LOCATION_ITHACA || voyage_set) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
-                // command ok
-
                 int voyage_id = atoi(cmd_args[1]);
 
-                asprintf(&buffer, "%d", voyage_id);
-                COMM_sendMessage(curr_island_socket, COMM_ACCEPT, 0x00, buffer);
-                free(buffer);
-                if (COMM_recieveMsg(curr_island_socket, &msg) == -1) {
-                    print("[debug] CACA error read()");
-                    break;
-                }
-                if (msg.type != COMM_ACCEPT) {
-                    asprintf(&buffer, MSG_TYPE_ERR, msg.type);
+                // Accepta la missió
+                voyage_set = acceptVoyage(curr_island_socket, voyage_id, &current_voyage);
+                if (voyage_set && object.filepath != NULL) {
+                    asprintf(&buffer, "Voyage %d accepted.\nDestination: %s.\n", current_voyage.id, current_voyage.destination);
                     print(buffer);
                     free(buffer);
-                    break;
                 }
-                if (msg.flags != COMM_RESPONSE) {
-                    asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
-                    print(buffer);
-                    free(buffer);
-                    break;
-                }
-                asprintf(&buffer, "[debug] response = <%s>\n", msg.data);
-                print(buffer);
-                free(buffer);
-
-                parseVoyageData(&current_voyage, msg.data);
-                voyage_set = 1;
-
-                asprintf(&buffer, "Voyage %d accepted.\nDestination: %s.\n", current_voyage.id, current_voyage.destination);
-                print(buffer);
-                free(buffer);
 
                 break;
 
