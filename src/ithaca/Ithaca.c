@@ -359,7 +359,7 @@ void envia_objecte(OdysseusData *dada, int voyage_id) {
     pthread_mutex_unlock(&mutex_voyages);
 
     asprintf(&path, "%s/%s", dada->path, nom);
-    if (!TRANSFER_send(dada->client_fd, path, nom, "OBJECT", 0x80, 0xA0)) {
+    if (!TRANSFER_send(dada->client_fd, path, nom, "OBJECT", COMM_RESPONSE)) {
         print("[DEBUG] Object transfer failed.\n");
     }
     free(path);

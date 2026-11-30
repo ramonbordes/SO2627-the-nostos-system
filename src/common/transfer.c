@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <stdint.h>
 #include "transfer.h"
 #include "communication.h"
 #include "utils.h"

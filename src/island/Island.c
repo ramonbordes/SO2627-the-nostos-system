@@ -520,7 +520,7 @@ void entrega_objecte(OdysseusData *data) {
     int i;
 
     // rebre l'objecte
-    char *path = TRANSFER_recv(data->client_fd, dir, "DELIVERY");
+    char *path = TRANSFER_recv(data->client_fd, dir, TRANS_TAG_DELIVERY);
     if (path == NULL) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Delivery failed.");
         return;
@@ -544,7 +544,7 @@ void entrega_objecte(OdysseusData *data) {
     }
 
     // tornar la imatge segellada amb el nom original
-    if (TRANSFER_send(data->client_fd, path_signat, nom, "SIGNED", COMM_RESPONSE, COMM_RESPONSE | COMM_BINARY) == 0) {
+    if (TRANSFER_send(data->client_fd, path_signat, nom, TRANS_TAG_SIGNED, COMM_RESPONSE) == 0) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Signed transfer failed.");
         free(path_signat);
         free(path);

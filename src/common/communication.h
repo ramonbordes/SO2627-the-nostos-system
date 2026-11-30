@@ -12,7 +12,7 @@
 #define COMM_FLGS_MASK 0xE0 // 1110 0000 bits 4-0
 
 #define COMM_RESPONSE_ERR (COMM_RESPONSE | COMM_ERROR)
-#define COMM_BIN_RESPONSE (COMM_RESPONSE | COM_BINARY)
+#define COMM_BIN_RESPONSE (COMM_RESPONSE | COMM_BINARY)
 
 // tipus de trames
 #define COMM_CONNECT 0x01       // connect ithaca

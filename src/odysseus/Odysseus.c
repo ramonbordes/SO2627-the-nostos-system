@@ -8,12 +8,11 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+#include <stdint.h>
 ////// signals
 #include <stdarg.h>
 #include <signal.h>
 #include <time.h>
-////// threads
-#include <pthread.h>
 
 #include "../common/utils.h"
 #include "../common/communication.h"
@@ -21,7 +20,7 @@
 #include "terminal.h"
 #include "navigation.h"
 #include "market.h"
-#include "transfer.h"
+#include "../common/transfer.h"
 
 #define STR_ITHACA "Ithaca"
 #define STR_AEAEA "Aeaea"
@@ -44,6 +43,16 @@
 #define MSG_BOUGHT_MAP "Bought the map of %s for %d gold.\nNew routes have been charted.\n"
 #define MSG_FULL_MAP "This island has no new routes to chart...\n"
 #define MSG_SOLD_PRODUCT "Sold %d kg of %s for %d gold.\n"
+
+#define MSG_DELIVERING_OBJ "Delivering %s to %s...\n"
+#define MSG_STAMPING_OBJ "Object transfered correctly.\n\n%s is stamping the object...\n"
+#define MSG_STAMP_RECIEVED "Stamped object recieved.\n\n"
+#define MSG_MARK_OBTAINED "Delivery completed.\nThe mark of %s has been obtained.\n"
+
+#define MSG_PRESENTING_OBJ "Presenting the stamped %s...\n"
+#define MSG_GLYPH_VERIFIED "Glyph of %s verified.\n\n"
+#define MSG_VOYAGE_COMPLETED "Voyage %d completed.\n"
+#define MSG_REWARDED "Reward recieved: %d gold.\n"
 
 #define MSG_RESPONSE_ERR "ERROR: %s\n(flags 0x%02X)\n"
 #define MSG_TYPE_ERR "ERROR: Communication error. Unexpected messge type 0x%02X\n"
@@ -436,6 +445,16 @@ void parseVoyageData(Voyage *v, char *raw_data) {
 }
 
 /**
+ * Allibera la memòria dinàmica dels camps `object` i `destination` d'un struct `Voyage`
+ * @param voyage Voyage a alliberar
+ */
+void freeVoyage(Voyage voyage) {
+    free(voyage.object);
+    free(voyage.destination);
+    free(voyage.obj_filename);
+}
+
+/**
  * Accepta una missió segons el protocol amb Ithaca
  * @param socket fd del socket a Ithaca
  * @param voyage_id ID del viatge a acceptar
@@ -444,6 +463,7 @@ void parseVoyageData(Voyage *v, char *raw_data) {
  */
 int acceptVoyage(int socket, int voyage_id, Voyage *voyage) {
     char *buf;
+    COMM_Message msg;
 
     asprintf(&buf, "%d", voyage_id);
     COMM_sendMessage(socket, COMM_ACCEPT, 0x00, buf);
@@ -467,7 +487,7 @@ int acceptVoyage(int socket, int voyage_id, Voyage *voyage) {
     }
     parseVoyageData(voyage, msg.data);
 
-    voyage->obj_filename = TRANSFER_recv(curr_island_socket, odysseus.files_path, TRANS_TAG_OBJECT);
+    voyage->obj_filename = TRANSFER_recv(socket, odysseus.files_path, TRANS_TAG_OBJECT);
     if (voyage->obj_filename == NULL) {
         print("Error accepting Object for the voyage!\n");
         freeVoyage(*voyage);
@@ -475,16 +495,6 @@ int acceptVoyage(int socket, int voyage_id, Voyage *voyage) {
     }
 
     return 1;
-}
-
-/**
- * Allibera la memòria dinàmica dels camps `object` i `destination` d'un struct `Voyage`
- * @param voyage Voyage a alliberar
- */
-void freeVoyage(Voyage voyage) {
-    free(voyage.object);
-    free(voyage.destination);
-    free(voyage.obj_filename);
 }
 
 int getListVoyagesResponse(int ithaca_socket, Voyage **voyages) {
@@ -950,20 +960,29 @@ int deliverAndGetSignedObject(int socket, Voyage voyage) {
     char *buf;
     COMM_Message msg;
 
+    asprintf(&buf, MSG_DELIVERING_OBJ, voyage.object, voyage.destination);
+    print(buf);
+    free(buf);
+
     asprintf(&buf, "%d&%s", voyage.id, voyage.object);
     COMM_sendMessage(socket, COMM_DELIVER, 0x00, buf);
     free(buf);
 
     if (!TRANSFER_send(socket, odysseus.files_path, voyage.obj_filename, TRANS_TAG_DELIVERY, 0x00)) {
-        print("Delivery transference error!\n");
+        print("Object wasn't transferred correctly :/\n");
         return 0;
     }
 
+    asprintf(&buf, MSG_STAMPING_OBJ, voyage.destination);
+    print(buf);
+    free(buf);
+
     buf = TRANSFER_recv(socket, odysseus.files_path, TRANS_TAG_SIGNED);
     if (buf == NULL) {
-        print("Signed transference error!\n");
+        print("Error recieving the stamped object :(\n");
         return 0;
     }
+    print(MSG_STAMP_RECIEVED);
     free(voyage.obj_filename);
     voyage.obj_filename = buf;
     buf = NULL;
@@ -973,18 +992,80 @@ int deliverAndGetSignedObject(int socket, Voyage voyage) {
         return 0;
     }
     if (msg.type != COMM_DELIVER) {
-        asprintf(&buffer, MSG_TYPE_ERR, msg.type);
-        print(buffer);
-        free(buffer);
+        asprintf(&buf, MSG_TYPE_ERR, msg.type);
+        print(buf);
+        free(buf);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
-        print(buffer);
-        free(buffer);
+        asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        print(buf);
+        free(buf);
         return 0;
     }
 
+    asprintf(&buf, MSG_MARK_OBTAINED, voyage.destination);
+    print(buf);
+    free(buf);
+
+    return 1;
+}
+
+int claimVoyageReward(int socket, Voyage voyage) {
+    char *buf;
+    COMM_Message msg;
+
+    asprintf(&buf, MSG_PRESENTING_OBJ, voyage.object);
+    print(buf);
+    free(buf);
+
+    asprintf(&buf, "%d", voyage.id);
+    COMM_sendMessage(socket, COMM_CLAIM, 0x00, buf);
+    free(buf);
+
+    if (!TRANSFER_send(socket, odysseus.files_path, voyage.obj_filename, TRANS_TAG_CLAIM, 0x00)) {
+        print("CLAIM: Transfer error!\n");
+        return 0;
+    }
+    print("Object transferred correctly.\n");
+
+    if (COMM_recieveMsg(socket, &msg) <= 0) {
+        print("Communication error\n");
+        return 0;
+    }
+    if (msg.type != COMM_CLAIM) {
+        asprintf(&buf, MSG_TYPE_ERR, msg.type);
+        print(buf);
+        free(buf);
+        return 0;
+    }
+    if (msg.flags != COMM_RESPONSE) {
+        asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        print(buf);
+        free(buf);
+        return 0;
+    }
+
+    int n_splits;
+    char **splits = UTILS_splitString(msg.data, &n_splits, '&');
+    if (n_splits == 2 && !strcmp(splits[0], "OK")) {
+        asprintf(&buf, MSG_GLYPH_VERIFIED, voyage.destination);
+        print(buf);
+        free(buf);
+    } else {
+        asprintf(&buf, "Glyph of %s NOT verified :(\n", voyage.destination);
+        print(buf);
+        free(buf);
+        UTILS_freeStrings(splits, n_splits);
+        return 0;
+    }
+
+    int reward = atoi(splits[1]);
+    asprintf(&buf, MSG_REWARDED, reward);
+    print(buf);
+    free(buf);
+
+    odysseus.gold += reward;   // Guanya la Reward :)
     return 1;
 }
 
@@ -1027,6 +1108,7 @@ int main(int argc, char **argv) {
     char *curr_island_name = NULL;
 
     Voyage current_voyage;
+    current_voyage.obj_filename = NULL;
     int voyage_set = 0;
 
     MRKT_Market market = MRKT_newMarket();
@@ -1050,8 +1132,6 @@ int main(int argc, char **argv) {
             continue;
         }
 
-        COMM_Message msg;
-
         switch (option) {
             case OPTN_CONNECT_ITHACA:
                 if (location == LOCATION_ITHACA) {
@@ -1060,9 +1140,15 @@ int main(int argc, char **argv) {
                 }
                 
                 if (location == LOCATION_ISLAND) {
-                    if (!exitIsland(curr_island_socket, curr_island_name)) break;
+                    if (!exitIsland(curr_island_socket, curr_island_name)) {
+                        asprintf(&buffer, "Unable to leave %s.\n", curr_island_name);
+                        print(buffer);
+                        free(buffer);
+                        break;
+                    }
                     free(curr_island_name);
                     location = LOCATION_UNKNOWN;
+                    print("Returning directly to Ithaca...\n");
                 }
 
                 // connexio socket
@@ -1114,7 +1200,7 @@ int main(int argc, char **argv) {
 
                 // Accepta la missió
                 voyage_set = acceptVoyage(curr_island_socket, voyage_id, &current_voyage);
-                if (voyage_set && object.filepath != NULL) {
+                if (voyage_set) {
                     asprintf(&buffer, "Voyage %d accepted.\nDestination: %s.\n", current_voyage.id, current_voyage.destination);
                     print(buffer);
                     free(buffer);
@@ -1245,13 +1331,25 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_DELIVER:
-                if (deliverAndGetSignedObject(curr_island_socket, current_voyage)) {
-                    // TODO ja pot tornar a ithaca
+                if (location != LOCATION_ISLAND) {
+                    print(MSG_COMMAND_UNAVAIL);
+                    break;
                 }
+                if (strcmp(current_voyage.destination, curr_island_name) != 0) {
+                    print("You haven't reached your destination yet!\n");
+                    break;
+                }
+
+                deliverAndGetSignedObject(curr_island_socket, current_voyage);
                 break;
 
             case OPTN_CLAIM:
-                // TODO
+                if (location != LOCATION_ITHACA) {
+                    print(MSG_COMMAND_UNAVAIL);
+                    break;
+                }
+
+                claimVoyageReward(curr_island_socket, current_voyage);
                 break;
         }
 
