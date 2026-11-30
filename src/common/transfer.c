@@ -113,7 +113,7 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
         COMM_sendMessage(fd, COMM_FILE_ACK, COMM_RESPONSE_ERR, error);
         free(error);
 
-        remove(path);
+        unlink(path);
         free(path);
         free(filename);
         return NULL;
