@@ -11,6 +11,7 @@ Ithaca: src/obj/Ithaca.o src/obj/transfer.o src/obj/utils.o src/obj/communicatio
   
 
 src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/common/transfer.h src/lib/sphragis.h
+	mkdir -p src/ojb/
 	gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra
 
 src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h src/odysseus/market.h src/common/transfer.h src/odysseus/stock.h src/odysseus/voyage.h
@@ -18,9 +19,11 @@ src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.
 	gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
 
 src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h src/common/fifo.h src/common/transfer.h src/lib/sphragis.h
+	mkdir -p src/obj/
 	gcc src/island/Island.c -c -o src/obj/Island.o -g -Wall -Wextra
   
 src/obj/transfer.o: src/common/transfer.c src/common/transfer.h src/common/communication.h src/common/utils.h
+	mkdir -p src/obj/
 	gcc src/common/transfer.c -c -o src/obj/transfer.o -g -Wall -Wextra
   
 src/obj/terminal.o: src/odysseus/terminal.c src/odysseus/terminal.h src/common/utils.h
