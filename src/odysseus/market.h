@@ -24,6 +24,11 @@ int MRKT_isEmpty(MRKT_Market *market);
 int MRKT_addProduct(MRKT_Market *market, char *name, int price);
 
 /**
+ * @return El nom ben escrit d'un producte (cerca CASE INSENSITIVE). `NULL` si no existeix.
+ */
+char *MRKT_getRealName(MRKT_Market *market, char *product);
+
+/**
  * Consulta el preu d'un producte a partir del seu nom
  * @param market punter a MRKT_Market del q es vol buscar
  * @param product_name nom del producte a consultar

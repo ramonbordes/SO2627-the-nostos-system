@@ -1,7 +1,7 @@
 all: Odysseus Ithaca Island
 
-Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o
-	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o -o Odysseus -g -Wall -Wextra
+Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o src/obj/voyage.o
+	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o src/obj/voyage.o -o Odysseus -g -Wall -Wextra
 
 Island: src/obj/Island.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o src/lib/sphragis.o
 	gcc src/obj/Island.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o src/lib/sphragis.o -o Island -g -Wall -Wextra
@@ -13,7 +13,7 @@ Ithaca: src/obj/Ithaca.o src/obj/transfer.o src/obj/utils.o src/obj/communicatio
 src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/common/transfer.h src/lib/sphragis.h
 	gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra
 
-src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h src/odysseus/market.h src/common/transfer.h src/odysseus/stock.h
+src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h src/odysseus/market.h src/common/transfer.h src/odysseus/stock.h src/odysseus/voyage.h
 	mkdir -p src/obj/
 	gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
 
@@ -50,6 +50,10 @@ src/obj/market.o: src/odysseus/market.c src/odysseus/market.h
 src/obj/stock.o: src/odysseus/stock.c src/odysseus/stock.h
 	mkdir -p src/obj/
 	gcc src/odysseus/stock.c -c -o src/obj/stock.o -g -Wall -Wextra
+
+src/obj/voyage.o: src/odysseus/voyage.c src/odysseus/voyage.h
+	mkdir -p src/obj/
+	gcc src/odysseus/voyage.c -c -o src/obj/voyage.o -g -Wall -Wextra
 
 
 vIthaca: Ithaca

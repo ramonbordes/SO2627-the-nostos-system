@@ -9,7 +9,7 @@
 #include "../common/utils.h"
 #include "stock.h"
 
-int STOCK_loadFromFD(int fd, STOCK_OdysseusStock *stock) {
+int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
 
     // Llegeix gold
     char *buf = UTILS_read_until(fd, '\n');
@@ -60,7 +60,7 @@ int STOCK_loadFromFD(int fd, STOCK_OdysseusStock *stock) {
     return 1;
 }
 
-int STOCK_loadStockFromConfig(char *config_path, STOCK_OdysseusStock *stock) {
+int STOCK_loadStockFromConfig(char *config_path, STOCK_Stock *stock) {
     int fd = open(config_path, O_RDONLY);
     if (fd == -1) return 0;
 
@@ -82,7 +82,7 @@ int STOCK_loadStockFromConfig(char *config_path, STOCK_OdysseusStock *stock) {
     return ret;
 }
 
-int STOCK_loadPersistentStock(char *dir_path, STOCK_OdysseusStock *stock) {
+int STOCK_loadPersistentStock(char *dir_path, STOCK_Stock *stock) {
     char *path;
     asprintf(&path, "%s/%s", dir_path, STOCK_FILENAME);
 
@@ -99,19 +99,42 @@ int STOCK_loadPersistentStock(char *dir_path, STOCK_OdysseusStock *stock) {
 }
 
 /**
- * Fa la operació de comprar un producte sobre un struct STOCK_OdysseusStock
+ * @return El nom ben escrit d'un producte (cerca CASE INSENSITIVE). `NULL` si no existeix.
+ */
+char *STOCK_getRealName(STOCK_Stock *stock , char *product) {
+    for (int i = 0; i < stock->product_count; i++) {
+        if (!strcasecmp(product, stock->products[i].name)) {
+            return stock->products[i].name;
+        }
+    }
+    return NULL;
+}
+
+/**
+ * Comprova si es pot comprar una quantitat determinada d'un producte a un preu concret
+ * @param stock punter al struct STOCK_Stock
+ * @param amount quantitat [kg] a comprovar
+ * @param price preu per kg a comprovar [gold/kg]
+ * @return STOCK_OK si es podria comprar, sino STOCK_NO_GOLD
+ */
+int STOCK_canBuy(STOCK_Stock *stock, int amount, int price) {
+    return (stock->gold >= (price * amount) ? STOCK_OK : STOCK_NO_GOLD);
+}
+
+/**
+ * Fa la operació de comprar un producte sobre un struct STOCK_Stock
  * @param stock punter a l'struct OdysseusStock
  * @param name nom del producte
  * @param amount kg del producte a comprar
- * @param price preu per kg del producte
+ * @param cost cost TOTAL del producte (amount[kg] * price[gold/kg])
  * @return STOCK_OK si tot OK, STOCK_NO_GOLD si no té prous diners per comprar-lo
  */
-int STOCK_buyProduct(STOCK_OdysseusStock *stock, char *name, int amount, int price) {
-    if (stock->gold < (price * amount)) return STOCK_NO_GOLD;
+int STOCK_buyProduct(STOCK_Stock *stock, char *name, int amount, int cost) {
+    if (stock->gold < cost) return STOCK_NO_GOLD;
 
     for (int i = 0; i < stock->product_count; i++) {
-        if (!strcmp(name, stock->products[i].name)) {
-            stock->gold -= (price * amount);
+        if (!strcasecmp(name, stock->products[i].name)) {
+            stock->gold -= cost;
             stock->products[i].amount += amount;
             return STOCK_OK;
         }
@@ -121,39 +144,58 @@ int STOCK_buyProduct(STOCK_OdysseusStock *stock, char *name, int amount, int pri
     stock->products[stock->product_count].name = strdup(name);
     stock->products[stock->product_count].amount = amount;
     stock->product_count++;
-    stock->gold -= (price * amount);
+    stock->gold -= cost;
     return STOCK_OK;
 }
 
 /**
- * Fa la operació de vendre un producte sobre un struct STOCK_OdysseusStock
+ * Comprova si es pot vendre una quantitat determinada d'un producte
+ * @param stock punter a struct STOCK_Stock
+ * @param product nom del producte
+ * @param amount quantitat [kg] de prodcute a "vendre"
+ * @return STOCK_OK si es pot fer la venda, sino STOCK_NO_AMOUNT o STOCK_NO_PRODUCT
+ */
+int STOCK_canSell(STOCK_Stock *stock, char *product, int amount) {
+    for (int i = 0; i < stock->product_count; i++) {
+        if (!strcasecmp(product, stock->products[i].name)) {
+            if (stock->products[i].amount >= amount) return STOCK_OK;   // Suficient quantitat
+            else return STOCK_NO_AMOUNT;
+        }
+    }
+    // Producte no trobat
+    return STOCK_NO_PRODUCT;
+}
+
+/**
+ * Fa la operació de vendre un producte sobre un struct STOCK_Stock
  * @param stock punter al struct
  * @param name nom del producte
  * @param amount kg del producte a vendre
- * @param price preu per kg del producte
+ * @param income guany total de la venda (amount[kg] * price[gold/kg])
  * @return STOCK_OK si tot OK, STOCK_NO_AMOUNT si no en té prous kg per vendre, STOCK_NO_PRODUCT si no té el producte a vendre
  */
-int STOCK_sellProduct(STOCK_OdysseusStock *stock, char *name, int amount, int price) {
+int STOCK_sellProduct(STOCK_Stock *stock, char *name, int amount, int income) {
     for (int i = 0; i < stock->product_count; i++) {
-        if (!strcmp(name, stock->products[i].name)) {
-            if (stock->products[i].amount >= amount) {
-                stock->gold += amount * price;
-                stock->products[i].amount -= amount;
-                return STOCK_OK;
-            }
-            return STOCK_NO_AMOUNT;
+        // Cerca CASE INSENSITIVE
+        if (!strcasecmp(name, stock->products[i].name)) {
+            if (stock->products[i].amount < amount) return STOCK_NO_AMOUNT;
+
+            // Suficient amount
+            stock->gold += income;
+            stock->products[i].amount -= amount;
+            return STOCK_OK;
         }
     }
     return STOCK_NO_PRODUCT;
 }
 
-int STOCK_getGold(STOCK_OdysseusStock *stock) {
+int STOCK_getGold(STOCK_Stock *stock) {
     return stock->gold;
 }
-void STOCK_spendGold(STOCK_OdysseusStock *stock, int amount) {
+void STOCK_spendGold(STOCK_Stock *stock, int amount) {
     stock->gold -= amount;
 }
-void STOCK_addGold(STOCK_OdysseusStock *stock, int amount) {
+void STOCK_addGold(STOCK_Stock *stock, int amount) {
     stock->gold += amount;
 }
 
@@ -162,7 +204,7 @@ void STOCK_addGold(STOCK_OdysseusStock *stock, int amount) {
  * @param stock TODO
  * @return Kg restants de provisions
  */
-int STOCK_getTotalProvisions(STOCK_OdysseusStock *stock) {
+int STOCK_getTotalProvisions(STOCK_Stock *stock) {
     int total_kg = 0;
     for (int i = 0; i < stock->product_count; i++) total_kg += stock->products[i].amount;
     return total_kg;
@@ -170,10 +212,10 @@ int STOCK_getTotalProvisions(STOCK_OdysseusStock *stock) {
 
 /**
  * Consumeix 7 kg de provisions de manera equilibrada
- * @param stock punter a struct STOCK_OdysseusStock
+ * @param stock punter a struct STOCK_Stock
  * @return STOCK_OK si encara queden provisions després del consum. STOCK_NO_PROVISIONS si s'han exhaurit amb aquesta operació.
  */
-int STOCK_consumeRation(STOCK_OdysseusStock *stock) {
+int STOCK_consumeRation(STOCK_Stock *stock) {
     int hits = 0;   
     int misses = 0;  // misses consecutius
     int i = 0;
@@ -192,7 +234,7 @@ int STOCK_consumeRation(STOCK_OdysseusStock *stock) {
     return (STOCK_getTotalProvisions(stock) > 0) ?  STOCK_OK : STOCK_NO_PROVISIONS;
 }
 
-int STOCK_saveStock(char *dir_path, STOCK_OdysseusStock *stock) {
+int STOCK_saveStock(char *dir_path, STOCK_Stock *stock) {
     char *path;
     asprintf(&path, "%s/%s", dir_path, STOCK_FILENAME);
 
@@ -221,7 +263,7 @@ int STOCK_saveStock(char *dir_path, STOCK_OdysseusStock *stock) {
  * Allibera la memòria dinàmica reservada per l'struct de Stock
  * @param stock punter a l'struct a alliberar
  */
-void STOCK_freeStock(STOCK_OdysseusStock *stock) {
+void STOCK_freeStock(STOCK_Stock *stock) {
     for (int i = 0; i < stock->product_count; i++) free(stock->products[i].name);
     free(stock->products);
 }
@@ -238,7 +280,7 @@ void STOCK_resetStock(char *odysseus_dir) {
     free(path);
 }
 
-void STOCK_showProvisions(STOCK_OdysseusStock *stock) {
+void STOCK_showProvisions(STOCK_Stock *stock) {
     char *buf;
 
     asprintf(&buf, "Gold: %d\n", stock->gold);

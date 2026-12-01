@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+#include <strings.h>
 
 #include "market.h"
 
@@ -40,6 +41,18 @@ int MRKT_addProduct(MRKT_Market *market, char *name, int price) {
 }
 
 /**
+ * @return El nom ben escrit d'un producte (cerca CASE INSENSITIVE). `NULL` si no existeix.
+ */
+char *MRKT_getRealName(MRKT_Market *market, char *product) {
+    for (int i = 0; i < market->count; i++) {
+        if (!strcasecmp(product, market->products[i].name)) {
+            return market->products[i].name;
+        }
+    }
+    return NULL;
+}
+
+/**
  * Consulta el preu d'un producte a partir del seu nom
  * @param market punter a MRKT_Market del q es vol buscar
  * @param product_name nom del producte a consultar
@@ -47,7 +60,7 @@ int MRKT_addProduct(MRKT_Market *market, char *name, int price) {
  */
 int MRKT_getProductPrice(MRKT_Market *market, char *product_name) {
     for (int i = 0; i < market->count; i++) {
-        if (strcmp(market->products[i].name, product_name) == 0) {
+        if (strcasecmp(market->products[i].name, product_name) == 0) {
             return market->products[i].price;
         }
     }
