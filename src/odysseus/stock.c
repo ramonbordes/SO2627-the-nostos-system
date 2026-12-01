@@ -1,0 +1,260 @@
+#define _GNU_SOURCE
+#include <sys/types.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <string.h>
+
+#include "../common/utils.h"
+#include "stock.h"
+
+int STOCK_loadFromFD(int fd, STOCK_OdysseusStock *stock) {
+
+    // Llegeix gold
+    char *buf = UTILS_read_until(fd, '\n');
+    if (buf == NULL) return 0;
+    char *aux = UTILS_trimString(buf);
+    free(buf);
+
+    stock->gold = atoi(aux);
+    free(aux);
+
+    // Llegeix # productes
+    buf = UTILS_read_until(fd, '\n');
+    if (buf == NULL) return 0;
+    aux = UTILS_trimString(buf);
+    free(buf);
+
+    stock->product_count = atoi(aux);
+    free(aux);
+    stock->products = (STOCK_Product *)malloc(sizeof(STOCK_Product) * stock->product_count);
+
+    // Llegeix cada producte
+    for (int i = 0; i < stock->product_count; i++) {
+        stock->products[i].name = UTILS_read_until(fd, ' ');
+        print(stock->products[i].name);//debug
+        print(" ");//debug
+        if (stock->products[i].name == NULL) {
+            for (int j = 0; j < i; j++) free(stock->products[j].name);
+            free(stock->products);
+            return 0;
+        }
+
+        buf = UTILS_read_until(fd, '\n');
+        print(buf);//debug
+        print("\n");
+        if (buf == NULL) {
+            free(stock->products[i].name);
+            for (int j = 0; j < i; j++) free(stock->products[j].name);
+            free(stock->products);
+            return 0;
+        }
+        aux = UTILS_trimString(buf);
+        free(buf);
+
+        stock->products[i].amount = atoi(aux);
+        free(aux);
+    }
+
+    return 1;
+}
+
+int STOCK_loadStockFromConfig(char *config_path, STOCK_OdysseusStock *stock) {
+    int fd = open(config_path, O_RDONLY);
+    if (fd == -1) return 0;
+
+    // Salta les dades de configuració "irrellevants" (carpeta, nom, IP i Ports Ihtaca i Aeaea)
+    lseek(fd, 0, SEEK_SET);
+    for (int i = 0; i < 3; i++) {
+        char *buf = UTILS_read_until(fd, '\n');
+        print(buf);//debug
+        print("\n");
+        if (buf == NULL) {
+            close(fd);
+            return 0;
+        }
+        free(buf);
+    }
+    
+    int ret = STOCK_loadFromFD(fd, stock);
+    close(fd);
+    return ret;
+}
+
+int STOCK_loadPersistentStock(char *dir_path, STOCK_OdysseusStock *stock) {
+    char *path;
+    asprintf(&path, "%s/%s", dir_path, STOCK_FILENAME);
+
+    int fd = open(path, O_RDONLY);
+    free(path);
+    if (fd == -1) {
+        return 0;
+    }
+
+    lseek(fd, 0, SEEK_SET);
+    int ret = STOCK_loadFromFD(fd, stock);
+    close(fd);
+    return ret;
+}
+
+/**
+ * Fa la operació de comprar un producte sobre un struct STOCK_OdysseusStock
+ * @param stock punter a l'struct OdysseusStock
+ * @param name nom del producte
+ * @param amount kg del producte a comprar
+ * @param price preu per kg del producte
+ * @return STOCK_OK si tot OK, STOCK_NO_GOLD si no té prous diners per comprar-lo
+ */
+int STOCK_buyProduct(STOCK_OdysseusStock *stock, char *name, int amount, int price) {
+    if (stock->gold < (price * amount)) return STOCK_NO_GOLD;
+
+    for (int i = 0; i < stock->product_count; i++) {
+        if (!strcmp(name, stock->products[i].name)) {
+            stock->gold -= (price * amount);
+            stock->products[i].amount += amount;
+            return STOCK_OK;
+        }
+    }
+    // Nou producte
+    stock->products = (STOCK_Product *)realloc(stock->products, sizeof(STOCK_Product) * (stock->product_count + 1));
+    stock->products[stock->product_count].name = strdup(name);
+    stock->products[stock->product_count].amount = amount;
+    stock->product_count++;
+    stock->gold -= (price * amount);
+    return STOCK_OK;
+}
+
+/**
+ * Fa la operació de vendre un producte sobre un struct STOCK_OdysseusStock
+ * @param stock punter al struct
+ * @param name nom del producte
+ * @param amount kg del producte a vendre
+ * @param price preu per kg del producte
+ * @return STOCK_OK si tot OK, STOCK_NO_AMOUNT si no en té prous kg per vendre, STOCK_NO_PRODUCT si no té el producte a vendre
+ */
+int STOCK_sellProduct(STOCK_OdysseusStock *stock, char *name, int amount, int price) {
+    for (int i = 0; i < stock->product_count; i++) {
+        if (!strcmp(name, stock->products[i].name)) {
+            if (stock->products[i].amount >= amount) {
+                stock->gold += amount * price;
+                stock->products[i].amount -= amount;
+                return STOCK_OK;
+            }
+            return STOCK_NO_AMOUNT;
+        }
+    }
+    return STOCK_NO_PRODUCT;
+}
+
+int STOCK_getGold(STOCK_OdysseusStock *stock) {
+    return stock->gold;
+}
+void STOCK_spendGold(STOCK_OdysseusStock *stock, int amount) {
+    stock->gold -= amount;
+}
+void STOCK_addGold(STOCK_OdysseusStock *stock, int amount) {
+    stock->gold += amount;
+}
+
+/**
+ * Calcula els Kg restants de provisions d'Odysseus
+ * @param stock TODO
+ * @return Kg restants de provisions
+ */
+int STOCK_getTotalProvisions(STOCK_OdysseusStock *stock) {
+    int total_kg = 0;
+    for (int i = 0; i < stock->product_count; i++) total_kg += stock->products[i].amount;
+    return total_kg;
+}
+
+/**
+ * Consumeix 7 kg de provisions de manera equilibrada
+ * @param stock punter a struct STOCK_OdysseusStock
+ * @return STOCK_OK si encara queden provisions després del consum. STOCK_NO_PROVISIONS si s'han exhaurit amb aquesta operació.
+ */
+int STOCK_consumeRation(STOCK_OdysseusStock *stock) {
+    int hits = 0;   
+    int misses = 0;  // misses consecutius
+    int i = 0;
+    while (hits < STOCK_RATION_KGS && misses < stock->product_count) {
+        if (stock->products[i].amount > 0) {
+            stock->products[i].amount--;
+            hits++;
+            misses = 0;
+        } else {
+            misses++;
+        }
+        i++;
+        if (i >= stock->product_count) i = 0;
+    }
+    // Comprova si s'han acabat les provisions
+    return (STOCK_getTotalProvisions(stock) > 0) ?  STOCK_OK : STOCK_NO_PROVISIONS;
+}
+
+int STOCK_saveStock(char *dir_path, STOCK_OdysseusStock *stock) {
+    char *path;
+    asprintf(&path, "%s/%s", dir_path, STOCK_FILENAME);
+
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    free(path);
+    if (fd == -1) return 0;
+
+    // Escriu el gold i el # de productes
+    char *buf;
+    asprintf(&buf, "%d\n%d\n", stock->gold, stock->product_count);
+    write(fd, buf, strlen(buf));
+    free(buf);
+
+    // Escriu llista de productes
+    for (int i = 0; i < stock->product_count; i++) {
+        asprintf(&buf, "%s %d\n", stock->products[i].name, stock->products[i].amount);
+        write(fd, buf, strlen(buf));
+        free(buf);
+    }
+
+    close(fd);
+    return 1;
+}
+
+/**
+ * Allibera la memòria dinàmica reservada per l'struct de Stock
+ * @param stock punter a l'struct a alliberar
+ */
+void STOCK_freeStock(STOCK_OdysseusStock *stock) {
+    for (int i = 0; i < stock->product_count; i++) free(stock->products[i].name);
+    free(stock->products);
+}
+
+// L'estat "RESETEJAT" és quan NO existeix el fitxer STOCK_FILENAME a la carpeta de l'Odysseus
+/**
+ * Reseteja l'stock persistent d'Odysseus de manera que la pròxima vegada que arrenci faci servir la configuració.
+ * @param odysseus_dir ruta del directori on guarda fitxers l'odysseus a resetejar
+ */
+void STOCK_resetStock(char *odysseus_dir) {
+    char *path;
+    asprintf(&path, "%s/%s", odysseus_dir, STOCK_FILENAME);
+    unlink(path);// TODO s'ha de fer d'una altra manera ???
+    free(path);
+}
+
+void STOCK_showProvisions(STOCK_OdysseusStock *stock) {
+    char *buf;
+
+    asprintf(&buf, "Gold: %d\n", stock->gold);
+    print(buf);
+    free(buf);
+
+    print("\nCargo:\n");
+    for (int i = 0; i < stock->product_count; i++) {
+        if (stock->products[i].amount > 0) {
+            asprintf(&buf, "%s: %d kg\n", stock->products[i].name, stock->products[i].amount);
+            print(buf);
+            free(buf);
+        }
+    }
+
+    asprintf(&buf, "Total provisions: %d kg\n", STOCK_getTotalProvisions(stock));
+    print(buf);
+    free(buf);
+}
