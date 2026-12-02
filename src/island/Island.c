@@ -516,45 +516,46 @@ void vendre_producte(int client_fd, char *dades, Stock *productes, int total_pro
 void entrega_objecte(OdysseusData *data) {
     char *dir = data->dir_signatures;
     char *path_signat;
-    char *nom;
-    int i;
 
     // rebre l'objecte
-    char *path = TRANSFER_recv(data->client_fd, dir, TRANS_TAG_DELIVERY);
-    if (path == NULL) {
+    char *nom = TRANSFER_recv(data->client_fd, dir, TRANS_TAG_DELIVERY);
+    if (nom == NULL) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Delivery failed.");
         return;
     }
 
-    // treure el nom del fitxer del path (el que hi ha després '/')
-    nom = path;
-    for (i = 0; path[i] != '\0'; i++) {
-        if (path[i] == '/') {
-            nom = &path[i + 1];
-        }
-    }
+    char *path;
+    asprintf(&path, "%s/%s", dir, nom);
 
     // segellar la imatge
-    asprintf(&path_signat, "%s/signed_%s", dir, nom);
+    char *nom_signat;
+    asprintf(&nom_signat, "signed_%s", nom);
+    asprintf(&path_signat, "%s/%s", dir, nom_signat);
     if (SPHRAGIS_sign_with_glyph(data->island->nom, path, path_signat) != SPHRAGIS_OK) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Cannot seal the object.");
+        free(nom_signat);
         free(path_signat);
         free(path);
+        free(nom);
         return;
     }
 
     // tornar la imatge segellada amb el nom original
-    if (TRANSFER_send(data->client_fd, path_signat, nom, TRANS_TAG_SIGNED, COMM_RESPONSE) == 0) {
+    if (TRANSFER_send(data->client_fd, dir, nom_signat, nom, TRANS_TAG_SIGNED, COMM_RESPONSE) == 0) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Signed transfer failed.");
+        free(nom_signat);
         free(path_signat);
         free(path);
+        free(nom);
         return;
     }
 
     COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE, "OK");
     
+    free(nom_signat);
     free(path_signat);
     free(path);
+    free(nom);
 }
 
 /**
