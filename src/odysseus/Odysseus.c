@@ -79,6 +79,7 @@ typedef struct {
 
 OdysseusConfig odysseus_config;
 STOCK_Stock odysseus_stock;
+
 int running = 1;
 int island_socket;  // socket illa
 int location = LOCATION_UNKNOWN;

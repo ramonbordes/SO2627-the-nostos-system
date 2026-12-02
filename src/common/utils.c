@@ -149,11 +149,13 @@ static char *UTILS_copyString(char *origin, int start, int end) {
  * @return array dinàmic d'strings resultants de la divisió
  */
 char **UTILS_splitString(char *str, int *count, char delimitador) {
+    if (str == NULL) return NULL;
+
     char **tokens = NULL;
     *count = 0;
     int start = 0, end = 0;
     while (str[start] != '\0') {
-        while (str[start] == delimitador) start++;
+        while (str[start] != '\0' && str[start] == delimitador) start++;
         end = start;
         while (str[end] != '\0' && str[end] != delimitador) end++;
 

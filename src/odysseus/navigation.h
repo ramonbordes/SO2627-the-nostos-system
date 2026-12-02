@@ -72,4 +72,19 @@ void NAV_resetMap(NAV_Map *map);
 
 void NAV_printMap(NAV_Map *map);
 
+/**
+ * Emmagatzema persistentment un mapa en un fitxer de text
+ * @param map struct NAV_Map a persistir
+ * @param save_path ruta del directori on es guardarà el fitxer
+ * @return 1 si OK, 0 altrament
+ */
+int NAV_saveMap(NAV_Map *map, char *save_path);
+
+/**
+ * Carrega un mapa guardat en persistència
+ * @param saved_path path del directori que conte el fitxer de mapa anomenat NAV_MAP_FILENAME
+ * @return NAV_Map amb les dades persistents (pot ser buit)
+ */
+NAV_Map NAV_loadMap(char *saved_path);
+
 #endif

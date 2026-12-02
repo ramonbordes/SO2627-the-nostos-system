@@ -9,6 +9,8 @@
 #include "../common/utils.h"
 #include "navigation.h"
 
+#define NAV_MAP_FILENAME "map.dat"
+
 /**
  * Crea un nou mapa buit
  * @return struct `NAV_Map` buit
@@ -176,4 +178,93 @@ void NAV_printMap(NAV_Map *map) {
     int error = SPHRAGIS_display_map(islands, map->count);
     if (error != SPHRAGIS_OK) print("ERROR: Error displaying map\n");
     free(islands);
+}
+
+///////////////////////// persistencia
+
+/**
+ * Emmagatzema persistentment un mapa en un fitxer de text
+ * @param map struct NAV_Map a persistir
+ * @param save_path ruta del directori on es guardarà el fitxer
+ * @return 1 si OK, 0 altrament
+ */
+int NAV_saveMap(NAV_Map *map, char *save_path) {
+    char *file_path;
+    asprintf(&file_path, "%s/%s", save_path, NAV_MAP_FILENAME);
+
+    // Si el mapa està buit, simplement elimina el fitxer
+    if (map->count == 0) {
+        unlink(file_path);
+        free(file_path);
+        return 1;
+    }
+
+    int fd = open(file_path, O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    if (fd == -1) {
+        free(file_path);
+        return 0;
+    }
+    free(file_path);
+
+    char *buf;
+    for (int i = 0; i < map->count; i++) {
+        NAV_Island isl = map->islands[i];
+
+        // Escriu una entrada amb el format: <Island>;<IP>;<Port>[;KnownIsland]...
+
+        asprintf(&buf, "%s;%s;%d", isl.data.name, isl.ip, isl.port);
+        write(fd, buf, strlen(buf));
+        free(buf);
+
+        for (int j = 0; j < isl.data.known_island_count; j++) {
+            asprintf(&buf, ";%s", isl.data.known_islands[j]);
+            write(fd, buf, strlen(buf));
+            free(buf);
+        }
+
+        write(fd, "\n", strlen("\n"));
+    }
+
+    close(fd);
+    return 1;
+}
+
+/**
+ * Carrega un mapa guardat en persistència
+ * @param saved_path path del directori que conte el fitxer de mapa anomenat NAV_MAP_FILENAME
+ * @return NAV_Map amb les dades persistents (pot ser buit)
+ */
+NAV_Map NAV_loadMap(char *saved_path) {
+    char *path;
+    asprintf(&path, "%s/%s", saved_path, NAV_MAP_FILENAME);
+
+    int fd = open(path, O_RDONLY);
+    free(path);
+    if (fd == -1) return NAV_newMap();
+
+    // Si existeix el fitxer amb dades:
+    NAV_Map map = NAV_newMap();
+
+    char *line;
+    while (1) {
+        line = UTILS_read_until(fd, '\n');
+        if (line == NULL) break;
+
+        int token_count;
+        char **tokens = UTILS_splitString(line, &token_count, ';');
+        if (tokens == NULL || (tokens != NULL && token_count < 3)) {
+            free(line);
+            break;
+        }
+
+        NAV_addIsland(&map, tokens[0], tokens[1], atoi(tokens[2]));
+        for (int i = 3; i < token_count; i++) {
+            NAV_addAdjacent(&map, tokens[0], tokens[i]);
+        }
+
+        UTILS_freeStrings(tokens, token_count);
+        free(line);
+    }
+
+    return map;
 }
