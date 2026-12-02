@@ -352,13 +352,17 @@ int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
  * @Return: No retorna cap valor.
  */
 void envia_objecte(OdysseusData *dada, int voyage_id) {
+    char *path;
+
     pthread_mutex_lock(&mutex_voyages);
     char *nom = strdup(dada->voyages[voyage_id].file);
     pthread_mutex_unlock(&mutex_voyages);
 
-    if (!TRANSFER_send(dada->client_fd, dada->path, nom, TRANS_TAG_OBJECT, COMM_RESPONSE)) {
+    asprintf(&path, "%s/%s", dada->path, nom);
+    if (!TRANSFER_send(dada->client_fd, path, nom, "OBJECT", COMM_RESPONSE)) {
         print("[DEBUG] Object transfer failed.\n");
     }
+    free(path);
     free(nom);
 }
 
@@ -376,18 +380,16 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
     char *buffer;
 
     // 1. rebre la imatge segellada (transferència CLAIM)
-    char *nom_rebut = TRANSFER_recv(dada->client_fd, dada->dir_claims, TRANS_TAG_CLAIM);
-    if (nom_rebut == NULL) {
+    char *path = TRANSFER_recv(dada->client_fd, dada->dir_claims, "CLAIM");
+    if (path == NULL) {
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Sealed object transfer failed.");
         return;
     }
-    char *path;
-    asprintf(&path, "%s/%s", dada->dir_claims, nom_rebut);
+    char *nom_rebut = strrchr(path, '/') + 1;
 
     // 2. validar el viatge
     if (!UTILS_isInteger(dades)) {
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid voyage ID.");
-        free(nom_rebut);
         free(path);
         return;
     }
@@ -400,7 +402,6 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
         strcmp(dada->voyages[voyage_id].odysseus, odyseus) != 0) {
         pthread_mutex_unlock(&mutex_voyages);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Voyage not assigned to this Odysseus.");
-        free(nom_rebut);
         free(path);
         return;
     }
@@ -410,7 +411,6 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
     if (strcmp(nom_rebut, v->file) != 0) {
         pthread_mutex_unlock(&mutex_voyages);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Object does not match the voyage.");
-        free(nom_rebut);
         free(path);
         return;
     }
@@ -419,7 +419,6 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
     if (SPHRAGIS_has_glyph(v->destination, path) != 1) {
         pthread_mutex_unlock(&mutex_voyages);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid or missing glyph for the destination island.");
-        free(nom_rebut);
         free(path);
         return;
     }
@@ -432,7 +431,6 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
     int reward = v->reward;
     pthread_mutex_unlock(&mutex_voyages);
 
-    free(nom_rebut);
     free(path);
 
     // OK&<Reward>

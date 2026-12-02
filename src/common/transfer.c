@@ -3,26 +3,23 @@
 #include <stdlib.h>
 #include <string.h>
 #include <fcntl.h>
-#include <sys/types.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include <stdint.h>
 #include "transfer.h"
 #include "communication.h"
 #include "utils.h"
 
-
-static void transfer_send_error(int fd, uint8_t flags, char *error) {
-    COMM_Message msg;
-
-    if (COMM_sendMessage(fd, COMM_FILE_HEADER, flags | COMM_ERROR, error) > 0) {
-        COMM_recieveMsg(fd, &msg);
-    }
-}
-
 /**
- * Envia el fitxer local amb el nom indicat a la capçalera del protocol.
+ * Envia el fitxer 'path' seguint el protocol (capçalera, READY, dades, ACK).
+ * @param fd FD del socket pel q es vol transferir
+ * @param files_dir ruta de la carpeta on es troba el fitxer a transferir
+ * @param filename nom del fitxer a transferir
+ * @param tag "OBJECT", "DELIVERY", "SIGNED" o "CLAIM"
+ * @param flags 0x80 si es una transferència de "resposta" o 0x00 (si no)
+ * @return 1 si OK, 0 si error.
  */
-int TRANSFER_send(int fd, char *files_dir, char *filename, char *transfer_filename, char *tag, uint8_t flags) {
+int TRANSFER_send(int fd, char *files_dir, char *filename, char *tag, uint8_t flags) {
     // TODO borrar el fitxer una vegada enviat???
     COMM_Message msg;
     char *buffer;
@@ -31,26 +28,16 @@ int TRANSFER_send(int fd, char *files_dir, char *filename, char *transfer_filena
     asprintf(&path, "%s/%s", files_dir, filename);
 
     int f = open(path, O_RDONLY);
-    if (f < 0) {
-        free(path);
-        transfer_send_error(fd, flags, "CANNOT_OPEN_FILE");
-        return 0;
-    }
-    off_t file_size = lseek(f, 0, SEEK_END);
-    if (file_size < 0 || lseek(f, 0, SEEK_SET) < 0) {
-        close(f);
-        free(path);
-        transfer_send_error(fd, flags, "CANNOT_READ_FILE");
-        return 0;
-    }
+    if (f < 0) return 0;
+    struct stat st;
+    fstat(f, &st);
     char *md5 = UTILS_md5Checksum(path);
 
-    // {OBJECT|DELIVERY|SIGNED|CLAIM}&<transfer filename>&<FileSize>&<md5sum>
-    asprintf(&buffer, "%s&%s&%ld&%s", tag, transfer_filename, (long)file_size, md5);
+    // {OBJECT|DELIVERY|SIGNED|CLAIM}&<FileName>&<FileSize>&<md5sum>
+    asprintf(&buffer, "%s&%s&%ld&%s", tag, filename, (long)st.st_size, md5);
     COMM_sendMessage(fd, COMM_FILE_HEADER, flags, buffer);  // flags: 0x00 o 0x80
     free(buffer);
     free(md5);
-    free(path);
 
     //READY
     if (COMM_recieveMsg(fd, &msg) <= 0 || msg.type != COMM_FILE_READY || msg.flags != COMM_RESPONSE) {
@@ -80,10 +67,6 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
 
     // <TAG>&<nom>&<mida>&<md5>
     if (COMM_recieveMsg(fd, &msg) <= 0 || msg.type != COMM_FILE_HEADER) return NULL;
-    if (msg.flags & COMM_ERROR) {
-        COMM_sendMessage(fd, COMM_FILE_READY, COMM_RESPONSE_ERR, "SENDER_ERROR");
-        return NULL;
-    }
     char *dades = strndup((char *)msg.data, msg.data_len);
     int n_tok;
     char **tok = UTILS_splitString(dades, &n_tok, '&');
