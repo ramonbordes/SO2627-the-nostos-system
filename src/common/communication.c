@@ -188,7 +188,7 @@ int COMM_recieveMsg(int fd, COMM_Message *msg) {
 }
 
 
-int COM_openListenConn(char *ip, int port, int valor_max_connexions) {
+int COMM_openListenConn(char *ip, int port, int valor_max_connexions) {
     struct sockaddr_in s_addr;
     int fd_socket = -1;
 
@@ -205,7 +205,7 @@ int COM_openListenConn(char *ip, int port, int valor_max_connexions) {
 
     // s_addr.sin_addr.s_addr = INADDR_ANY;
     
-    if (inet_pton(AF_INET, ip, &s_addr.sin_addr) < 0) {
+    if (inet_pton(AF_INET, ip, &s_addr.sin_addr) <= 0) {
         print(ERR_CONV_IP);
         close(fd_socket);
         return ERR_CODE_SOCKET;

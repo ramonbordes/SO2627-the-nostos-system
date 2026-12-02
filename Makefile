@@ -11,7 +11,7 @@ Ithaca: src/obj/Ithaca.o src/obj/transfer.o src/obj/utils.o src/obj/communicatio
   
 
 src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/common/transfer.h src/lib/sphragis.h
-	mkdir -p src/ojb/
+	mkdir -p src/obj/
 	gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra
 
 src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h src/odysseus/market.h src/common/transfer.h src/odysseus/stock.h src/odysseus/voyage.h

@@ -10,6 +10,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+#include <strings.h>
+#include <stdint.h>
 ////// senyals
 #include <signal.h>
 ////// threads
@@ -255,6 +257,10 @@ int load_island_config(char *island_filename, Island *island) {
 
         char *line = UTILS_trimString(temp);
         free(temp);
+        if (line == NULL || line[0] == '\0') {
+            free(line);
+            continue;
+        }
         int token_count;
         char **tokens = UTILS_splitString(line, &token_count, ' ');
         free(line);
@@ -373,12 +379,12 @@ void comprar_producte(int client_fd, char *dades, Stock *productes, int total_pr
 
     int trobat = 0;
     for (int i = 0; i < total_productes; i++) {
-        if (strcmp(productes[i].name, producte) == 0 ) {
+        if (strcasecmp(productes[i].name, producte) == 0 ) {
             trobat = 1;
             if (productes[i].amount >= quantitat) {
                 productes[i].amount -= quantitat;
                 editFitxerStock(productes[i]);
-                asprintf(&buffer, "OK&%s&%d&%d", producte, quantitat, productes[i].price * quantitat);
+                asprintf(&buffer, "OK&%s&%d&%d", productes[i].name, quantitat, productes[i].price * quantitat);
                 COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE, buffer);
                 free(buffer);
                 asprintf(&buffer, MSG_BUY_FOOD, odysseus_actual, quantitat, producte);
@@ -491,11 +497,11 @@ void vendre_producte(int client_fd, char *dades, Stock *productes, int total_pro
         COMM_sendMessage(client_fd, COMM_SELL, COMM_RESPONSE_ERR, buffer);
         free(buffer);
     }else{
-        for(int i=0; i < total_productes; i++) {
-            if(strcmp(productes[i].name, producte) == 0) {
+        for(int i=0; i < total_productes && !trobat; i++) {
+            if(strcasecmp(productes[i].name, producte) == 0) {
                 productes[i].amount += quantitat;
                 editFitxerStock(productes[i]);
-                asprintf(&buffer, "OK&%s&%d&%d", producte, quantitat, productes[i].price * quantitat);
+                asprintf(&buffer, "OK&%s&%d&%d", productes[i].name, quantitat, productes[i].price * quantitat);
                 COMM_sendMessage(client_fd, COMM_SELL, COMM_RESPONSE, buffer);
                 free(buffer);
                 asprintf(&buffer, MSG_SELL_FOOD, odysseus_actual, quantitat, producte);
@@ -503,7 +509,7 @@ void vendre_producte(int client_fd, char *dades, Stock *productes, int total_pro
                 free(buffer);
                 trobat = 1;
             }
-         }
+        }
         if(trobat == 0) {
             asprintf(&buffer, "Product %s not found.", producte);
             COMM_sendMessage(client_fd, COMM_SELL, COMM_RESPONSE_ERR, buffer);
@@ -654,7 +660,9 @@ void *atendre_odysseus(void *arg) {
 
                 if(estat_odyseus == CONNECTED) {
                     pthread_mutex_lock(&mutex_market);
-                    comprar_producte(client_fd, (char *)msg_rebut.data, productes, odyseus_data->total_productes, odyseus_data->name);
+                    buffer = strndup((char *)msg_rebut.data, msg_rebut.data_len);
+                    comprar_producte(client_fd, buffer, productes, odyseus_data->total_productes, odyseus_data->name);
+                    free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
                     print("[DEBUG] Odysseus is not connected. Cannot buy product.\n");
@@ -665,7 +673,9 @@ void *atendre_odysseus(void *arg) {
             case COMM_SELL:
                 if(estat_odyseus == CONNECTED) {
                     pthread_mutex_lock(&mutex_market);
-                   vendre_producte(client_fd, (char *)msg_rebut.data, productes, odyseus_data->total_productes, odyseus_data->name);
+                    buffer = strndup((char *)msg_rebut.data, msg_rebut.data_len);
+                    vendre_producte(client_fd, buffer, productes, odyseus_data->total_productes, odyseus_data->name);
+                    free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
                     print("[DEBUG] Odysseus is not connected. Cannot sell product.\n");
@@ -678,7 +688,9 @@ void *atendre_odysseus(void *arg) {
                 
                 if(estat_odyseus == CONNECTED) {
                     pthread_mutex_lock(&mutex_market);
-                    comprar_mapa(client_fd, (char *)msg_rebut.data, odyseus_data->island, odyseus_data->name);
+                    buffer = strndup((char *)msg_rebut.data, msg_rebut.data_len);
+                    comprar_mapa(client_fd, buffer, odyseus_data->island, odyseus_data->name);
+                    free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
                     print("[DEBUG] Odysseus is not connected. Cannot buy map.\n");
@@ -782,12 +794,6 @@ int main(int argc, char ** argv){
         free(productes);
         return 1;
     }
-
-    //crear directori signat
-    char *dir_signat;
-    asprintf(&dir_signat, "%s/signat", island.ruta);
-    UTILS_crea_directori(dir_signat);
-
     
 
     asprintf(&buffer,"Island %s initialized.\n", island.nom);
@@ -807,7 +813,7 @@ int main(int argc, char ** argv){
     int max_connexions = island.capacitat_port + 10;
     g_fifo = FIFO_create(max_connexions);
 
-    listenFD = COM_openListenConn(island.ip, island.port, max_connexions);
+    listenFD = COMM_openListenConn(island.ip, island.port, max_connexions);
     if (listenFD < 0) {
         FIFO_destroy(g_fifo);
         alliberar_island(&island, productes);
@@ -885,7 +891,6 @@ int main(int argc, char ** argv){
     pthread_mutex_destroy(&mutex_fifo);
     pthread_mutex_destroy(&mutex_market);
     alliberar_island(&island, productes);
-    free(g_stock_filename);
 
     return 0;
 }

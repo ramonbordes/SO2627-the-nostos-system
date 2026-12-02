@@ -1,6 +1,8 @@
 #ifndef _TRANSFER_H_
 #define _TRANSFER_H_
 
+#include <stdint.h>
+
 #define TRANS_TAG_OBJECT "OBJECT"
 #define TRANS_TAG_DELIVERY "DELIVERY"
 #define TRANS_TAG_SIGNED "SIGNED"

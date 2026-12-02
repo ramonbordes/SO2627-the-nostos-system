@@ -96,6 +96,6 @@ int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, uint8_t *data, int 
 int COMM_recieveMsg(int fd, COMM_Message *msg);
 
 ///TODO: comentari
-int COM_openListenConn(char *ip, int port, int valor_max_connexions);
+int COMM_openListenConn(char *ip, int port, int valor_max_connexions);
 
 #endif 

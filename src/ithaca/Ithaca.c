@@ -681,7 +681,7 @@ int main(int argc, char **argv) {
     UTILS_crea_directori(dir_claims);
 
    // passar el ip i port de la config 
-    listen_fd = COM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);
+    listen_fd = COMM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);
 
     if (listen_fd < 0) {
         free(ithaca.name);

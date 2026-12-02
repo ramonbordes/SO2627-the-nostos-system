@@ -5,7 +5,6 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
-#include <stdint.h>
 #include "transfer.h"
 #include "communication.h"
 #include "utils.h"
@@ -29,12 +28,14 @@ int TRANSFER_send(int fd, char *files_dir, char *filename, char *tag, uint8_t fl
 
     int f = open(path, O_RDONLY);
     if (f < 0) return 0;
-    struct stat st;
-    fstat(f, &st);
+
+    lseek(f, 0, SEEK_SET);
+    off_t file_size = lseek(f, 0, SEEK_END);
+
     char *md5 = UTILS_md5Checksum(path);
 
     // {OBJECT|DELIVERY|SIGNED|CLAIM}&<FileName>&<FileSize>&<md5sum>
-    asprintf(&buffer, "%s&%s&%ld&%s", tag, filename, (long)st.st_size, md5);
+    asprintf(&buffer, "%s&%s&%ld&%s", tag, filename, file_size, md5);
     COMM_sendMessage(fd, COMM_FILE_HEADER, flags, buffer);  // flags: 0x00 o 0x80
     free(buffer);
     free(md5);
