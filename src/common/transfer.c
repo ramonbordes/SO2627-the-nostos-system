@@ -55,9 +55,10 @@ int TRANSFER_send(int fd, char *files_dir, char *filename, char *tag, uint8_t fl
     uint8_t *bloc = malloc(sizeof(uint8_t) * COMM_MAX_DATA);
     size_t bytes_sent = 0;
     do {
-        bytes_sent += read(f, bloc, COMM_MAX_DATA);
-        COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, n);  // 0x02 | 0x80 -> 0xA0
-    } while (bytes_sent < file_size);
+        size_t bytes_read = read(f, bloc, COMM_MAX_DATA);
+        COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, bytes_read);  // 0x02 | 0x80 -> 0xA0
+        bytes_sent += bytes_read;
+    } while (bytes_sent < (size_t)file_size);
     close(f);
     free(bloc);
 
