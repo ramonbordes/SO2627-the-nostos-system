@@ -76,27 +76,27 @@ vAntinous: Odysseus
 
 vAeaea: Island
 	mkdir -p data/island/aeaea_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat config/island/Aeaea.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat data/island/Aeaea.db
 
 vAeolia: Island
 	mkdir -p data/island/aeolia_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat config/island/Aeolia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat data/island/Aeolia.db
 
 vIsmarus: Island
 	mkdir -p data/island/ismarus_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat config/island/Ismarus.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat data/island/Ismarus.db
 
 vOgygia: Island
 	mkdir -p data/island/ogygia_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat config/island/Ogygia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat data/island/Ogygia.db
 
 vScheria: Island
 	mkdir -p data/island/scheria_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/scheria.dat config/island/Scheria.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/scheria.dat data/island/Scheria.db
 
 vThrinacia: Island
 	mkdir -p data/island/thrinacia_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/thrinacia.dat config/island/Thrinacia.db
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/thrinacia.dat data/island/Thrinacia.db
 
 
 cleanO:
