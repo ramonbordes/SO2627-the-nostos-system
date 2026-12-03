@@ -51,7 +51,7 @@ int TERM_parseCommand(char *cmd, int *count, char ***args) {
         }
     }
     if (!strcmp((*args)[0], "BUY")) {
-        if (*count == 3 && UTILS_isInteger((*args)[2])) {
+        if (*count == 3 && UTILS_isInteger((*args)[2]) && atoi((*args)[2]) > 0) {
             aux = UTILS_dupToUpperCase((*args)[1]);
 
             if (!strcmp(aux, "MAP")) optn = OPTN_BUY_MAP;
@@ -65,7 +65,7 @@ int TERM_parseCommand(char *cmd, int *count, char ***args) {
         }
     }
     if (!strcmp((*args)[0], "SELL")) {
-        if (*count == 3 && UTILS_isInteger((*args)[2])) return OPTN_SELL;
+        if (*count == 3 && UTILS_isInteger((*args)[2]) && atoi((*args)[2]) > 0) return OPTN_SELL;
         else {
             print("Usage: SELL <product> <amount>\n");
             return OPTN_UNKNOWN;

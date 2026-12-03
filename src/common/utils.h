@@ -8,8 +8,7 @@
 #include <unistd.h>
 #include <string.h>
 
-#define print(x)        write(STDOUT_FILENO, x, strlen(x))
-#define print_fd(fd, x) write(fd, x, strlen(x))
+#define print(x) write(STDOUT_FILENO, x, strlen(x))
 
 ////////////// colors
 #define RED "\e[31m"
