@@ -26,13 +26,17 @@ int TRANSFER_send(int fd, char *files_dir, char *filename, char *tag, uint8_t fl
     char *path;
     asprintf(&path, "%s/%s", files_dir, filename);
 
-    int f = open(path, O_RDONLY);
-    if (f < 0) return 0;
+     char *md5 = UTILS_md5Checksum(path);
 
+    int f = open(path, O_RDONLY);
+    if (f < 0) {
+        free(path);
+        return 0;
+    }
+
+    // Mira la mida del fitxer
     lseek(f, 0, SEEK_SET);
     off_t file_size = lseek(f, 0, SEEK_END);
-
-    char *md5 = UTILS_md5Checksum(path);
 
     // {OBJECT|DELIVERY|SIGNED|CLAIM}&<FileName>&<FileSize>&<md5sum>
     asprintf(&buffer, "%s&%s&%ld&%s", tag, filename, file_size, md5);
@@ -47,12 +51,15 @@ int TRANSFER_send(int fd, char *files_dir, char *filename, char *tag, uint8_t fl
     }
 
     // dades en blocs de 253
-    uint8_t bloc[COMM_MAX_DATA];
-    int n;
-    while ((n = read(f, bloc, COMM_MAX_DATA)) > 0) {
+    lseek(f, 0, SEEK_SET);  // torna l'offset al comencament
+    uint8_t *bloc = malloc(sizeof(uint8_t) * COMM_MAX_DATA);
+    size_t bytes_sent = 0;
+    do {
+        bytes_sent += read(f, bloc, COMM_MAX_DATA);
         COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, n);  // 0x02 | 0x80 -> 0xA0
-    }
+    } while (bytes_sent < file_size);
     close(f);
+    free(bloc);
 
     //ACK
     if (COMM_recieveMsg(fd, &msg) <= 0 || msg.type != COMM_FILE_ACK) return 0;

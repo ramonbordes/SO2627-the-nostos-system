@@ -102,6 +102,11 @@ vThrinacia: Island
 cleanO:
 	rm -f src/obj/*.o
 
+cleanDB:
+	rm -rf data/island/*
+	rm -rf data/ithaca/*
+	rm -rf data/odysseus/*
+
 clean:
 	rm -f src/obj/*.o
 	rm -f Odysseus

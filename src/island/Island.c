@@ -56,7 +56,7 @@ typedef struct {
 
 typedef struct {
     char *nom;  // nom de l'illa
-    char *ruta; 
+    char *files_dir; 
     char *ip;
     int port;
     int capacitat_port;
@@ -73,7 +73,7 @@ typedef struct {
     Stock *productes;
     int total_productes;
     Island *island;
-    char *dir_signatures;
+    char *dir_fitxers;
 } OdysseusData;
 
 // variables globals
@@ -92,6 +92,7 @@ pthread_mutex_t mutex_market = PTHREAD_MUTEX_INITIALIZER;
 
 
 /**
+ * 
  * @Purpose: Llegeix els productes del fitxer d'estoc.
  * @Parameters: filename = nom del fitxer; productes = array de productes;
  *              total_productes = nombre de productes llegits.
@@ -212,7 +213,7 @@ int load_island_config(char *island_filename, Island *island) {
     free(temp);
 
     temp = UTILS_read_until(fd_island, '\n');
-    island->ruta = UTILS_trimString(temp);
+    island->files_dir = UTILS_trimString(temp);
     free(temp);
 
     temp = UTILS_read_until(fd_island, ' ');
@@ -520,46 +521,42 @@ void vendre_producte(int client_fd, char *dades, Stock *productes, int total_pro
 }
 
 void entrega_objecte(OdysseusData *data) {
-    char *dir = data->dir_signatures;
-    char *path_signat;
-    char *nom;
-    int i;
-
     // rebre l'objecte
-    char *path = TRANSFER_recv(data->client_fd, dir, TRANS_TAG_DELIVERY);
-    if (path == NULL) {
+    char *filename = TRANSFER_recv(data->client_fd, data->dir_fitxers, TRANS_TAG_DELIVERY);
+    if (filename == NULL) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Delivery failed.");
         return;
     }
 
-    // treure el nom del fitxer del path (el que hi ha després '/')
-    nom = path;
-    for (i = 0; path[i] != '\0'; i++) {
-        if (path[i] == '/') {
-            nom = &path[i + 1];
-        }
-    }
+    char *path;
+    asprintf(&path, "%s/%s", data->dir_fitxers, filename);
 
-    // segellar la imatge
-    asprintf(&path_signat, "%s/signed_%s", dir, nom);
-    if (SPHRAGIS_sign_with_glyph(data->island->nom, path, path_signat) != SPHRAGIS_OK) {
+    char *signed_path;
+    asprintf(&signed_path, "%s/signed_%s", data->dir_fitxers, filename);
+
+    // Segella imatge
+    if (SPHRAGIS_sign_with_glyph(data->island->nom, path, signed_path) != SPHRAGIS_OK) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Cannot seal the object.");
-        free(path_signat);
+        free(signed_path);
         free(path);
         return;
     }
 
+    char *signed_filename;
+    asprintf(&signed_filename, "signed_%s", filename);
+
     // tornar la imatge segellada amb el nom original
-    if (TRANSFER_send(data->client_fd, path_signat, nom, TRANS_TAG_SIGNED, COMM_RESPONSE) == 0) {
+    if (TRANSFER_send(data->client_fd, signed_path, signed_filename, TRANS_TAG_SIGNED, COMM_RESPONSE) == 0) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Signed transfer failed.");
-        free(path_signat);
+        free(signed_path);
         free(path);
         return;
     }
 
     COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE, "OK");
     
-    free(path_signat);
+    free(signed_filename);
+    free(signed_path);
     free(path);
 }
 
@@ -746,7 +743,7 @@ void alliberar_island(Island *island, Stock *productes) {
     }
     free(island->rutes);
     free(island->nom);
-    free(island->ruta);
+    free(island->files_dir);
     free(island->ip);
     free(productes);
 }
@@ -794,7 +791,6 @@ int main(int argc, char ** argv){
         free(productes);
         return 1;
     }
-    
 
     asprintf(&buffer,"Island %s initialized.\n", island.nom);
     print(buffer);
@@ -864,7 +860,7 @@ int main(int argc, char ** argv){
             odyseus_data->estat = DISCONNECTED;
             odyseus_data->island = &island;
             odyseus_data->name = NULL;
-            odyseus_data->dir_signatures = dir_signat;
+            odyseus_data->dir_fitxers = island.files_dir;
 
             if (pthread_create(&client_thread, NULL, atendre_odysseus, odyseus_data) != 0) {
                 close(clientFD);
@@ -884,7 +880,6 @@ int main(int argc, char ** argv){
         pthread_join(g_fils[i], NULL);
     }
     free(g_fils);
-    free(dir_signat);
 
     close(listenFD);
     FIFO_destroy(g_fifo);
