@@ -83,7 +83,7 @@ STOCK_Stock odysseus_stock;
 
 int g_running = 1;
 int g_lost_at_sea = 0;
-int g_island_socket;  // socket illa
+int g_island_socket = -1;  // socket illa
 int g_location = LOCATION_UNKNOWN;
 
 /**
@@ -182,6 +182,7 @@ int loadConfig(int fd, OdysseusConfig *config) {
             config->ithaca_port = atoi(aux);
             free(aux);
         } else {
+            free(aux);
             return 0;
         }
     }
@@ -419,10 +420,12 @@ int acceptVoyage(int socket, int voyage_id, VOY_Voyage *voyage, char *files_dir)
     char *obj_filename = TRANSFER_recv(socket, files_dir, TRANS_TAG_OBJECT);
     if (obj_filename == NULL) {
         print("Error accepting Object for the voyage!\n");
+        free(object);
+        free(destination);
         return 0;
     }
+    VOY_activateVoyage(id, object, destination, reward, obj_filename, voyage);
 
-    VOY_activateVoyage(id, object, destination, reward, obj_filename, voyage);    
     return 1;
 }
 
@@ -1150,9 +1153,14 @@ int main(int argc, char **argv) {
                     break;
                 }
                 
-                if (!exitIsland(g_island_socket, island_name)) break; // Marxa de la illa
-                //g_location = LOCATION_UNKNOWN;
-                //g_island_socket = -1;//TODO mirar be com afecta SIGINT / alarm
+                if (!exitIsland(g_island_socket, island_name)) {
+                    asprintf(&buffer, "Unable to leave %s.\n", island_name);
+                    print(buffer);
+                    free(buffer);
+                    break;
+                }
+                g_island_socket = -1;
+                g_location = LOCATION_UNKNOWN;
             
                 // Es connecta a la nova
                 if (!connectToIsland(&g_island_socket, odysseus_config.name, dest_name, &map)) break; // TODO forceDisconnect() ?
