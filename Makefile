@@ -60,7 +60,7 @@ src/obj/voyage.o: src/odysseus/voyage.c src/odysseus/voyage.h
 
 
 vIthaca: Ithaca
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca data/ithaca/ithaca.dat data/ithaca/voyages.dat
+	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat
 
 vPolyphemus: Odysseus
 	mkdir -p data/odysseus/polyphemus_files
