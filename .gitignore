@@ -2,9 +2,9 @@
 .vscode
 
 #####
-config/
-data/
-objects/
+island/
+ithaca/
+odysseus/
 
 # fitxers .o
 *.o

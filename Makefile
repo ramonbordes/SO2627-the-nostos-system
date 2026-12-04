@@ -1,117 +1,97 @@
-all: Odysseus Ithaca Island
+all: odysseus/Odysseus ithaca/Ithaca island/Island
 
-Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o src/obj/voyage.o
-	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o src/obj/voyage.o -o Odysseus -g -Wall -Wextra
+odysseus/Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o src/obj/voyage.o
+	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o src/obj/voyage.o -o odysseus/Odysseus -g -Wall -Wextra
 
-Island: src/obj/Island.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o src/lib/sphragis.o
-	gcc src/obj/Island.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o src/lib/sphragis.o -o Island -g -Wall -Wextra
+island/Island: src/obj/Island.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o src/lib/sphragis.o
+	gcc src/obj/Island.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/obj/fifo.o src/lib/sphragis.o -o island/Island -g -Wall -Wextra -lpthread
 
-Ithaca: src/obj/Ithaca.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/lib/sphragis.o
-	gcc src/obj/Ithaca.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/lib/sphragis.o -o Ithaca -g -Wall -Wextra
+ithaca/Ithaca: src/obj/Ithaca.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/lib/sphragis.o
+	gcc src/obj/Ithaca.o src/obj/transfer.o src/obj/utils.o src/obj/communication.o src/lib/sphragis.o -o ithaca/Ithaca -g -Wall -Wextra -lpthread
   
-
+### build ###
 src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communication.h src/common/transfer.h src/lib/sphragis.h
-	mkdir -p src/obj/
-	gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/ithaca/Ithaca.c -c -o src/obj/Ithaca.o -g -Wall -Wextra -lpthread
 
 src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h src/odysseus/market.h src/common/transfer.h src/odysseus/stock.h src/odysseus/voyage.h
-	mkdir -p src/obj/
-	gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
 
 src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h src/common/fifo.h src/common/transfer.h src/lib/sphragis.h
-	mkdir -p src/obj/
-	gcc src/island/Island.c -c -o src/obj/Island.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/island/Island.c -c -o src/obj/Island.o -g -Wall -Wextra -lpthread
   
 src/obj/transfer.o: src/common/transfer.c src/common/transfer.h src/common/communication.h src/common/utils.h
-	mkdir -p src/obj/
-	gcc src/common/transfer.c -c -o src/obj/transfer.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/common/transfer.c -c -o src/obj/transfer.o -g -Wall -Wextra
   
 src/obj/terminal.o: src/odysseus/terminal.c src/odysseus/terminal.h src/common/utils.h
-	mkdir -p src/obj/
-	gcc src/odysseus/terminal.c -c -o src/obj/terminal.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/odysseus/terminal.c -c -o src/obj/terminal.o -g -Wall -Wextra
 
 src/obj/utils.o: src/common/utils.c src/common/utils.h
-	mkdir -p src/obj/
-	gcc src/common/utils.c -c -o src/obj/utils.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/common/utils.c -c -o src/obj/utils.o -g -Wall -Wextra
 
 src/obj/communication.o: src/common/communication.c src/common/communication.h
-	mkdir -p src/obj/
-	gcc src/common/communication.c -c -o src/obj/communication.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/common/communication.c -c -o src/obj/communication.o -g -Wall -Wextra
 
 src/obj/fifo.o: src/common/fifo.c src/common/fifo.h
-	mkdir -p src/obj/
-	gcc src/common/fifo.c -c -o src/obj/fifo.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/common/fifo.c -c -o src/obj/fifo.o -g -Wall -Wextra
 
 src/obj/navigation.o: src/odysseus/navigation.c src/odysseus/navigation.h src/lib/sphragis.h
-	mkdir -p src/obj/
-	gcc src/odysseus/navigation.c -c -o src/obj/navigation.o  -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/odysseus/navigation.c -c -o src/obj/navigation.o  -g -Wall -Wextra
 
 src/obj/market.o: src/odysseus/market.c src/odysseus/market.h
-	mkdir -p src/obj/
-	gcc src/odysseus/market.c -c -o src/obj/market.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/odysseus/market.c -c -o src/obj/market.o -g -Wall -Wextra
 
 src/obj/stock.o: src/odysseus/stock.c src/odysseus/stock.h
-	mkdir -p src/obj/
-	gcc src/odysseus/stock.c -c -o src/obj/stock.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/odysseus/stock.c -c -o src/obj/stock.o -g -Wall -Wextra
 
 src/obj/voyage.o: src/odysseus/voyage.c src/odysseus/voyage.h
-	mkdir -p src/obj/
-	gcc src/odysseus/voyage.c -c -o src/obj/voyage.o -g -Wall -Wextra
+	mkdir -p src/obj/ && gcc src/odysseus/voyage.c -c -o src/obj/voyage.o -g -Wall -Wextra
 
 
-vIthaca: Ithaca
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat
+### Ithaca ###
+vIthaca: ithaca/Ithaca
+	cd ithaca/ && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Ithaca config/ithaca.dat config/voyages.dat
 
-vPolyphemus: Odysseus
-	mkdir -p data/odysseus/polyphemus_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/polyphemus.dat
+### processos Odysseus ###
+vPolyphemus: odysseus/Odysseus
+	cd odysseus/ && mkdir -p data/polyphemus_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/polyphemus.dat
 
-vTelemachus: Odysseus
-	mkdir -p data/odysseus/telemachus_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/telemachus.dat
+vTelemachus: odysseus/Odysseus
+	cd odysseus/ && mkdir -p data/telemachus_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/telemachus.dat
 
-vAntinous: Odysseus
-	mkdir -p data/odysseus/antinous_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/odysseus/antinous.dat
+vPenelope: odysseus/Odysseus
+	cd odysseus/ && mkdir -p data/penelope_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/penelope.dat
 
-vAeaea: Island
-	mkdir -p data/island/aeaea_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeaea.dat data/island/Aeaea.db
+vEumaeus: odysseus/Odysseus
+	cd odysseus/ && mkdir -p data/eumaeus_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Odysseus config/eumaeus.dat
 
-vAeolia: Island
-	mkdir -p data/island/aeolia_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/aeolia.dat data/island/Aeolia.db
+### processos Island ###
+vAeaea: island/Island
+	cd island/ && mkdir -p data/aeaea_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/aeaea.dat data/Aeaea.db
 
-vIsmarus: Island
-	mkdir -p data/island/ismarus_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ismarus.dat data/island/Ismarus.db
+vAeolia: island/Island
+	cd island/ && mkdir -p data/aeolia_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/aeolia.dat data/Aeolia.db
 
-vOgygia: Island
-	mkdir -p data/island/ogygia_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/ogygia.dat data/island/Ogygia.db
+vIsmarus: island/Island
+	cd island/ && mkdir -p data/ismarus_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/ismarus.dat data/Ismarus.db
 
-vScheria: Island
-	mkdir -p data/island/scheria_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/scheria.dat data/island/Scheria.db
+vOgygia: island/Island
+	cd island/ && mkdir -p data/ogygia_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/ogygia.dat data/Ogygia.db
 
-vThrinacia: Island
-	mkdir -p data/island/thrinacia_files
-	valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/island/thrinacia.dat data/island/Thrinacia.db
+vScheria: island/Island
+	cd island/ && mkdir -p data/scheria_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/scheria.dat data/Scheria.db
 
+vThrinacia: island/Island
+	cd island/ && mkdir -p data/thrinacia_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/thrinacia.dat data/Thrinacia.db
 
+### cleans ###
 cleanO:
 	rm -f src/obj/*.o
 
-cleanDB:
-	rm -rf data/island/*
-	rm -rf data/ithaca/*
-	rm -rf data/odysseus/*
-
 clean:
 	rm -f src/obj/*.o
-	rm -f Odysseus
-	rm -f Ithaca
-	rm -f Island
+	rm -f odysseus/Odysseus
+	rm -f ithaca/Ithaca
+	rm -f island/Island
 
 # Afegit per facilitar la sincronitzacio VSCode --> matagalls/montserrat
 deep-clean-src: clean
