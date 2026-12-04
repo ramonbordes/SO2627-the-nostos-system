@@ -198,9 +198,6 @@ int carrega_viajes(int fd, Voyage **voyages) {
         Voyage aux;
         temp = UTILS_read_until(fd, ' ');
         if (temp == NULL) {
-            free(aux.object);
-            free(aux.file);
-            free(aux.destination);
             break;
         } else {
             aux.object = temp;
@@ -209,6 +206,9 @@ int carrega_viajes(int fd, Voyage **voyages) {
             temp = UTILS_read_until(fd, '\n');
             if (temp == NULL) {
                 print("Error reading voyages file!\n");
+                free(aux.object);
+                free(aux.file);
+                free(aux.destination);
                 break;
             } else {
                 aux.reward = atoi(temp);
@@ -220,9 +220,7 @@ int carrega_viajes(int fd, Voyage **voyages) {
             (*voyages)[count] = aux;
             count++;
         }
-        
     }
-
     return count;
 }
 
@@ -371,20 +369,17 @@ void envia_objecte(OdysseusData *dada, int voyage_id) {
     free(buf);
 
     char *full_path;
-    asprintf(&full_path, "%s/%s", dada->path, nom);
+    asprintf(&full_path, "%s/%s", dada->path, nom_fitxer);
     if (!TRANSFER_send(dada->client_fd, full_path, "OBJECT", COMM_RESPONSE)) {
         print(">>> [!] Object transfer failed.\n");
-        free(full_path);
-        free(nom);
+    } else {
+        print(MSG_OBJ_SENT);
     }
-    print(MSG_OBJ_SENT);
-    
-    free(path);
+    free(full_path);
     free(nom_fitxer);
     free(nom_objecte);
     free(nom_odysseus);
 }
-
 
 /**
  * @Purpose: Gestiona un CLAIM: rep la imatge segellada, la valida i respon.

@@ -703,11 +703,9 @@ void *atendre_odysseus(void *arg) {
                     print("[DEBUG] Odysseus is not connected. Cannot sell product.\n");
                     COMM_sendMessage(client_fd, COMM_SELL, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
-
                 break;
             
             case COMM_BUY_MAP:
-                
                 if(estat_odyseus == CONNECTED) {
                     pthread_mutex_lock(&mutex_market);
                     buffer = strndup((char *)msg_rebut.data, msg_rebut.data_len);
@@ -721,10 +719,9 @@ void *atendre_odysseus(void *arg) {
                 break;
 
             case COMM_DELIVER:
-                
                 if (estat_odyseus == CONNECTED) {
                     tokens = UTILS_splitString(msg_rebut.data, &tok_count, '&');
-                    if (tok_count == 0 || tokens == NULL) return;
+                    if (tok_count == 0 || tokens == NULL) return NULL;
                     if (tok_count != 2) {
                         UTILS_freeStrings(tokens, tok_count);
                         break;
@@ -742,6 +739,7 @@ void *atendre_odysseus(void *arg) {
                     sortir = 1;
                 }
                 break;
+
             default:
                 COMM_sendMessage(client_fd, 0x7F, COMM_RESPONSE_ERR, "INVALID_TYPE");
                 asprintf(&buffer, "[DEBUG] Received unknown message type: %d\n", msg_rebut.type);
@@ -749,12 +747,8 @@ void *atendre_odysseus(void *arg) {
                 free(buffer);
                 break;
         }
-
     }
-
-   
     //  es desconecti un canviar per el seguent
-
     sortir_del_port(odyseus_data);
     close(client_fd);
     free(odyseus_data->name);

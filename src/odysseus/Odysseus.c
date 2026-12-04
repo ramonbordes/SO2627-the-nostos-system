@@ -950,10 +950,14 @@ int claimVoyageReward(int socket, char *files_dir, VOY_Voyage voyage) {
     COMM_sendMessage(socket, COMM_CLAIM, 0x00, buf);
     free(buf);
 
-    if (!TRANSFER_send(socket, files_dir, voyage.obj_filename, TRANS_TAG_CLAIM, 0x00)) {
+    char *full_path;
+    asprintf(&full_path, "%s/%s", files_dir, voyage.obj_filename);
+    if (!TRANSFER_send(socket, full_path, TRANS_TAG_CLAIM, 0x00)) {
+        free(full_path);
         print("CLAIM: Transfer error!\n");
         return 0;
     }
+    free(full_path);
     print("Object transferred correctly.\n");
 
     if (COMM_recieveMsg(socket, &msg) <= 0) {
