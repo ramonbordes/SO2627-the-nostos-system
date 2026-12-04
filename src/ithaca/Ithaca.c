@@ -379,15 +379,15 @@ void envia_objecte(OdysseusData *dada, int voyage_id) {
 void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
     char *buffer;
 
-    // 1. rebre la imatge segellada (transferència CLAIM)
-    char *path = TRANSFER_recv(dada->client_fd, dada->dir_claims, "CLAIM");
+    // rep la imatge segellada (CLAIM)
+    char *path = TRANSFER_recv(dada->client_fd, dada->dir_claims, TRANS_TAG_CLAIM);
     if (path == NULL) {
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Sealed object transfer failed.");
         return;
     }
     char *nom_rebut = strrchr(path, '/') + 1;
 
-    // 2. validar el viatge
+    // valida el viatge
     if (!UTILS_isInteger(dades)) {
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid voyage ID.");
         free(path);
@@ -407,7 +407,7 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
     }
     Voyage *v = &dada->voyages[voyage_id];
 
-    // 3. ha de ser l'objecte d'aquesta missió
+    // Comprova q el nom del fitxer es el mateix q el del fitxer de la missió TODO cal???
     if (strcmp(nom_rebut, v->file) != 0) {
         pthread_mutex_unlock(&mutex_voyages);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Object does not match the voyage.");
@@ -415,7 +415,7 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
         return;
     }
 
-    // 4. ha de portar el glif de l'illa de destinació
+    // comprova q porta el glif de l'illa de destinació
     if (SPHRAGIS_has_glyph(v->destination, path) != 1) {
         pthread_mutex_unlock(&mutex_voyages);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Invalid or missing glyph for the destination island.");
@@ -423,7 +423,7 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
         return;
     }
 
-    // 5. tancar el viatge
+    // tanca viatge
     v->estat = ESTAT_COMPLETAT;
     registrar_viatge(voyage_id, odyseus, ESTAT_COMPLETAT);
     dada->viatge_assigned = 0;

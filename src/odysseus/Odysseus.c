@@ -66,9 +66,16 @@
 #define MSG_RESPONSE_ERR "ERROR: %s\n(flags 0x%02X)\n"
 #define MSG_TYPE_ERR "ERROR: Communication error. Unexpected messge type 0x%02X\n"
 
+#define LOCATION_UNKNOWN 0
+#define LOCATION_ITHACA 1
+#define LOCATION_ISLAND 2
+
 #define SAIL_ERR -1
 #define SAIL_WAIT 0
 #define SAIL_DOCK 1
+
+#define LIST_MRKT_SILENT 0
+#define LIST_MRKT_VERBOSE 1
 
 #define ERR_SOCKET -1
 #define ERR_PROTOCOL 0
@@ -85,12 +92,38 @@ typedef struct {
     int aeaea_port;
 } OdysseusConfig;
 
+typedef struct {
+    int fd;
+    char *name;
+} Connection;
+
 OdysseusConfig odysseus_config;
 STOCK_Stock odysseus_stock;
-IC_IslandConn g_island_conn;
 
 int g_running = 1;
 int g_lost_at_sea = 0;
+
+Connection g_island_conn;
+
+Connection connInit() {
+    Connection conn;
+    conn.fd = -1;
+    conn.name = NULL;
+    return conn;
+}
+void connClose(Connection *conn) {
+    if (conn->fd != -1) close(conn->fd);
+    conn->fd = -1;
+    if (conn->name != NULL) free(conn->name);
+    conn->name = NULL;
+}
+int connGetLocation(Connection conn) {
+    if (conn.fd == -1 || conn.fd == NULL) return LOCATION_UNKNOWN;
+    if (!strcmp(conn.name, STR_ITHACA)) return LOCATION_ITHACA;
+    return LOCATION_ISLAND;
+}
+
+
 
 /**
  * Handler del signal Ctrl+C
@@ -98,7 +131,7 @@ int g_lost_at_sea = 0;
 void handleSIGINT() {
     close(STDIN_FILENO);    // tanca FD 0 (stdin)
     print("\n");
-    if (g_location != IC_OFF) close(g_island_socket); // tanca FD socket Illa/Ithaca
+    if (g_location != LOCATION_UNKNOWN) close(g_island_socket); // tanca FD socket Illa/Ithaca
     g_running = 0;
 }
 
@@ -217,19 +250,17 @@ int loadConfig(int fd, OdysseusConfig *config) {
 
 /**
  * Executa la comanda CONNECT ITHACA
- * @param isl_conn IC_IslandConn
+ * @param conn struct Connection
  * @param odysseus_name string amb el nom d'aquest proces Odysseus
  * @return `1` si s'ha connectat a Ithaca bé, Sino `0` si error i s'ha DESCONNECTAT.
  */
-int connectIthaca(IC_IslandConn *isl_conn, char *odysseus_name) {
+int handshakeIthaca(int socket_fd, char *odysseus_name) {
     char *buffer;
 
-    int bytes = COMM_sendMessage(isl_conn->fd, COMM_CONNECT, 0x00, odysseus_name);
-    if (bytes <= 0) return 0;
+    if (COMM_sendMessage(socket_fd, COMM_CONNECT, 0x00, odysseus_name) <= 0) return 0;
 
     COMM_Message msg;
-    bytes = COMM_recieveMsg(isl_conn->fd, &msg);
-    if (bytes <= 0) return 0;
+    if (COMM_recieveMsg(socket_fd, &msg) <= 0) return 0;
 
     if (msg.type != COMM_CONNECT) {
         asprintf(&buffer, MSG_TYPE_ERR, msg.type);
@@ -244,7 +275,6 @@ int connectIthaca(IC_IslandConn *isl_conn, char *odysseus_name) {
         return 0;
     }
     // tot OK
-
     return 1;
 }
 
@@ -252,23 +282,16 @@ int connectIthaca(IC_IslandConn *isl_conn, char *odysseus_name) {
  * Fa el "handshake" amb la illa i espera a que obri el port
  * @param socket_fd File Descriptor del socket on escolta la illa
  * @param odysseus_name string amb el nom d'aquest proces Odysseus
- * @return `1` si s'ha connectat bé, Sino `0`.
+ * @return `SAIL_DOCK` si la illa contesta amb DOCK, `SAIL_WAIT` si la illa ens fa esperar (port ple), `SAIL_ERR`
  */
 int handshakeIsland(int socket_fd, char *odysseus_name) {
     char *buffer;
-    int bytes;
 
-    bytes = COMM_sendMessage(socket_fd, COMM_DOCK, 0x00, odysseus_name);
-    if (bytes <= 0) {
-        print(MSG_SOCKET_ERROR);
-        return 0;
-    }
+    // Envia DOCK (PETICIÓ)
+    if (COMM_sendMessage(socket_fd, COMM_DOCK, 0x00, odysseus_name) <= 0) return SAIL_ERR;
+    // Espera DOCK (RESPOSTA)
     COMM_Message msg;
-    bytes = COMM_recieveMsg(socket_fd, &msg);
-    if (bytes <= 0) {
-        print("[debug] Communication error\n");
-        return SAIL_ERR;
-    }
+    if (COMM_recieveMsg(socket_fd, &msg) <= 0) return SAIL_ERR;
     if (msg.type != COMM_DOCK) {
         asprintf(&buffer, MSG_TYPE_ERR, msg.type);
         print(buffer);
@@ -281,49 +304,43 @@ int handshakeIsland(int socket_fd, char *odysseus_name) {
         free(buffer);
         return SAIL_ERR;
     }
-    
-    if (!strcmp(msg.data, COMM_DATA_WAIT)) {
-        
-    }
-    // ... si el primer ja és DOCKED o després de l'espera
-    if (!strcmp(msg.data, COMM_DATA_DOCKED)) {
+    // Si es DOCKED retorna 1 :) (ja està connectat)
+    if (!strcmp(msg.data, COMM_DATA_DOCKED)) return SAIL_DOCK;
+    // Si es WAIT retorna 0
+    if (!strcmp(msg.data, COMM_DATA_WAIT)) return SAIL_WAIT;
+    // Sino caca
+    return SAIL_ERR;
+}
+
+/**
+ * Activa la espera passiva per q la illa obri el port
+ * @param isl_socket FD del socket de la Island
+ * @return 1 si reb el DOCK, 0 si Odysseus queda "lost at sea" o hi ha errors
+ */
+int waitIsland(int isl_socket) {
+    alarm(5);   // Comença la espera
+
+    // Es quedarà bloquejat esperant el DOCK
+    if (COMM_recieveMsg(isl_socket, &msg) <= 0) {
         alarm(0);
-        return 1;
-    } else {
-        print("Protocol error!\n");
+        return 0;
+    }
+    if (msg.type != COMM_DOCK) {
+        asprintf(&buffer, MSG_TYPE_ERR, msg.type);
+        print(buffer);
+        free(buffer);
+        alarm(0);
+        return 0;
+    }
+    if (msg.flags != COMM_RESPONSE) {
+        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        print(buffer);
+        free(buffer);
         alarm(0);
         return 0;
     }
 
     return 1;
-}
-
-int waitIsland(int isl_socket) {
-    alarm(5);   // Comença la espera
-        print(MSG_HARBOR_FULL);
-
-        // Es quedarà bloquejat esperant el DOCK
-        if (COMM_recieveMsg(isl_socket, &msg) <= 0) {
-            print(MSG_SOCKET_ERROR);
-            close(isl_socket);
-            g_location = IC_OFF;
-            alarm(0);
-            return 0;
-        }
-        if (msg.type != COMM_DOCK) {
-            asprintf(&buffer, MSG_TYPE_ERR, msg.type);
-            print(buffer);
-            free(buffer);
-            alarm(0);
-            return 0;
-        }
-        if (msg.flags != COMM_RESPONSE) {
-            asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
-            print(buffer);
-            free(buffer);
-            alarm(0);
-            return 0;
-        }
 }
 
 /**
@@ -372,42 +389,49 @@ int exitIsland(int socket_fd, char *island_name) {
 }
 
 /**
- * @param isl_socket punter a g_island_socket (o var. q es faci servir pel FD del socket d la Illa)
- * @return 
+ * Bla bla
+ * @param dest_name nom de la Island a la q es vol navegar
+ * @param ip IP de la Illa
+ * @param port port on escolta la Illa
+ * @param odysseus_name nom de l'Odysseus que s'hi vol connectar
+ * @param conn punter a struct Connection (s'hi guarda el FD del socket + nom illa actual)
+ * @return 1 si s'hi ha connectat, 0 si error o "lost at sea"
  */
-int connectToIsland(char *odysseus_name, int ip, char *port, NAV_Map *map) {
+int sailToIsland(char *dest_name, int ip, char *port, char *odysseus_name, Connection *conn) {
     char *buf;
     asprintf(&buf, MSG_SAILING_TO, dest_name);
     print(buf);
     free(buf);
 
-    char *ip = NAV_getIP(map, dest_name);
-    int port = NAV_getPort(map, dest_name);
-
-    int isl_socket = COMM_clientConnectSocket(ip, port);
-    if (isl_socket == -1) {
+    int socket_fd = COMM_clientConnectSocket(ip, port);
+    if (socket_fd == -1) {
         asprintf(&buf, "Can't connect to %s on %s:%d\n", dest_name, ip, port);
         print(buf);
         free(buf);
         return 0;
     }
+    // Socket connectat :)
+    conn->fd = socket_fd;
 
     asprintf(&buf, MSG_CONNECTED_TO, dest_name);
     print(buf);
     free(buf);
 
-    if (!connectAndWaitIsland(isl_socket, odysseus_name)) {
-        close(isl_socket);
-        isl_socket = -1;
-        g_location = IC_OFF;
-        return 0;
-    }
+    int ret = handshakeIsland(socket_fd, odysseus_name);
+    switch (ret) {
+        case SAIL_WAIT:
+            print(MSG_HARBOR_FULL);
+            if (!waitIsland(socket_fd)) return 0;
+        case SAIL_DOCK:
+            conn->name = strdup(dest_name);
+            asprintf(&buf, MSG_ACCESS_GRANTED, dest_name);
+            print(buf);
+            free(buf);
+            return 1;
 
-    asprintf(&buf, MSG_ACCESS_GRANTED, dest_name);
-    print(buf);
-    free(buf);
-
-    return 1;
+        default:    // SAIL_ERR
+            return 0;
+    }   
 }
 
 /**
@@ -429,7 +453,7 @@ int acceptVoyage(int socket, int voyage_id, VOY_Voyage *voyage, char *files_dir)
     if (COMM_recieveMsg(socket, &msg) <= 0) {
         print(MSG_SOCKET_ERROR);
         close(socket);
-        g_location = IC_OFF;
+        g_location = LOCATION_UNKNOWN;
         return 0;
     }
     if (msg.type != COMM_ACCEPT) {
@@ -555,12 +579,13 @@ int canSailTo(char *src_name, char *dest_name, NAV_Map *map) {
  * @param socket_fd FD del socket connectat a la illa
  * @param island_name nom de la illa
  * @param market punter a struct MRKT_Market on s'emmagatzemaran les dades dels productes i preus de la illa
- * @param show si aquest flag val 0, NO es mostrarà l'output de la comanda per pantalla (només es guarda el market)
+ * @param show si aquest flag val 1, NO es mostrarà l'output de la comanda per pantalla (només es guarda el market)
+ * @return `ERR_SOCKET` si error de comunicació. `ERR_PROTOCOL` si missatges invàlids, `NO_ERR` si tot OK.
  */
 int listMarket(int socket_fd, char *island_name, MRKT_Market *market, int show) {
     if (!MRKT_isEmpty(market)) MRKT_resetMarket(market);
     
-    COMM_sendMessage(socket_fd, COMM_LIST_MARKET, 0x00, "");// TODO errors?
+    if (COMM_sendMessage(socket_fd, COMM_LIST_MARKET, 0x00, "") <= 0) return ERR_SOCKET;
 
     char *buffer;
     if (show) {
@@ -569,42 +594,40 @@ int listMarket(int socket_fd, char *island_name, MRKT_Market *market, int show) 
         print(buffer);
         print(" MARKET ---\n");
         free(buffer);
-    } 
+    }
 
-    COMM_Message msg;
     int index = -1;
     int total = 0;
 
     do {
-        int bytes = COMM_recieveMsg(socket_fd, &msg);
-        if (bytes <= 0) {
-            if (show) print("ERROR: Communication error. Truncating market list.\n");// TODO
-            return -1;
+        COMM_Message msg;
+        if (COMM_recieveMsg(socket_fd, &msg) <= 0) {
+            if (show) print(MSG_TRUNC_ERROR);
+            return ERR_SOCKET;
         }
         if (msg.type != COMM_LIST_MARKET) {
             asprintf(&buffer, MSG_TYPE_ERR, msg.type);
             if (show) print(buffer);
             free(buffer);
-            return 0;
+            return ERR_PROTOCOL;
         }
         if (msg.flags == COMM_RESPONSE_ERR) {
             asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
             if (show) print(buffer);
             free(buffer);
-            return 0;
+            return ERR_PROTOCOL;
         }
 
         int num_splits;
         char **split_data = UTILS_splitString(msg.data, &num_splits, '&');
         if (num_splits != 5) {
-            if (show) print("ERROR: Response format error. Skipping entry.\n");
+            if (show) print("[!] Response format error. Skipping entry.\n");
             UTILS_freeStrings(split_data, num_splits);
             continue;
         }
 
         index = atoi(split_data[0]);
         total = atoi(split_data[1]);
-
         char *name = split_data[2];
         int amount = atoi(split_data[3]);
         int price = atoi(split_data[4]);
@@ -620,12 +643,11 @@ int listMarket(int socket_fd, char *island_name, MRKT_Market *market, int show) 
         UTILS_freeStrings(split_data, num_splits);
     } while (index < total);
 
-    return 1;
+    return NO_ERR;
 }
 
-void buyProduct(int socket_fd, char *product, int amount, STOCK_Stock *stock, MRKT_Market *market) {
+void buyProduct(Connection conn, char *product, int amount, STOCK_Stock *stock, MRKT_Market *market) {
     char *buffer;
-    int bytes;
 
     int price = MRKT_getProductPrice(market, product);
     if (price == -1) {
@@ -643,21 +665,18 @@ void buyProduct(int socket_fd, char *product, int amount, STOCK_Stock *stock, MR
 
     // CAL MRKT_getRealName ?? la cerca a Island hauria de ser case-insensitive tmb :/
     asprintf(&buffer, "%s&%d", MRKT_getRealName(market, product), amount);   // <product>&<amount>
-    bytes = COMM_sendMessage(socket_fd, COMM_BUY, 0x00, buffer);
+    int bytes = COMM_sendMessage(conn.fd, COMM_BUY, 0x00, buffer);
     free(buffer);
     if (bytes == -1) {
         print(MSG_SOCKET_ERROR);
-        close(socket_fd);
-        g_location = IC_OFF;
+        connClose(&conn);
         return;
     }
 
     COMM_Message msg;
-    bytes = COMM_recieveMsg(socket_fd, &msg);
-    if (bytes <= 0) {
+    if (COMM_recieveMsg(conn.fd, &msg) <= 0) {
         print(MSG_SOCKET_ERROR);
-        close(socket_fd);
-        g_location = IC_OFF;
+        connClose(&conn);
         return;
     }
     if (msg.type != COMM_BUY) {
@@ -696,7 +715,10 @@ void buyProduct(int socket_fd, char *product, int amount, STOCK_Stock *stock, MR
     return;
 }
 
-void sellProduct(int socket_fd, char *product_name, int sell_amount, STOCK_Stock *stock) {
+/**
+ * @return 1 si OK, 0 si error
+ */
+void sellProduct(Connection conn, char *product_name, int sell_amount, STOCK_Stock *stock) {
     char *buf;
 
     // Comprova si hi ha stock suficient i exsteix el producte
@@ -706,7 +728,7 @@ void sellProduct(int socket_fd, char *product_name, int sell_amount, STOCK_Stock
         else if (ret == STOCK_NO_PRODUCT) asprintf(&buf, "Can't sell. No %s in the cellar.\n", product_name);
         print(buf);
         free(buf);
-        return;
+        return 0;
     }
     // Producte trobat i suficient stock :)
 
@@ -716,30 +738,28 @@ void sellProduct(int socket_fd, char *product_name, int sell_amount, STOCK_Stock
     free(buf);
     if (bytes == -1) {
         print(MSG_SOCKET_ERROR);
-        close(socket_fd);
-        g_location = IC_OFF;
-        return;
+        connClose(&conn);
+        return 0;
     }
 
     COMM_Message msg;
     bytes = COMM_recieveMsg(socket_fd, &msg);
     if (bytes <= 0) {
         print(MSG_SOCKET_ERROR);
-        close(socket_fd);
-        g_location = IC_OFF;
-        return;
+        connClose(&conn);
+        return 0;
     }
     if (msg.type != COMM_SELL) {
         asprintf(&buf, MSG_TYPE_ERR, msg.type);
         print(buf);
         free(buf);
-        return;
+        return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
         asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
         print(buf);
         free(buf);
-        return;
+        return 0;
     }
 
     int split_count;
@@ -750,14 +770,13 @@ void sellProduct(int socket_fd, char *product_name, int sell_amount, STOCK_Stock
     int income = atoi(splits[3]);
 
     STOCK_sellProduct(stock, final_product, final_amount, income);
-    // TODO save status?
 
     asprintf(&buf, MSG_SOLD_PRODUCT, final_amount, final_product, income);
     print(buf);
     free(buf);
 
     UTILS_freeStrings(splits, split_count);
-    return;
+    return 1;
 }
 
 /**
@@ -778,7 +797,7 @@ int buyMap(int socket, int map_amount, char *island_name, NAV_Map *map) {
         if (COMM_recieveMsg(socket, &msg) <= 0) {
             print(MSG_SOCKET_ERROR);
             close(socket);
-            g_location = IC_OFF;
+            g_location = LOCATION_UNKNOWN;
             return 0;
         }
 
@@ -858,7 +877,7 @@ int deliverAndGetSignedObject(int socket, char *files_dir, VOY_Voyage *voyage) {
     if (COMM_recieveMsg(socket, &msg) <= 0) {
         print("Communication error\n");
         close(socket);
-        g_location = IC_OFF;
+        g_location = LOCATION_UNKNOWN;
         free(aux_filename);
         return 0;
     }
@@ -1006,7 +1025,7 @@ int main(int argc, char **argv) {
 
     // Configs i inits
 
-    g_island_conn = IC_initConn();
+    g_island_conn = connInit();
 
     int fd = open(config_file, O_RDONLY);
     if (fd < 0) {
@@ -1060,43 +1079,43 @@ int main(int argc, char **argv) {
 
         switch (option) {
             case OPTN_CONNECT_ITHACA:
-                if (IC_getLocation(g_island_conn) == IC_ON_ITHACA) {
+                if (connGetLoaction(g_island_conn) == LOCATION_ITHACA) {
                     print("Already connected to Ithaca\n");
                     break;
                 }
-                
-                if (IC_getLocation(g_island_conn) == IC_ON_ISLAND) {
+                // Si esta en una illa, marxa primer
+                if (connGetLoaction(g_island_conn) == LOCATION_ISLAND) {
                     if (!exitIsland(g_island_socket, island_name)) {
                         asprintf(&buffer, "Unable to leave %s.\n", island_name);
                         print(buffer);
                         free(buffer);
                         break;
                     }
-                    IC_closeConn(g_island_conn);
+                    connClose(&g_island_conn);
                     print("Returning directly to Ithaca...\n");
                 }
 
                 // connexio socket
                 int socket_fd = COMM_clientConnectSocket(odysseus_config.ithaca_ip, odysseus_config.ithaca_port);
-                if (g_island_socket == -1) {
+                if (socket_fd == -1) {
                     asprintf(&buffer, "Can't connect to Ithaca on %s:%d\n", odysseus_config.ithaca_ip, odysseus_config.ithaca_port);
                     print(buffer);
                     free(buffer);
                     break;
                 }
-                IC_newConn(socket_fd, STR_ITHACA);
+                g_island_conn.fd = socket_fd;
+                g_island_conn.name = strdup(STR_ITHACA);
 
-                // Connexio protocol
-                if (!connectIthaca(g_island_conn, odysseus_config.name)) {
+                if (!handshakeIthaca(g_island_conn.fd, odysseus_config.name)) {
                     print(MSG_SOCKET_ERROR);
-                    IC_closeConn(&g_island_conn);
+                    connClose(&g_island_conn);
                     break;
                 }
                 print("Connected to Ithaca.\n");
                 break;
 
             case OPTN_LIST_VOYAGES:
-                if (IC_getLocation(g_island_conn) != IC_ON_ITHACA || voyage.status != VOYAGE_NONE) {
+                if (IC_getLocation(g_island_conn) != LOCATION_ITHACA || voyage.status != VOYAGE_NONE) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -1104,7 +1123,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_ACCEPT:
-                if (IC_getLocation(g_island_conn) != IC_ON_ITHACA || voyage.status != VOYAGE_NONE) {
+                if (IC_getLocation(g_island_conn) != LOCATION_ITHACA || voyage.status != VOYAGE_NONE) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -1120,7 +1139,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_SAIL:
-                if (IC_getLocation(g_island_conn) == IC_OFF) {
+                if (connGetLocation(g_island_conn) == LOCATION_UNKNOWN) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -1128,8 +1147,8 @@ int main(int argc, char **argv) {
                 // AEAEA --> Aeaea
                 UTILS_toLowerCase(dest_name);
                 dest_name[0] = dest_name[0] - ('a' - 'A');
-
-                if (!strcmp(island_name, dest_name)) {
+                // Comprova q no sigui la mateixa illa
+                if (!strcmp(g_island_conn.name, dest_name)) {
                     asprintf(&buffer, "Already on %s.\n", island_name);
                     print(buffer);
                     free(buffer);
@@ -1143,25 +1162,22 @@ int main(int argc, char **argv) {
                     free(buffer);
                     break;
                 }
-                
-                if (!exitIsland(g_island_socket, island_name)) {
-                    asprintf(&buffer, "Unable to leave %s.\n", island_name);
+                // Surt de la illa
+                if (!exitIsland(g_island_conn.fd, g_island_conn.name)) {
+                    asprintf(&buffer, "Unable to leave %s.\n", g_island_conn.name);
                     print(buffer);
                     free(buffer);
                     break;
                 }
-                IC_closeConn(&g_island_conn);
-            
+                connClose(&g_island_conn);
                 // Es connecta a la nova
-                if (!connectToIsland(&g_island_socket, odysseus_config.name, dest_name, &map)) {
-                    IC_closeConn()
-                    break; // TODO forceDisconnect() ?
+                char *ip = NAV_getIP(&map, dest_name);
+                int port = NAV_getPort(&map, dest_name);
+                if (!sailToIsland(dest_name, ip, port, odysseus_config.name, &g_island_conn)) {
+                    if (!g_lost_at_sea) print(MSG_SOCKET_ERROR);
+                    connClose(&g_island_conn);
                 }
-                free(island_name);
-                island_name = strdup(dest_name);
                 MRKT_resetMarket(&market);
-                IC_newConn()
-                g_location = IC_ON_ISLAND;
                 break;
 
             case OPTN_MAP:
@@ -1169,39 +1185,37 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_LIST_MARKET:
-                if (g_location != IC_ON_ISLAND) {
+                if (connGetLocation(g_island_conn) != LOCATION_ISLAND) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
                 //if (!MRKT_isEmpty(&market)) MRKT_resetMarket(&market); // (ja ho fa a dintre de la funcio)
-                if (listMarket(g_island_socket, island_name, &market, 1) == -1) {
+                if (listMarket(g_island_conn.fd, g_island_conn.name, &market, LIST_MRKT_VERBOSE) == ERR_SOCKET) {
                     print(MSG_SOCKET_ERROR);
-                    close(g_island_socket);
-                    g_location = IC_OFF;
+                    connClose(&g_island_conn);
                 }
                 break;
 
             case OPTN_BUY:
-                if (g_location != IC_ON_ISLAND) {
+                if (connGetLocation(g_island_conn) != LOCATION_ISLAND) {
                     print("You are not on an island.\n");
                     break;
                 }
 
                 if (MRKT_isEmpty(&market)) {
                     // fer list market d'strangis
-                    if (listMarket(g_island_socket, island_name, &market, 0) <= 0) {
+                    if (listMarket(g_island_conn.fd, g_island_conn.name, &market, LIST_MRKT_SILENT) != NO_ERR) {
                         print(MSG_SOCKET_ERROR);
-                        close(g_island_socket);
-                        g_location = IC_OFF;
+                        connClose(&g_island_conn);
                         break;
                     }
                 }
-                buyProduct(g_island_socket, cmd_args[1], atoi(cmd_args[2]), &odysseus_stock, &market);
+                buyProduct(g_island_conn.fd, cmd_args[1], atoi(cmd_args[2]), &odysseus_stock, &market);
                 STOCK_saveStock(odysseus_config.files_path, &odysseus_stock);
                 break;
 
             case OPTN_BUY_MAP:
-                if (g_location != IC_ON_ISLAND) {
+                if (g_location != LOCATION_ISLAND) {
                     print("You are not on an island.\n");
                     break;
                 }
@@ -1221,13 +1235,14 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_SELL:
-                if (g_location != IC_ON_ISLAND) {
+                if (g_location != LOCATION_ISLAND) {
                     print("You are not on an island.\n");
                     break;
                 }
-                // TODO refactor
-                sellProduct(g_island_socket, cmd_args[1], atoi(cmd_args[2]), &odysseus_stock);
-                STOCK_saveStock(odysseus_config.files_path, &odysseus_stock);
+                
+                if (sellProduct(g_island_conn, cmd_args[1], atoi(cmd_args[2]), &odysseus_stock)) {
+                    STOCK_saveStock(odysseus_config.files_path, &odysseus_stock);
+                }
                 break;
 
             case OPTN_STATUS:
@@ -1235,24 +1250,24 @@ int main(int argc, char **argv) {
                     &odysseus_config,
                     &odysseus_stock,
                     &voyage,
-                    (g_location == IC_OFF ? "Unknown" : island_name)
+                    (connGetLocation(g_island_conn) == LOCATION_UNKNOWN ? "Unknown" : g_island_conn.name)
                 );
                 break;
 
             case OPTN_DELIVER:
-                if (g_location != IC_ON_ISLAND || voyage.status != VOYAGE_ACTIVE) {
+                if (connGetLocation(g_island_conn) != LOCATION_ISLAND || voyage.status != VOYAGE_ACTIVE) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
-                if (strcmp(voyage.destination, island_name) != 0) {
+                if (strcmp(voyage.destination, g_island_conn.name) != 0) {
                     print("You haven't reached your destination yet!\n");
                     break;
                 }
-                deliverAndGetSignedObject(g_island_socket, odysseus_config.files_path, &voyage);
+                deliverAndGetSignedObject(g_island_conn.fd, odysseus_config.files_path, &voyage);
                 break;
 
             case OPTN_CLAIM:
-                if (g_location != IC_ON_ITHACA) {
+                if (connGetLocation(g_island_conn) != LOCATION_ITHACA) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -1260,7 +1275,7 @@ int main(int argc, char **argv) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
-                int reward = claimVoyageReward(g_island_socket, odysseus_config.files_path, voyage);
+                int reward = claimVoyageReward(g_island_conn.fd, odysseus_config.files_path, voyage);
                 if (reward > 0) {
                     STOCK_addGold(&odysseus_stock, reward);
                     STOCK_saveStock(odysseus_config.files_path, &odysseus_stock);
@@ -1281,8 +1296,7 @@ int main(int argc, char **argv) {
 
     if (voyage.status != VOYAGE_NONE) VOY_freeVoyage(&voyage);
 
-    if (island_name != NULL) free(island_name);
-
+    connClose(&g_island_conn);
     NAV_resetMap(&map);
     MRKT_resetMarket(&market);
     STOCK_freeStock(&odysseus_stock);
