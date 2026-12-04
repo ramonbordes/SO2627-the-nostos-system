@@ -4,7 +4,6 @@
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <sys/stat.h>
 #include "transfer.h"
 #include "communication.h"
 #include "utils.h"
@@ -12,35 +11,39 @@
 /**
  * Envia el fitxer 'path' seguint el protocol (capçalera, READY, dades, ACK).
  * @param fd FD del socket pel q es vol transferir
- * @param files_dir ruta de la carpeta on es troba el fitxer a transferir
- * @param filename nom del fitxer a transferir
- * @param tag "OBJECT", "DELIVERY", "SIGNED" o "CLAIM"
+ * @param path ruta completa del fitxer a transferir
+ * @param tag "OBJECT", "DELIVERY", "SIGNED" o "CLAIM" tag del PROTOCOL
  * @param flags 0x80 si es una transferència de "resposta" o 0x00 (si no)
  * @return 1 si OK, 0 si error.
  */
-int TRANSFER_send(int fd, char *files_dir, char *filename, char *tag, uint8_t flags) {
+int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
     // TODO borrar el fitxer una vegada enviat???
     COMM_Message msg;
     char *buffer;
 
-    char *path;
-    asprintf(&path, "%s/%s", files_dir, filename);
+    char *md5 = UTILS_md5Checksum(path);
+    if (md5 == NULL) return 0;
 
-     char *md5 = UTILS_md5Checksum(path);
+    char *filename; // Guarda el NOM (només nom) del fitxer
+    int tok_count;
+    char **tokens = UTILS_splitString(path, &tok_count, '/');
+    if (tok_count == 0 || tokens == NULL) return 0;
+    if (tok_count >= 1) filename = strdup(tokens[tok_count - 1]);
+
+    UTILS_freeStrings(tokens, tok_count);
 
     int f = open(path, O_RDONLY);
     if (f < 0) {
-        free(path);
+        free(filename);
         return 0;
     }
-
-    // Mira la mida del fitxer
     lseek(f, 0, SEEK_SET);
-    off_t file_size = lseek(f, 0, SEEK_END);
+    off_t file_size = lseek(f, 0, SEEK_END);    // Mira la mida del fitxer
 
     // {OBJECT|DELIVERY|SIGNED|CLAIM}&<FileName>&<FileSize>&<md5sum>
     asprintf(&buffer, "%s&%s&%ld&%s", tag, filename, file_size, md5);
     COMM_sendMessage(fd, COMM_FILE_HEADER, flags, buffer);  // flags: 0x00 o 0x80
+    free(filename);
     free(buffer);
     free(md5);
 
@@ -53,12 +56,12 @@ int TRANSFER_send(int fd, char *files_dir, char *filename, char *tag, uint8_t fl
     // dades en blocs de 253
     lseek(f, 0, SEEK_SET);  // torna l'offset al comencament
     uint8_t *bloc = malloc(sizeof(uint8_t) * COMM_MAX_DATA);
-    size_t bytes_sent = 0;
+    ssize_t bytes_sent = 0;
     do {
-        size_t bytes_read = read(f, bloc, COMM_MAX_DATA);
+        ssize_t bytes_read = read(f, bloc, COMM_MAX_DATA);
         COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, bytes_read);  // 0x02 | 0x80 -> 0xA0
         bytes_sent += bytes_read;
-    } while (bytes_sent < (size_t)file_size);
+    } while (bytes_sent < (ssize_t)file_size);
     close(f);
     free(bloc);
 

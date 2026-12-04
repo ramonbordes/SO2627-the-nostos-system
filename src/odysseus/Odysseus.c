@@ -879,10 +879,14 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
     COMM_sendMessage(conn->fd, COMM_DELIVER, 0x00, buf);
     free(buf);
 
-    if (!TRANSFER_send(conn->fd, files_dir, voyage->obj_filename, TRANS_TAG_DELIVERY, 0x00)) {
+    char *full_path;
+    asprintf(&full_path, "%s/%s", files_dir, voyage->obj_filename);
+    if (!TRANSFER_send(conn->fd, buf, TRANS_TAG_DELIVERY, 0x00)) {
+        free(full_path);
         print("Object wasn't transferred correctly :/\n");
         return 0;
     }
+    free(full_path);
 
     asprintf(&buf, MSG_STAMPING_OBJ, voyage->destination);
     print(buf);
