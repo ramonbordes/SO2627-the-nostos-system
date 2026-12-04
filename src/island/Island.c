@@ -25,20 +25,20 @@
 #include "../common/fifo.h"
 #include "../common/transfer.h"
 
-#define MSG_APROACH         ">>> %s approaching %s.\n"
+#define MSG_APROACH         "\n>>> %s approaching %s.\n"
 #define MSG_ENTER           ">>> %s entered the port.\n"                              
 #define MSG_IS_FULL         ">>> Port full. %s waiting offshore in the FIFO queue.\n" 
 #define MSG_DOCK            ">>> DOCKED sent to %s; he may enter the port.\n"         
 #define MSG_BUY_FOOD        ">>> %s bought %d kg of %s.\n"                           
 #define MSG_SELL_FOOD       ">>> %s sold %d kg of %s.\n"                              
 #define MSG_BUY_MAP         ">>> %s bought the local map.\n"
-#define MSG_LEFT            ">>> %s has left.\n"
-#define MSG_REQ_DELIVERY    ">>> %s requests delivery of voyage %d.\n"
-#define MSG_RECV_OBJ        ">>> Receiving %s...\n"
-#define MSG_OBJ_RECV_OK     ">>> Object received correctly.\n"
-#define MSG_STAMPING        ">>> Stamping object with the glyph of %s...\n"
+#define MSG_LEFT            "\n>>> %s has left.\n"
+#define MSG_DELIVERY_RQ     "\n>>> %s requests delivery of voyage %d.\n"
+#define MSG_RECIEVING_OBJ   ">>> Receiving %s...\n"
+#define MSG_OBJ_RECIEVED    ">>> Object received correctly.\n"
+#define MSG_STAMPING        "\n>>> Stamping object with the glyph of %s...\n"
 #define MSG_STAMPED_OK      ">>> Object stamped successfully.\n"
-#define MSG_SEND_STAMPED    ">>> Sending stamped object to %s...\n"
+#define MSG_SEND_STAMPED    "\n>>> Sending stamped object to %s...\n"
 #define MSG_TRANSFER_DONE   ">>> Transfer completed.\n"
 
 #define CONNECTED 1
@@ -526,34 +526,55 @@ void vendre_producte(int client_fd, char *dades, Stock *productes, int total_pro
     UTILS_freeStrings(tokens, token_count);
 }
 
-void entrega_objecte(OdysseusData *data) {
+void entregaObjecte(OdysseusData *data, int voyage_id, char *object_name) {
+    char *buf;
+    asprintf(&buf, MSG_DELIVERY_RQ, data->name, voyage_id);
+    print(buf);
+    free(buf);
+
+    asprintf(&buf, MSG_RECIEVING_OBJ, object_name);
+    print(buf);
+    free(buf);
+
     // rep el fitxer
     char *filename = TRANSFER_recv(data->client_fd, data->dir_fitxers, TRANS_TAG_DELIVERY);
     if (filename == NULL) {
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Delivery failed.");
+        print(">>> Error recieving object.\n");
         return;
     }
+    print(MSG_OBJ_RECIEVED);
 
     char *recv_path;
     asprintf(&recv_path, "%s/%s", data->dir_fitxers, filename);
-
     char *signed_path;
     asprintf(&signed_path, "%s/signed_%s", data->dir_fitxers, filename);
 
-    // Segella imatge
-    if (SPHRAGIS_sign_with_glyph(data->island->nom, recv_path, signed_path) != SPHRAGIS_OK) {
+    asprintf(&buf, MSG_STAMPING, data->island->nom);//TODO?
+    print(buf);
+    free(buf);
+    
+    if (SPHRAGIS_sign_with_glyph(data->island->nom, recv_path, signed_path) != SPHRAGIS_OK) {   // Segella imatge
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Cannot seal the object.");
         free(recv_path);
         free(signed_path);
+        print(">>> Error stamping object.\n");
         return;
     }
-    // envia la imatge segellada
-    if (TRANSFER_send(data->client_fd, signed_path, TRANS_TAG_SIGNED, COMM_RESPONSE) == 0) {
+    print(MSG_STAMPED_OK);
+
+    asprintf(&buf, MSG_SEND_STAMPED, data->name);
+    print(buf);
+    free(buf);
+
+    if (TRANSFER_send(data->client_fd, signed_path, TRANS_TAG_SIGNED, COMM_RESPONSE) == 0) {    // envia la imatge segellada
         COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Signed transfer failed.");
         free(recv_path);
         free(signed_path);
+        print(">>> Error transfering object.\n");
         return;
     }
+    print(MSG_TRANSFER_DONE);
 
     COMM_sendMessage(data->client_fd, COMM_DELIVER, COMM_RESPONSE, "OK");
     
@@ -602,6 +623,9 @@ void *atendre_odysseus(void *arg) {
         pthread_mutex_lock(&mutex_fifo);
         int estat_odyseus = odyseus_data->estat;
         pthread_mutex_unlock(&mutex_fifo);
+
+        int tok_count;
+        char **tokens;
 
         switch (msg_rebut.type) {
             case COMM_DOCK:
@@ -697,8 +721,15 @@ void *atendre_odysseus(void *arg) {
                 break;
 
             case COMM_DELIVER:
+                
                 if (estat_odyseus == CONNECTED) {
-                    entrega_objecte(odyseus_data);
+                    tokens = UTILS_splitString(msg_rebut.data, &tok_count, '&');
+                    if (tok_count == 0 || tokens == NULL) return;
+                    if (tok_count != 2) {
+                        UTILS_freeStrings(tokens, tok_count);
+                        break;
+                    } 
+                    entregaObjecte(odyseus_data, atoi(tokens[0]), tokens[1]);
                 } else {
                     COMM_sendMessage(client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
