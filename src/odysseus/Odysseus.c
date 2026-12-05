@@ -202,6 +202,7 @@ int loadConfig(int fd, OdysseusConfig *config) {
     buffer = UTILS_readUntil(fd, '\n');
     if (buffer == NULL) return 0;
     config->files_path = UTILS_trimString(buffer);
+    free(buffer);
     if (config->files_path == NULL) return 0;
 
     // Nom
@@ -489,7 +490,6 @@ int acceptVoyage(Connection *conn, int voyage_id, VOY_Voyage *voyage, char *file
     char *object = strdup(tokens[2]);
     char *destination = strdup(tokens[3]);
     int reward = atoi(tokens[4]);
-
     UTILS_freeStrings(tokens, n_tokens);
 
     char *obj_filename = TRANSFER_recv(conn->fd, files_dir, TRANS_TAG_OBJECT);
@@ -499,8 +499,11 @@ int acceptVoyage(Connection *conn, int voyage_id, VOY_Voyage *voyage, char *file
         free(destination);
         return 0;
     }
-    VOY_activateVoyage(id, object, destination, reward, obj_filename, voyage);
 
+    VOY_activateVoyage(id, object, destination, reward, obj_filename, voyage);
+    free(object);
+    free(destination);
+    free(obj_filename);
     return 1;
 }
 
