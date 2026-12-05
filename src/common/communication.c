@@ -123,9 +123,14 @@ int COMM_openListenConn(char *ip, int port, int valor_max_connexions) {
     int fd_socket = -1;
 
     fd_socket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-
     if (fd_socket < 0) {
         print(ERR_SOCKET);
+        return ERR_CODE_SOCKET;
+    }
+
+    int opt = 1;
+    if (setsockopt(fd_socket, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
+        close(fd_socket);
         return ERR_CODE_SOCKET;
     }
 
