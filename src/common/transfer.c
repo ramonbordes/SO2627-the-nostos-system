@@ -62,10 +62,10 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
 
     // dades en blocs de 253
     lseek(f, 0, SEEK_SET);  // torna l'offset al comencament
-    uint8_t *bloc = malloc(sizeof(uint8_t) * COMM_MAX_DATA);
+    uint8_t *bloc = malloc(sizeof(uint8_t) * COMM_DATA_LEN);
 
     int bytes_read;
-    while ((bytes_read = read(f, bloc, COMM_MAX_DATA)) > 0) {
+    while ((bytes_read = read(f, bloc, COMM_DATA_LEN)) > 0) {
         if (COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, bytes_read) <= 0) {
             close(f);
             free(bloc);

@@ -1051,6 +1051,7 @@ int main(int argc, char **argv) {
 
     signal(SIGINT, handleSIGINT);
     signal(SIGALRM, handleSIGALRM);
+    signal(SIGPIPE, SIG_IGN); // per a q read() / write() a un FD tancat retorni -1 en comptes de petar el programa
 
     // Configs i inits
 

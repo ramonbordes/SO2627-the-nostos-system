@@ -6,9 +6,10 @@
 #include <sys/socket.h>
 
 // Flags del protocol
-#define COMM_RESPONSE 0x80  // 1000 0000 bit 7
-#define COMM_ERROR 0x40     // 0100 0000 bit 6
+#define COMM_REQUEST 0x00   // 0000 0000
 #define COMM_BINARY 0x20    // 0010 0000 bit 5
+#define COMM_ERROR 0x40     // 0100 0000 bit 6
+#define COMM_RESPONSE 0x80  // 1000 0000 bit 7
 #define COMM_FLGS_MASK 0xE0 // 1110 0000 bits 4-0
 
 #define COMM_RESPONSE_ERR (COMM_RESPONSE | COMM_ERROR)
@@ -35,21 +36,25 @@
 // tipus de missatge d'error
 #define COMM_NACK 0x7F
 
-#define COMM_SERIAL_MSG_LEN 256
-#define COMM_MAX_DATA 253
-
 #define COMM_DATA_OK "OK"
 #define COMM_DATA_WAIT "WAIT"
 #define COMM_DATA_DOCKED "DOCKED"
 
+#define COMM_FRAME_LEN 256
+#define COMM_HEADER_LEN 3
+#define COMM_DATA_LEN 253
+
+// Per controlar STATUS de retorn funcions
+#define COMM_STAT_OK 1
+#define COMM_STAT_ERR_PROTO 0
+#define COMM_STAT_ERR_SOCK -1
+
 typedef struct {
     uint8_t type;
     uint8_t flags;
-    uint8_t data_len;
-    char data[COMM_MAX_DATA];
+    int data_len;
+    char data[COMM_DATA_LEN + 1];
 } COMM_Message;
-
-COMM_Message COMM_initMessage(uint8_t type, uint8_t flags, char *data);
 
 /**
  * Obre una connexió TCP a una @IP i un PORT on espera connexions un servidor
@@ -58,6 +63,11 @@ COMM_Message COMM_initMessage(uint8_t type, uint8_t flags, char *data);
  * @return file descriptor del socket connectat o `-1` en cas d'error
  */
 int COMM_clientConnectSocket(char *ip, int port);
+///TODO: comentari
+int COMM_openListenConn(char *ip, int port, int valor_max_connexions);
+
+int COMM_sendFrame(int fd, uint8_t type, uint8_t flags, int len, const void *data);
+int COMM_recvFrame(int fd, COMM_Message *msg);
 
 /**
  * Serialitza i Envia un missatge pel File Descriptor especificat
@@ -88,7 +98,4 @@ int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, uint8_t *data, int 
  */
 int COMM_recieveMsg(int fd, COMM_Message *msg);
 
-///TODO: comentari
-int COMM_openListenConn(char *ip, int port, int valor_max_connexions);
-
-#endif 
+#endif

@@ -796,6 +796,7 @@ int main(int argc, char ** argv){
 
     // Ctrl+C
     signal(SIGINT, handleCtrlC);
+    signal(SIGPIPE, SIG_IGN); // per a q read() / write() a un FD tancat retorni -1 en comptes de petar el programa
 
     Stock *productes = NULL;
  
