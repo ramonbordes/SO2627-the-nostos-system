@@ -75,17 +75,16 @@ int COMM_recvFrame(int fd, COMM_Message *msg) {
 
     int bytes = read(fd, serial, COMM_FRAME_LEN);
     if (bytes <= 0) return bytes;
-    if (bytes != COMM_FRAME_LEN) return -1;
 
     memset(msg, 0, sizeof(COMM_Message));
     msg->type = serial[0];
     msg->flags = serial[1];
     msg->data_len = (int)serial[2];
 
-    if (msg->data_len < COMM_DATA_LEN) msg->data_len = COMM_DATA_LEN;
+    if (msg->data_len > COMM_DATA_LEN) msg->data_len = COMM_DATA_LEN;
     memcpy(msg->data, serial + COMM_HEADER_LEN, msg->data_len);
     msg->data[msg->data_len] = '\0';
-    
+
     return bytes;
 }
 
