@@ -39,12 +39,12 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
         return 0;
     }
     lseek(f, 0, SEEK_SET);
-    off_t file_size = lseek(f, 0, SEEK_END);    // Mira la mida del fitxer
+    int file_size = lseek(f, 0, SEEK_END);    // Mira la mida del fitxer
 
     print("EEEEEnviooo headerrrrr\n");//debug
 
     // {OBJECT|DELIVERY|SIGNED|CLAIM}&<FileName>&<FileSize>&<md5sum>
-    asprintf(&buffer, "%s&%s&%ld&%s", tag, filename, file_size, md5);
+    asprintf(&buffer, "%s&%s&%d&%s", tag, filename, file_size, md5);
     COMM_sendMessage(fd, COMM_FILE_HEADER, flags, buffer);  // flags: 0x00 o 0x80
     free(filename);
     print(buffer);//debug
@@ -63,14 +63,19 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
     // dades en blocs de 253
     lseek(f, 0, SEEK_SET);  // torna l'offset al comencament
     uint8_t *bloc = malloc(sizeof(uint8_t) * COMM_MAX_DATA);
-    ssize_t bytes_sent = 0;
-    do {
-        ssize_t bytes_read = read(f, bloc, COMM_MAX_DATA);
-        COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, bytes_read);  // 0x02 | 0x80 -> 0xA0
-        bytes_sent += bytes_read;
-    } while (bytes_sent < (ssize_t)file_size);
+
+    int bytes_read;
+    while ((bytes_read = read(f, bloc, COMM_MAX_DATA)) > 0) {
+        if (COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, bytes_read) <= 0) {
+            close(f);
+            free(bloc);
+            return 0;
+        }
+    }
+    // bytes_read == 0 --> EOF (-1 si error)
     close(f);
     free(bloc);
+    if (bytes_read < 0) return 0;
 
     //ACK
     if (COMM_recieveMsg(fd, &msg) <= 0 || msg.type != COMM_FILE_ACK) return 0;
@@ -103,6 +108,7 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
 
     int f = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (f < 0) {
+        print("CACA can't open\n");//debug
         COMM_sendMessage(fd, COMM_FILE_READY, COMM_RESPONSE_ERR, "CANNOT_CREATE_FILE");
         UTILS_freeStrings(tok, n_tok);
         free(filename);

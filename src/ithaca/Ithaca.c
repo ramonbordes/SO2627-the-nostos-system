@@ -445,7 +445,7 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
 
     // tanca el viatge i envia la recompensa
     v->estat = ESTAT_COMPLETAT;
-    registrar_viatge(voyage_id, odyseus, ESTAT_COMPLETAT);
+    registrar_viatge(voyage_id, odyseus, ESTAT_COMPLETAT);  // TODO BORRAR
     dada->viatge_assigned = 0;
     dada->id_voyage_assigned = -1;
     int reward = v->reward;

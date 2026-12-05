@@ -199,20 +199,19 @@ int loadConfig(int fd, OdysseusConfig *config) {
     initConfig(config);
 
     // file path
-    config->files_path = UTILS_read_until(fd, '\n');
-    if (config->files_path == NULL) {
-        return 0;
-    }
+    buffer = UTILS_read_until(fd, '\n');
+    if (buffer == NULL) return 0;
+    config->files_path = UTILS_trimString(buffer);
+    if (config->files_path == NULL) return 0;
+
     // Nom
     config->name = UTILS_read_until(fd, ' ');
-    if (config->name == NULL) {
-        return 0;
-    }
+    if (config->name == NULL) return 0;
+
     // IP i PORT Ithaca
     config->ithaca_ip = UTILS_read_until(fd, ' ');
-    if (config->ithaca_ip == NULL) {
-        return 0;
-    }
+    if (config->ithaca_ip == NULL) return 0;
+    
     buffer = UTILS_read_until(fd, '\n');
     if (buffer == NULL) {
         return 0;
@@ -230,9 +229,8 @@ int loadConfig(int fd, OdysseusConfig *config) {
 
     // IP i PORT Aeaea
     config->aeaea_ip = UTILS_read_until(fd, ' ');
-    if (config->aeaea_ip == NULL) {
-        return 0;
-    } 
+    if (config->aeaea_ip == NULL) return 0;
+    
     buffer = UTILS_read_until(fd, '\n');
     if (buffer == NULL) {
         return 0;
@@ -455,10 +453,10 @@ int acceptVoyage(Connection *conn, int voyage_id, VOY_Voyage *voyage, char *file
     COMM_Message msg;
 
     asprintf(&buf, "%d", voyage_id);
-    COMM_sendMessage(conn->fd, COMM_ACCEPT, 0x00, buf);
+    COMM_sendMessage(conn->fd, COMM_ACCEPT, 0x00, buf); // Envia ACCEPT REQUEST
     free(buf);
 
-    if (COMM_recieveMsg(conn->fd, &msg) <= 0) {
+    if (COMM_recieveMsg(conn->fd, &msg) <= 0) { // Rep ACCEPT RESPONSE
         print(MSG_SOCKET_ERROR);
         connClose(conn);
         return 0;
@@ -881,7 +879,7 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
 
     char *full_path;
     asprintf(&full_path, "%s/%s", files_dir, voyage->obj_filename);
-    if (!TRANSFER_send(conn->fd, buf, TRANS_TAG_DELIVERY, 0x00)) {
+    if (!TRANSFER_send(conn->fd, full_path, TRANS_TAG_DELIVERY, 0x00)) {
         free(full_path);
         print("Object wasn't transferred correctly :/\n");
         return 0;

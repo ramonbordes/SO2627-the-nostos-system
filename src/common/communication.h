@@ -27,12 +27,13 @@
 #define COMM_BUY_MAP 0x14
 #define COMM_DELIVER 0x15
 #define COMM_SAIL 0x16          // marxa d'una illa / tanca controladament
-#define COMM_SEGELAR 0x17       // envia imatge segellada a Ithaca
 // tipus missatges per transferencia fitxers
 #define COMM_FILE_HEADER 0x20
 #define COMM_FILE_READY 0x22
 #define COMM_FILE_DATA 0x21
 #define COMM_FILE_ACK 0x23
+// tipus de missatge d'error
+#define COMM_NACK 0x7F
 
 #define COMM_SERIAL_MSG_LEN 256
 #define COMM_MAX_DATA 253
@@ -57,14 +58,6 @@ COMM_Message COMM_initMessage(uint8_t type, uint8_t flags, char *data);
  * @return file descriptor del socket connectat o `-1` en cas d'error
  */
 int COMM_clientConnectSocket(char *ip, int port);
-
-/**
- * Serialitza i Envia un missatge pel File Descriptor especificat
- * @param fd FD al que es vol enviar el missatge
- * @param msg missatge en format de struct `COMM_Message` (sense serialitzar)
- * @return bytes escrits al FD amb èxit. `-1` en cas d'error
- */
-int COMM_sendMsgStruct(int fd, COMM_Message msg);
 
 /**
  * Serialitza i Envia un missatge pel File Descriptor especificat

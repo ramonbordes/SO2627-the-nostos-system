@@ -107,21 +107,7 @@ COMM_Message COMM_deserializeMsg(uint8_t *serial_data) {
     return msg;
 }
 
-/**
- * Serialitza i Envia un missatge pel File Descriptor especificat
- * @param fd FD al que es vol enviar el missatge
- * @param msg struct `COMM_Message` amb el missatge a enviar
- * @return bytes escrits al FD amb èxit. `-1` en cas d'error
- */
-int COMM_sendMsgStruct(int fd, COMM_Message msg) {
-    uint8_t *serial_msg = COMM_serializeMsg(msg);
-    if (serial_msg == NULL) return -1;
-    int bytes_written = write(fd, serial_msg, sizeof(uint8_t) * COMM_SERIAL_MSG_LEN);
-    free(serial_msg);
-    return bytes_written;
-}
-
-/*void debugPrint(COMM_Message msg) {
+/*void COMM_debugPrint(COMM_Message msg) {
     char *buffer;
     asprintf(&buffer, "TYPE: 0x%02x,  FLAGS: 0x%02x, DATA_LEN: %d, DATA: <%s>\n", msg.type, msg.flags, msg.data_len, msg.data);
     print(buffer);
