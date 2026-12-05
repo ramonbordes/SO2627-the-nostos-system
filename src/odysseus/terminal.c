@@ -13,7 +13,7 @@
 
 char *TERM_getCommand() {
     print(PROMPT);
-    return UTILS_read_until(STDIN_FILENO, '\n');
+    return UTILS_readUntil(STDIN_FILENO, '\n');
 }
 
 int TERM_parseCommand(char *cmd, int *count, char ***args) {

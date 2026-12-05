@@ -11,13 +11,13 @@
 #define print(x) write(STDOUT_FILENO, x, strlen(x))
 
 ////////////// colors
-#define RED "\e[31m"
-#define GREEN "\e[32m"
-#define YELLOW "\e[33m"
-#define BLUE "\e[34m"
-#define MAGENTA "\e[35m"
-#define CYAN "\e[36m"
-#define RESET "\e[0m"
+#define RED "\033[31m"
+#define GREEN "\033[32m"
+#define YELLOW "\033[33m"
+#define BLUE "\033[34m"
+#define MAGENTA "\033[35m"
+#define CYAN "\033[36m"
+#define RESET "\033[0m"
 
 /**
  * Llegeix caracters d'un FD fins encontrar un caracter concreto
@@ -25,7 +25,7 @@
  * @param delimiter caracter que marca el final de la lectura
  * @return punter a la cadena llegida (delimitador no inclòs) o NULL (si falla)
  */
-char *UTILS_read_until(int fd, char delimiter);
+char *UTILS_readUntil(int fd, char delimiter);
 
 /**
  * Comprova si una string esta formada exclusivament per nombres enters

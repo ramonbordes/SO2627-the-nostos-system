@@ -199,20 +199,20 @@ int loadConfig(int fd, OdysseusConfig *config) {
     initConfig(config);
 
     // file path
-    buffer = UTILS_read_until(fd, '\n');
+    buffer = UTILS_readUntil(fd, '\n');
     if (buffer == NULL) return 0;
     config->files_path = UTILS_trimString(buffer);
     if (config->files_path == NULL) return 0;
 
     // Nom
-    config->name = UTILS_read_until(fd, ' ');
+    config->name = UTILS_readUntil(fd, ' ');
     if (config->name == NULL) return 0;
 
     // IP i PORT Ithaca
-    config->ithaca_ip = UTILS_read_until(fd, ' ');
+    config->ithaca_ip = UTILS_readUntil(fd, ' ');
     if (config->ithaca_ip == NULL) return 0;
     
-    buffer = UTILS_read_until(fd, '\n');
+    buffer = UTILS_readUntil(fd, '\n');
     if (buffer == NULL) {
         return 0;
     } else {
@@ -228,10 +228,10 @@ int loadConfig(int fd, OdysseusConfig *config) {
     }
 
     // IP i PORT Aeaea
-    config->aeaea_ip = UTILS_read_until(fd, ' ');
+    config->aeaea_ip = UTILS_readUntil(fd, ' ');
     if (config->aeaea_ip == NULL) return 0;
     
-    buffer = UTILS_read_until(fd, '\n');
+    buffer = UTILS_readUntil(fd, '\n');
     if (buffer == NULL) {
         return 0;
     } else {

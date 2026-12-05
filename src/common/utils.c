@@ -15,7 +15,7 @@
  * @param delimiter caracter que marca el final de la lectura
  * @return punter a la cadena llegida (delimitador no inclòs) o NULL (si falla)
  */
-char *UTILS_read_until(int fd, char delimiter){
+char *UTILS_readUntil(int fd, char delimiter){
     int count = 0, bytes_read;
     char aux = delimiter + 1;
     char *buffer = NULL;

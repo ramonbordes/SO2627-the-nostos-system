@@ -12,7 +12,7 @@
 int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
 
     // Llegeix gold
-    char *buf = UTILS_read_until(fd, '\n');
+    char *buf = UTILS_readUntil(fd, '\n');
     if (buf == NULL) return 0;
     char *aux = UTILS_trimString(buf);
     free(buf);
@@ -21,7 +21,7 @@ int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
     free(aux);
 
     // Llegeix # productes
-    buf = UTILS_read_until(fd, '\n');
+    buf = UTILS_readUntil(fd, '\n');
     if (buf == NULL) return 0;
     aux = UTILS_trimString(buf);
     free(buf);
@@ -32,7 +32,7 @@ int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
 
     // Llegeix cada producte
     for (int i = 0; i < stock->product_count; i++) {
-        stock->products[i].name = UTILS_read_until(fd, ' ');
+        stock->products[i].name = UTILS_readUntil(fd, ' ');
         print(stock->products[i].name);//debug
         print(" ");//debug
         if (stock->products[i].name == NULL) {
@@ -41,7 +41,7 @@ int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
             return 0;
         }
 
-        buf = UTILS_read_until(fd, '\n');
+        buf = UTILS_readUntil(fd, '\n');
         print(buf);//debug
         print("\n");
         if (buf == NULL) {
@@ -67,7 +67,7 @@ int STOCK_loadStockFromConfig(char *config_path, STOCK_Stock *stock) {
     // Salta les dades de configuració "irrellevants" (carpeta, nom, IP i Ports Ihtaca i Aeaea)
     lseek(fd, 0, SEEK_SET);
     for (int i = 0; i < 3; i++) {
-        char *buf = UTILS_read_until(fd, '\n');
+        char *buf = UTILS_readUntil(fd, '\n');
         print(buf);//debug
         print("\n");
         if (buf == NULL) {

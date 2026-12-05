@@ -247,7 +247,7 @@ NAV_Map NAV_loadMap(char *saved_path) {
 
     char *line;
     while (1) {
-        line = UTILS_read_until(fd, '\n');
+        line = UTILS_readUntil(fd, '\n');
         if (line == NULL) break;
 
         int token_count;

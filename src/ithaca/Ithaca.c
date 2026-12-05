@@ -154,19 +154,19 @@ int carrega_config_ithaca(int fd, Ithaca *ithaca) {
     char *temp;
     char *aux;
 
-    temp = UTILS_read_until(fd, '\n');
+    temp = UTILS_readUntil(fd, '\n');
     ithaca->name = UTILS_trimString(temp);
     free(temp);
 
-    temp = UTILS_read_until(fd, '\n');
+    temp = UTILS_readUntil(fd, '\n');
     ithaca->path = UTILS_trimString(temp);
     free(temp);
 
-    temp = UTILS_read_until(fd, ' ');
+    temp = UTILS_readUntil(fd, ' ');
     ithaca->ip = UTILS_trimString(temp);
     free(temp);
 
-    temp = UTILS_read_until(fd, '\n');
+    temp = UTILS_readUntil(fd, '\n');
     if (temp == NULL) {
         return 0;
     }
@@ -197,14 +197,14 @@ int carrega_viajes(int fd, Voyage **voyages) {
 
     while (1) {
         Voyage aux;
-        temp = UTILS_read_until(fd, ' ');
+        temp = UTILS_readUntil(fd, ' ');
         if (temp == NULL) {
             break;
         } else {
             aux.object = temp;
-            aux.file = UTILS_read_until(fd, ' ');
-            aux.destination = UTILS_read_until(fd, ' ');
-            temp = UTILS_read_until(fd, '\n');
+            aux.file = UTILS_readUntil(fd, ' ');
+            aux.destination = UTILS_readUntil(fd, ' ');
+            temp = UTILS_readUntil(fd, '\n');
             if (temp == NULL) {
                 print("Error reading voyages file!\n");
                 free(aux.object);

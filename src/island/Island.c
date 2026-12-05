@@ -214,19 +214,19 @@ int load_island_config(char *island_filename, Island *island) {
         return 0;
     }
 
-    char *temp = UTILS_read_until(fd_island, '\n');
+    char *temp = UTILS_readUntil(fd_island, '\n');
     island->nom = UTILS_trimString(temp);
     free(temp);
 
-    temp = UTILS_read_until(fd_island, '\n');
+    temp = UTILS_readUntil(fd_island, '\n');
     island->files_dir = UTILS_trimString(temp);
     free(temp);
 
-    temp = UTILS_read_until(fd_island, ' ');
+    temp = UTILS_readUntil(fd_island, ' ');
     island->ip = UTILS_trimString(temp);
     free(temp);
 
-    temp = UTILS_read_until(fd_island, '\n');
+    temp = UTILS_readUntil(fd_island, '\n');
     char *aux = UTILS_trimString(temp);
     free(temp);
     if(aux == NULL){
@@ -236,7 +236,7 @@ int load_island_config(char *island_filename, Island *island) {
         free(aux);
     }
 
-    temp = UTILS_read_until(fd_island, '\n');
+    temp = UTILS_readUntil(fd_island, '\n');
     aux = UTILS_trimString(temp);
     free(temp);
     if (aux == NULL) {
@@ -246,7 +246,7 @@ int load_island_config(char *island_filename, Island *island) {
         free(aux);
     }
 
-    temp = UTILS_read_until(fd_island, '\n'); //llegir ----ROUTES----
+    temp = UTILS_readUntil(fd_island, '\n'); //llegir ----ROUTES----
     free(temp);
     
     island->total_routes = 0;
@@ -259,7 +259,7 @@ int load_island_config(char *island_filename, Island *island) {
 
     while (1) {
         Route r;
-        temp = UTILS_read_until(fd_island, '\n');
+        temp = UTILS_readUntil(fd_island, '\n');
         if (temp == NULL) break;
 
         char *line = UTILS_trimString(temp);
