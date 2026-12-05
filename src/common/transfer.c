@@ -17,7 +17,6 @@
  * @return 1 si OK, 0 si error.
  */
 int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
-    usleep(1000);//MIAU
     COMM_Message msg;
     char *buffer;
 
@@ -76,7 +75,7 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
         close(f);
         return 0;
     }
-
+    usleep(1000);//MIAU
     int bytes_read;
     while ((bytes_read = read(f, bloc, COMM_DATA_LEN)) > 0) {
         if (COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, bytes_read) <= 0) {
@@ -103,7 +102,6 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
  * @return el filename (cal free) o NULL si error.
  */
 char *TRANSFER_recv(int fd, char *dir, char *tag) {
-    usleep(1000);//MIAU
     COMM_Message msg;
 
     uint8_t expect_header_flgs = (!strcmp(tag, TRANS_TAG_OBJECT) || !strcmp(tag, TRANS_TAG_SIGNED)) ? COMM_RESPONSE : COMM_REQUEST;
@@ -157,6 +155,7 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
         return NULL;
     }
 
+    usleep(1000);//MIAU
     //dades
     long rebuts = 0;
     while (rebuts < mida && COMM_recieveMsg(fd, &msg) > 0 && msg.type == COMM_FILE_DATA && msg.flags == expect_data_flgs && msg.data_len > 0) {

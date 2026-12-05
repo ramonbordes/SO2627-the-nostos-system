@@ -83,6 +83,45 @@ vScheria: island/Island
 vThrinacia: island/Island
 	cd island/ && mkdir -p data/thrinacia_files && valgrind --leak-check=full --track-origins=yes --show-leak-kinds=all ./Island config/thrinacia.dat data/Thrinacia.db
 
+########## per fer proves sense valgrind ###############
+
+### Ithaca ###
+Ithaca: ithaca/Ithaca
+	cd ithaca/ && ./Ithaca config/ithaca.dat config/voyages.dat
+
+### processos Odysseus ###
+Polyphemus: odysseus/Odysseus
+	cd odysseus/ && mkdir -p data/polyphemus_files && ./Odysseus config/polyphemus.dat
+
+Telemachus: odysseus/Odysseus
+	cd odysseus/ && mkdir -p data/telemachus_files && ./Odysseus config/telemachus.dat
+
+Penelope: odysseus/Odysseus
+	cd odysseus/ && mkdir -p data/penelope_files && ./Odysseus config/penelope.dat
+
+Eumaeus: odysseus/Odysseus
+	cd odysseus/ && mkdir -p data/eumaeus_files && ./Odysseus config/eumaeus.dat
+
+### processos Island ###
+Aeaea: island/Island
+	cd island/ && mkdir -p data/aeaea_files && ./Island config/aeaea.dat data/Aeaea.db
+
+Aeolia: island/Island
+	cd island/ && mkdir -p data/aeolia_files && ./Island config/aeolia.dat data/Aeolia.db
+
+Ismarus: island/Island
+	cd island/ && mkdir -p data/ismarus_files && ./Island config/ismarus.dat data/Ismarus.db
+
+Ogygia: island/Island
+	cd island/ && mkdir -p data/ogygia_files && ./Island config/ogygia.dat data/Ogygia.db
+
+Scheria: island/Island
+	cd island/ && mkdir -p data/scheria_files && ./Island config/scheria.dat data/Scheria.db
+
+Thrinacia: island/Island
+	cd island/ && mkdir -p data/thrinacia_files && ./Island config/thrinacia.dat data/Thrinacia.db
+
+
 ### cleans ###
 cleanO:
 	rm -f src/obj/*.o
