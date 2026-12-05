@@ -76,12 +76,17 @@ char **UTILS_splitString(char *str, int *count, char delimitador);
  */
 void UTILS_freeStrings(char **strings, int count);
 
-int UTILS_crea_directori(char *dir);
+/**
+ * Crea un directori executant la comanda mkdir amb fork + exec.
+ * @param dir_path path del directori a crear.
+ * @return `1` si el directori existeix o s'ha creat correctament, `0` si hi ha error.
+ */
+int UTILS_crea_directori(char *dir_path);
 
 /**
- * @Purpose: Calcula l'MD5 d'un fitxer.
- * @Parameters: path = ruta del fitxer.
- * @Return: Cadena de 32 caràcters o NULL si hi ha error.
+ * Calcula l'MD5 d'un fitxer.
+ * @param path ruta del fitxer.
+ * @return Cadena de 32 caràcters o NULL si hi ha error.
  */
 char *UTILS_md5Checksum(char *path);
 

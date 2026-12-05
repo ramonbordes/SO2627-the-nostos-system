@@ -19,7 +19,10 @@
 #include "../lib/sphragis.h"
 #include "../common/communication.h"
 #include "../common/transfer.h"
+
 #define MAX_CONN 10
+
+#define DIR_CLAIMS_PATH "./claims"
 
 #define MSG_CONNECTED       ">>> %s connected to Ithaca.\n"
 #define MSG_LIST_RQ         ">>> %s requested available voyages.\n"
@@ -63,7 +66,6 @@ typedef struct {
     char *odysseus;         // nom de l'Odysseus que té assignat el viatge
 } Voyage;
 
-
 typedef struct {    
     int client_fd;              // descriptor del client
     Voyage *voyages;            // array de viatges disponibles
@@ -71,7 +73,6 @@ typedef struct {
     int viatge_assigned;        // 1 si hi ha un viatge assignat, 0 altrament
     int id_voyage_assigned;     // id del viatge assignat
     char *path;                 // directori dels objectes
-    char *dir_claims;           // directori on es guarden les trames segellades rebudes
 } OdysseusData;
 
 // vars globals
@@ -393,7 +394,7 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
     char *buffer;
 
     // rep la imatge segellada
-    char *filename = TRANSFER_recv(dada->client_fd, dada->dir_claims, TRANS_TAG_CLAIM);
+    char *filename = TRANSFER_recv(dada->client_fd, DIR_CLAIMS_PATH, TRANS_TAG_CLAIM);
     if (filename == NULL) {
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Sealed object transfer failed.");
         return;
@@ -429,9 +430,9 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
         return;
     }
 
-    // comprova el glif sobre la ruta completa dins dir_claims
+    // Comprova si té el glif d la illa
     char *full_path;
-    asprintf(&full_path, "%s/%s", dada->dir_claims, filename);
+    asprintf(&full_path, "%s/%s", DIR_CLAIMS_PATH, filename);
     int has_glyph = SPHRAGIS_has_glyph(v->destination, full_path);
     free(full_path);
     free(filename);
@@ -692,9 +693,7 @@ int main(int argc, char **argv) {
     print("Waiting for Odysseus...\n");
 
     // crear directori claims
-    char *dir_claims;
-    asprintf(&dir_claims, "%s/claims", ithaca.path);
-    UTILS_crea_directori(dir_claims);
+    UTILS_crea_directori(DIR_CLAIMS_PATH);
 
    // passar el ip i port de la config 
     listen_fd = COMM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);
@@ -703,7 +702,6 @@ int main(int argc, char **argv) {
         free(ithaca.name);
         free(ithaca.path);
         free(ithaca.ip);
-        free(dir_claims);
         allibera_viatges(voyages, voyages_count);
         return 1;
     }
@@ -728,7 +726,6 @@ int main(int argc, char **argv) {
         odyseus_data->viatge_assigned = 0;
         odyseus_data->id_voyage_assigned = -1;
         odyseus_data->path = ithaca.path;
-        odyseus_data->dir_claims = dir_claims;
         
         pthread_t client_thread;
         if (pthread_create(&client_thread, NULL, atendre_odysseus, odyseus_data) != 0) {
@@ -753,7 +750,6 @@ int main(int argc, char **argv) {
     free(ithaca.name);
     free(ithaca.path);
     free(ithaca.ip);
-    free(dir_claims);
     allibera_viatges(voyages, voyages_count);
 
     for (int i = 0; i < MAX_CONN; i++) {

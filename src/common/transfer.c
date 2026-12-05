@@ -21,6 +21,7 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
     COMM_Message msg;
     char *buffer;
 
+    print("ENTROOOOOO md5\n");//debug
     char *md5 = UTILS_md5Checksum(path);
     if (md5 == NULL) return 0;
 
@@ -40,10 +41,14 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
     lseek(f, 0, SEEK_SET);
     off_t file_size = lseek(f, 0, SEEK_END);    // Mira la mida del fitxer
 
+    print("EEEEEnviooo headerrrrr\n");//debug
+
     // {OBJECT|DELIVERY|SIGNED|CLAIM}&<FileName>&<FileSize>&<md5sum>
     asprintf(&buffer, "%s&%s&%ld&%s", tag, filename, file_size, md5);
     COMM_sendMessage(fd, COMM_FILE_HEADER, flags, buffer);  // flags: 0x00 o 0x80
     free(filename);
+    print(buffer);//debug
+    print("\n");  //debug
     free(buffer);
     free(md5);
 
@@ -52,6 +57,8 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
         close(f);
         return 0;
     }
+
+    print("Rebuuuuuut ready\n");//debug
 
     // dades en blocs de 253
     lseek(f, 0, SEEK_SET);  // torna l'offset al comencament
