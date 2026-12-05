@@ -75,7 +75,7 @@ int TRANSFER_send(int fd, char *path, char *tag, uint8_t flags) {
         close(f);
         return 0;
     }
-    usleep(1000);//MIAU
+    
     int bytes_read;
     while ((bytes_read = read(f, bloc, COMM_DATA_LEN)) > 0) {
         if (COMM_sendMessageLen(fd, COMM_FILE_DATA, COMM_BINARY | flags, bloc, bytes_read) <= 0) {
