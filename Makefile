@@ -1,4 +1,4 @@
-all: odysseus/Odysseus ithaca/Ithaca island/Island
+all: dirs odysseus/Odysseus ithaca/Ithaca island/Island
 
 odysseus/Odysseus: src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o src/obj/voyage.o
 	gcc src/obj/Odysseus.o src/lib/sphragis.o src/obj/utils.o src/obj/communication.o src/obj/terminal.o src/obj/navigation.o src/obj/market.o src/obj/transfer.o src/obj/stock.o src/obj/voyage.o -o odysseus/Odysseus -g -Wall -Wextra
@@ -121,6 +121,13 @@ Scheria: island/Island
 Thrinacia: island/Island
 	cd island/ && mkdir -p data/thrinacia_files && ./Island config/thrinacia.dat data/Thrinacia.db
 
+
+### crear directoris imprescindibles ###
+dirs:
+	mkdir -p src/obj/
+	mkdir -p odysseus/data && cd odysseus/data && mkdir -p eumaeus_files penelope_files polyphemus_files telemachus_files
+	mkdir -p island/data && cd island/data && mkdir -p aeaea_files aeolia_files ismarus_files ogygia_files scheria_files thrinacia_files
+	mkdir -p ithaca/objects
 
 ### cleans ###
 cleanO:

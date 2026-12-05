@@ -3,62 +3,61 @@
 Projecte de Sistemes Operatius del curs 2026/27. El sistema modela el viatge
 d'Ulisses mitjançant tres tipus de processos:
 
-- **Odysseus**: procés interactiu que representa el vaixell i permet introduir
+* **Odysseus**: procés interactiu que representa el vaixell i permet introduir
   ordres.
-- **Island**: procés que representa una illa, el seu estoc i les rutes
+* **Island**: procés que representa una illa, el seu estoc i les rutes
   disponibles.
-- **Ithaca**: procés que gestiona els viatges i les recompenses disponibles.
+* **Ithaca**: procés que gestiona els viatges i les recompenses disponibles.
 
 ## Autors
 
-- Ona Brusi i Casadevall
-- Ramon Bordes Margalet
+* Ona Brusi i Casadevall
+* Ramon Bordes Margalet
 
 ## Estructura del projecte
 
 ```text
 .
-├── config/
-│   ├── island/       Configuració de les illes
-│   ├── ithaca/       Configuració d'Ithaca i dels viatges
-│   └── odysseus/     Configuració dels vaixells
+├── island/
+│   ├── config/
+│   │   ├── island.dat
+│   │   └── ...
+│   └── data/
+│       ├── island_files/
+│       ├── ...
+│       │   
+│       ├── Island.db
+│       └── ...
+├── ithaca
+│   ├── config/
+│   │   ├── ithaca.dat
+│   │   └── voyages.dat
+│   └── objects/
+├── odysseus/
+│   ├── config/
+│   │   ├── odysseus.dat
+│   │   └── ...
+│   └── data/
+│       ├── odysseus_files/       
+│       │  └── stock.dat          fitxers de persistència
+│       └── ...
 ├── src/
-│   ├── common/       Funcions comunes
-│   ├── island/       Implementació del procés Island
-│   ├── ithaca/       Implementació i utilitats d'Ithaca
-│   ├── lib/          Llibreries i objectes auxiliars
-│   └── odysseus/     Implementació del procés Odysseus
+│   ├── common/                   mòduls comuns
+│   ├── lib/                      SPHRAGIS
+│   ├── island/                   procés Island
+│   ├── ithaca/                   procés Ithaca
+│   └── odysseus/                 procés Odysseus
+├── .gitignore
 ├── Makefile
 └── README.md
 ```
-
-## Requisits
-
-- Linux o un altre sistema amb eines POSIX.
-- `gcc`, `make` i `md5sum`.
-- Valgrind és opcional i només cal per a la comprovació de memòria.
-- Les direccions IP i els ports dels fitxers de configuració han de ser
-  accessibles des dels equips que executaran els processos.
-
-## Distribució dels processos
-
-| Procés | Fitxer de configuració | Fitxers de dades | Exemple |
-| --- | --- | --- | --- |
-| Odysseus | `config/odysseus/<vaixell>.dat` | `files_path` indicat dins la configuració | `./Odysseus config/odysseus/polyphemus.dat` |
-| Island | `config/island/<illa>.dat` | Fitxer binari d'estoc passat com a segon argument | `./Island config/island/aeaea.dat <stock.db>` |
-| Ithaca | `config/ithaca/ithaca.dat` i `config/ithaca/voyages.dat` | Objectes indicats a `voyages.dat` i directoris creats per Ithaca | `./Ithaca config/ithaca/ithaca.dat config/ithaca/voyages.dat` |
-
-Cada procés s'executa en un terminal independent i a la màquina que tingui
-l'adreça configurada per a aquest procés. L'IP i el port de cada component
-són autoritats a partir dels fitxers de `config/`; els processos han de poder
-connectar-se entre les màquines per aquests ports.
 
 ## Configuració
 
 ### Odysseus
 
 Els fitxers de configuració d'Odysseus es troben a
-`config/odysseus/`. El format és:
+`./odysseus/config/`. El format és:
 
 ```text
 <path on guardarà fixters>
@@ -70,7 +69,7 @@ Els fitxers de configuració d'Odysseus es troben a
 ...
 ```
 
-Exemple d'un fitxer `config/odysseus/polyphemus.dat`:
+Exemple (`odysseus/config/polyphemus.dat`).
 
 ```text
 ./data/odysseus/polyphemus_files
@@ -84,7 +83,7 @@ DriedFigs 60
 
 ### Island
 
-Els fitxers de configuració de les illes es troben a `config/island/`. El
+Els fitxers de configuració de les illes es troben a `./island/config`. El
 format és:
 
 ```text
@@ -97,7 +96,7 @@ format és:
 ...
 ```
 
-Exemple (`config/island/aeaea.dat`):
+Exemple (`island/config/aeaea.dat`).
 
 ```text
 Aeaea
@@ -110,12 +109,12 @@ Ismarus 172.16.214.21 8058
 Scheria 172.16.214.21 8059
 ```
 
-El fitxer d'estoc (`stock.db`) és un fitxer binari amb els registres
+El fitxer d'estoc (`island/data/Stock.db`) és un fitxer binari amb els registres
 d'estoc que llegeix el procés Island.
 
 ### Ithaca
 
-Ithaca utilitza dos fitxers dins de `config/ithaca/`.
+Ithaca utilitza dos fitxers dins de `./ithaca/config/`.
 
 `ithaca.dat`:
 
@@ -128,14 +127,8 @@ Ithaca utilitza dos fitxers dins de `config/ithaca/`.
 `voyages.dat`:
 
 ```text
-<objecte> <fitxer> <destinació> <recompensa>
+<NomObjecte> <fitxer> <destinació> <recompensa>
 ...
-```
-
-Exemple:
-
-```text
-AeolusBagOfWinds objects/aeolus_bag_of_winds.png Scheria 1150
 ```
 
 ## Compilació
