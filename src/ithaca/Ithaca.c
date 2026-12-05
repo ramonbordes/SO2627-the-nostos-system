@@ -91,7 +91,7 @@ char *connected_names[MAX_CONN] = {NULL};
  * @Parameters: name = nom a comprovar.
  * @Return: 1 si el nom està connectat o 0 si no ho està.
  */
-int name_is_connected(char *name) {
+int nameIsConnected(char *name) {
     for (int i = 0; i < MAX_CONN; i++) {
         if (connected_names[i] != NULL && strcmp(connected_names[i], name) == 0) {
             return 1;
@@ -105,7 +105,7 @@ int name_is_connected(char *name) {
  * @Parameters: name = nom de l'Odysseus.
  * @Return: 1 si s'ha afegit correctament o 0 si no hi ha espai o memòria.
  */
-int add_connected_name(char *name) {
+int addConnectedName(char *name) {
     for (int i = 0; i < MAX_CONN; i++) {
         if (connected_names[i] == NULL) {
             connected_names[i] = strdup(name);
@@ -120,7 +120,7 @@ int add_connected_name(char *name) {
  * @Parameters: name = nom de l'Odysseus a eliminar.
  * @Return: No retorna cap valor.
  */
-void remove_connected_name(char *name) {
+void removeConnectedName(char *name) {
     for (int i = 0; i < MAX_CONN; i++) {
         if (connected_names[i] != NULL && strcmp(connected_names[i], name) == 0) {
             free(connected_names[i]);
@@ -150,7 +150,7 @@ void handleCtrlC() {
  * @param ithaca estructura on es desa la configuració llegida.
  * @return 1 si tot ok, 0 altrament
  */
-int carrega_config_ithaca(int fd, Ithaca *ithaca) {
+int carregaConfigIthaca(int fd, Ithaca *ithaca) {
     char *temp;
     char *aux;
 
@@ -189,7 +189,7 @@ int carrega_config_ithaca(int fd, Ithaca *ithaca) {
  * @param voyages array de viatges llegits.
  * @return nombre de viatges llegits.
  */
-int carrega_viajes(int fd, Voyage **voyages) {
+int carregaViatges(int fd, Voyage **voyages) {
     *voyages = NULL;
     int count = 0;
     //<OBJECT> <FILE> <DESTINATION> <REWARD>
@@ -230,7 +230,7 @@ int carrega_viajes(int fd, Voyage **voyages) {
  * @Parameters: voyages = array de viatges; count = nombre de viatges.
  * @Return: No retorna cap valor.
  */
-void allibera_viatges(Voyage *voyages, int count) {
+void alliberaViatges(Voyage *voyages, int count) {
     for (int i = 0; i < count; i++) {
         free(voyages[i].object);
         free(voyages[i].file);
@@ -245,7 +245,7 @@ void allibera_viatges(Voyage *voyages, int count) {
  * @Parameters: dada = dades de l'Odysseus i els viatges.
  * @Return: No retorna cap valor.
  */
-void llista_viajes(OdysseusData *dada) {
+void llistaViatges(OdysseusData *dada) {
     char *buffer;
     int disponibles = 0;
     int index = 1;
@@ -278,7 +278,7 @@ void llista_viajes(OdysseusData *dada) {
  *              del viatge rebut; odyseus = nom de l'Odysseus.
  * @Return: 1 si l'assignació és correcta o 0 si no és vàlida.
  */
-int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
+int assignarViatge(OdysseusData *dada, char *dades, char *odyseus) {
    
     char *buffer;
     //mirar que siguiu un enter
@@ -336,7 +336,7 @@ int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
  * @Parameters: dada = dades de l'Odysseus; voyage_id = viatge assignat.
  * @Return: No retorna cap valor.
  */
-void envia_objecte(OdysseusData *dada, int voyage_id) {
+void enviaObjecte(OdysseusData *dada, int voyage_id) {
     pthread_mutex_lock(&mutex_voyages);
     char *nom_fitxer = strdup(dada->voyages[voyage_id].file);
     char *nom_objecte = strdup(dada->voyages[voyage_id].object);
@@ -369,7 +369,7 @@ void envia_objecte(OdysseusData *dada, int voyage_id) {
  *              odyseus = nom de l'Odysseus.
  * @Return: No retorna cap valor.
  */
-void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
+void claimVoyage(OdysseusData *dada, char *dades, char *odyseus) {
     char *buffer;
 
     // rep la imatge segellada
@@ -439,7 +439,7 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
  * @Parameters: arg = punter a les dades del client.
  * @Return: No retorna cap valor.
  */
-void *atendre_odysseus(void *arg) {
+void *atendreOdysseus(void *arg) {
     OdysseusData *odyseus_data = (OdysseusData *)arg;
     int client_fd = odyseus_data->client_fd;
     int estat_odyseus = DISCONNECTED;
@@ -484,9 +484,9 @@ void *atendre_odysseus(void *arg) {
                     odyseus_actual = strndup((char *)msg_rebut.data, msg_rebut.data_len);
 
                     pthread_mutex_lock(&mutex_voyages);
-                    int duplicate_name = name_is_connected(odyseus_actual);
+                    int duplicate_name = nameIsConnected(odyseus_actual);
                     if (!duplicate_name) {
-                        add_connected_name(odyseus_actual);
+                        addConnectedName(odyseus_actual);
                         for (int i = 0; i < odyseus_data->voyages_count; i++) {
                             Voyage *v = &odyseus_data->voyages[i];
                             if (v->estat == ESTAT_ASSIGNAT && v->odysseus != NULL && strcmp(v->odysseus, odyseus_actual) == 0) {
@@ -536,7 +536,7 @@ void *atendre_odysseus(void *arg) {
                     asprintf(&buffer, MSG_LIST_RQ, odyseus_actual);
                     print(buffer);
                     free(buffer);
-                    llista_viajes(odyseus_data);
+                    llistaViatges(odyseus_data);
 
                     pthread_mutex_unlock(&mutex_voyages);
                 } else {
@@ -550,11 +550,11 @@ void *atendre_odysseus(void *arg) {
             case COMM_ACCEPT:
                 if (estat_odyseus == CONNECTED) {
                    pthread_mutex_lock(&mutex_voyages);
-                    int id = assignar_viatge(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
+                    int id = assignarViatge(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
                     pthread_mutex_unlock(&mutex_voyages);
                     // despres del accept enviem el objecte
                     if (id >= 0) {
-                        envia_objecte(odyseus_data, id);
+                        enviaObjecte(odyseus_data, id);
                     }
                 } else {
                     print("[DEBUG] Odysseus is not connected. Cannot accept voyage.\n");
@@ -581,7 +581,7 @@ void *atendre_odysseus(void *arg) {
                 break;
             case COMM_CLAIM:
                 if (estat_odyseus == CONNECTED) {
-                    claim_voyage(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
+                    claimVoyage(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
                 } else {
                     asprintf(&buffer, "[DEBUG] Odysseus is not connected. Cannot claim voyage.\n");
                     print(buffer);
@@ -600,7 +600,7 @@ void *atendre_odysseus(void *arg) {
     close(client_fd);
     if (odyseus_actual != NULL) {
         pthread_mutex_lock(&mutex_voyages);
-        remove_connected_name(odyseus_actual);
+        removeConnectedName(odyseus_actual);
         pthread_mutex_unlock(&mutex_voyages);
     }
     free(odyseus_actual);
@@ -640,7 +640,7 @@ int main(int argc, char **argv) {
         free(buffer);
         return 1;
     }
-    if (!carrega_config_ithaca(fd, &ithaca)) {
+    if (!carregaConfigIthaca(fd, &ithaca)) {
         asprintf(&buffer, "Error reading config file!\n");
         print(buffer);
         free(buffer);
@@ -661,7 +661,7 @@ int main(int argc, char **argv) {
         free(ithaca.ip);
         return 1;
     }
-    int voyages_count = carrega_viajes(fd, &voyages);
+    int voyages_count = carregaViatges(fd, &voyages);
     close(fd);
 
 
@@ -680,7 +680,7 @@ int main(int argc, char **argv) {
         free(ithaca.name);
         free(ithaca.path);
         free(ithaca.ip);
-        allibera_viatges(voyages, voyages_count);
+        alliberaViatges(voyages, voyages_count);
         return 1;
     }
 
@@ -706,7 +706,7 @@ int main(int argc, char **argv) {
         odyseus_data->path = ithaca.path;
         
         pthread_t client_thread;
-        if (pthread_create(&client_thread, NULL, atendre_odysseus, odyseus_data) != 0) {
+        if (pthread_create(&client_thread, NULL, atendreOdysseus, odyseus_data) != 0) {
             close(clientFD);
             free(odyseus_data);
             print("Error creating client thread.\n");
@@ -728,7 +728,7 @@ int main(int argc, char **argv) {
     free(ithaca.name);
     free(ithaca.path);
     free(ithaca.ip);
-    allibera_viatges(voyages, voyages_count);
+    alliberaViatges(voyages, voyages_count);
 
     for (int i = 0; i < MAX_CONN; i++) {
         free(connected_names[i]);

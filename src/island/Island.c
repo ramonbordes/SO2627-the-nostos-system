@@ -105,7 +105,7 @@ pthread_mutex_t mutex_market = PTHREAD_MUTEX_INITIALIZER;
  * @Return: 1 si el fitxer s'ha llegit correctament o 0 si no es pot obrir
  *          o hi ha un error de lectura.
  */
-int llegir_fitxer_stock(char *filename, Stock **productes, int *total_productes) {
+int llegirFitxerStock(char *filename, Stock **productes, int *total_productes) {
     int fd_stock = open(filename, O_RDONLY);
     if (fd_stock == -1) {
         return 0;
@@ -176,7 +176,7 @@ void editFitxerStock(Stock producte) {
  *              conegudes que s'utilitzen per validar les rutes.
  * @Return: No retorna cap valor.
  */
-void  edit_island_config(Island *island, SPHRAGIS_Island *island_comprovacio){
+void editIslandConfig(Island *island, SPHRAGIS_Island *island_comprovacio){
 
     for(int i = 0; i < island->total_routes; i++){
         int trobat = 0;
@@ -207,7 +207,7 @@ void  edit_island_config(Island *island, SPHRAGIS_Island *island_comprovacio){
  *              estructura on es desa la configuració llegida.
  * @Return: 1 si la configuració s'ha carregat o 0 si no es pot obrir.
  */
-int load_island_config(char *island_filename, Island *island) {
+int loadIslandConfig(char *island_filename, Island *island) {
     
     int fd_island = open(island_filename, O_RDONLY);
     if (fd_island < 0) {
@@ -307,7 +307,7 @@ int load_island_config(char *island_filename, Island *island) {
     close(fd_island);
     
     if (SPHRAGIS_filter_island_configuration(&island_comprovacio) != island->total_routes) {
-       edit_island_config(island, &island_comprovacio);   
+       editIslandConfig(island, &island_comprovacio);   
     }
 
 
@@ -336,7 +336,7 @@ void handleCtrlC() {
  *              total_productes = nombre de productes.
  * @Return: No retorna cap valor.
  */
-void llistar_market(int client_fd, Stock *productes, int total_productes) {
+void llistarMarket(int client_fd, Stock *productes, int total_productes) {
     char *buffer;
     int index = 0;
     //Amb FLAGS 0x80: <Index>&<Total>&<Product>&<Amount>&<Price
@@ -363,7 +363,7 @@ void llistar_market(int client_fd, Stock *productes, int total_productes) {
  *              odysseus_actual = nom de l'Odysseus.
  * @Return: No retorna cap valor.
  */
-void comprar_producte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
+void comprarProducte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
     char *buffer;
 
     //<Product>&<Amount>
@@ -421,7 +421,7 @@ void comprar_producte(int client_fd, char *dades, Stock *productes, int total_pr
  *              island = configuració de l'illa; nom_odysseus = nom de l'Odysseus.
  * @Return: No retorna cap valor.
  */
-void comprar_mapa(int client_fd, char *dades, Island *island, char *nom_odysseus) {
+void comprarMapa(int client_fd, char *dades, Island *island, char *nom_odysseus) {
     char *buffer;
     if (!UTILS_isInteger(dades) || atoi(dades) != 1) {
         COMM_sendMessage(client_fd, COMM_BUY_MAP, COMM_RESPONSE_ERR, "Only BUY MAP 1 is allowed.");
@@ -447,7 +447,7 @@ void comprar_mapa(int client_fd, char *dades, Island *island, char *nom_odysseus
  * @Parameters: data = dades de l'Odysseus que surt del port.
  * @Return: No retorna cap valor.
  */
-void sortir_del_port(OdysseusData *data){
+void sortirDelPort(OdysseusData *data){
     char *buffer;
     pthread_mutex_lock(&mutex_fifo);
     if (data->estat == CONNECTED && g_vaixells_al_port > 0) {
@@ -487,7 +487,7 @@ void sortir_del_port(OdysseusData *data){
  *              odysseus_actual = nom de l'Odysseus.
  * @Return: No retorna cap valor.
  */
-void vendre_producte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
+void vendreProducte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
     char *buffer;
     int token_count;
     char **tokens = UTILS_splitString(dades, &token_count, '&');
@@ -588,7 +588,7 @@ void entregaObjecte(OdysseusData *data, int voyage_id, char *object_name) {
  * @Parameters: arg = punter a les dades del client.
  * @Return: No retorna cap valor.
  */
-void *atendre_odysseus(void *arg) {
+void *atendreOdysseus(void *arg) {
     OdysseusData *odyseus_data = (OdysseusData *)arg;
     int client_fd = odyseus_data->client_fd;
     Stock *productes = odyseus_data->productes;
@@ -671,7 +671,7 @@ void *atendre_odysseus(void *arg) {
             case COMM_LIST_MARKET:
                 if(estat_odyseus == CONNECTED) {
                     pthread_mutex_lock(&mutex_market);
-                    llistar_market(client_fd, productes, odyseus_data->total_productes);
+                    llistarMarket(client_fd, productes, odyseus_data->total_productes);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
                     print("[DEBUG] Odysseus is not connected. Cannot list market.\n");
@@ -684,7 +684,7 @@ void *atendre_odysseus(void *arg) {
                 if(estat_odyseus == CONNECTED) {
                     pthread_mutex_lock(&mutex_market);
                     buffer = strndup((char *)msg_rebut.data, msg_rebut.data_len);
-                    comprar_producte(client_fd, buffer, productes, odyseus_data->total_productes, odyseus_data->name);
+                    comprarProducte(client_fd, buffer, productes, odyseus_data->total_productes, odyseus_data->name);
                     free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
@@ -697,7 +697,7 @@ void *atendre_odysseus(void *arg) {
                 if(estat_odyseus == CONNECTED) {
                     pthread_mutex_lock(&mutex_market);
                     buffer = strndup((char *)msg_rebut.data, msg_rebut.data_len);
-                    vendre_producte(client_fd, buffer, productes, odyseus_data->total_productes, odyseus_data->name);
+                    vendreProducte(client_fd, buffer, productes, odyseus_data->total_productes, odyseus_data->name);
                     free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
@@ -710,7 +710,7 @@ void *atendre_odysseus(void *arg) {
                 if(estat_odyseus == CONNECTED) {
                     pthread_mutex_lock(&mutex_market);
                     buffer = strndup((char *)msg_rebut.data, msg_rebut.data_len);
-                    comprar_mapa(client_fd, buffer, odyseus_data->island, odyseus_data->name);
+                    comprarMapa(client_fd, buffer, odyseus_data->island, odyseus_data->name);
                     free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
@@ -736,7 +736,7 @@ void *atendre_odysseus(void *arg) {
             
             case COMM_SAIL:
                 if(estat_odyseus != DISCONNECTED) {
-                    sortir_del_port(odyseus_data);
+                    sortirDelPort(odyseus_data);
                     COMM_sendMessage(client_fd, COMM_SAIL, COMM_RESPONSE, "OK");
                     sortir = 1;
                 }
@@ -751,7 +751,7 @@ void *atendre_odysseus(void *arg) {
         }
     }
     //  es desconecti un canviar per el seguent
-    sortir_del_port(odyseus_data);
+    sortirDelPort(odyseus_data);
     close(client_fd);
     free(odyseus_data->name);
     free(odyseus_data);
@@ -764,7 +764,7 @@ void *atendre_odysseus(void *arg) {
  * @Parameters: island = configuració de l'illa; productes = estoc disponible.
  * @Return: No retorna cap valor.
  */
-void alliberar_island(Island *island, Stock *productes) {
+void alliberarIsland(Island *island, Stock *productes) {
     for (int i = 0; i < island->total_routes; i++) {
         free(island->rutes[i].nom);
         free(island->rutes[i].ip);
@@ -804,7 +804,7 @@ int main(int argc, char ** argv){
  
     int total_productes = 0;
     
-    if (llegir_fitxer_stock(g_stock_filename, &productes, &total_productes) == 0) {
+    if (llegirFitxerStock(g_stock_filename, &productes, &total_productes) == 0) {
         asprintf(&buffer, "Cannot open or read stock file '%s'.\n", g_stock_filename);
         print(buffer);
         free(buffer);
@@ -815,7 +815,7 @@ int main(int argc, char ** argv){
     
     Island island;
 
-    if (load_island_config(island_filename, &island) == 0) {
+    if (loadIslandConfig(island_filename, &island) == 0) {
         print("Cannot open island configuration file.\n");
         free(productes);
         return 1;
@@ -851,7 +851,7 @@ int main(int argc, char ** argv){
     listenFD = COMM_openListenConn(island.ip, island.port, max_connexions);
     if (listenFD < 0) {
         FIFO_destroy(g_fifo);
-        alliberar_island(&island, productes);
+        alliberarIsland(&island, productes);
         return 1;
     }
     
@@ -901,7 +901,7 @@ int main(int argc, char ** argv){
             odyseus_data->name = NULL;
             odyseus_data->dir_fitxers = island.files_dir;
 
-            if (pthread_create(&client_thread, NULL, atendre_odysseus, odyseus_data) != 0) {
+            if (pthread_create(&client_thread, NULL, atendreOdysseus, odyseus_data) != 0) {
                 close(clientFD);
                 free(odyseus_data);
                 print("Error creating client thread.\n");
@@ -924,7 +924,7 @@ int main(int argc, char ** argv){
     FIFO_destroy(g_fifo);
     pthread_mutex_destroy(&mutex_fifo);
     pthread_mutex_destroy(&mutex_market);
-    alliberar_island(&island, productes);
+    alliberarIsland(&island, productes);
 
     return 0;
 }
