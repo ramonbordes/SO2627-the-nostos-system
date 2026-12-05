@@ -392,8 +392,7 @@ int exitIsland(int socket_fd, char *island_name) {
         free(buffer);
         return 0;
     }
-
-    close(socket_fd);
+    // el socket es tanca al main amb connClose()
     return 1;
 }
 
@@ -885,6 +884,8 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
     if (!TRANSFER_send(conn->fd, full_path, TRANS_TAG_DELIVERY, 0x00)) {
         free(full_path);
         print("Object wasn't transferred correctly :/\n");
+        print(MSG_SOCKET_ERROR);// TODO cal?
+        connClose(conn);
         return 0;
     }
     free(full_path);
@@ -896,6 +897,8 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
     char *aux_filename = TRANSFER_recv(conn->fd, files_dir, TRANS_TAG_SIGNED);
     if (aux_filename == NULL) {
         print("Error recieving the stamped object :(\n");
+        print(MSG_SOCKET_ERROR);// TODO cal?
+        connClose(conn);
         return 0;
     }
     print(MSG_STAMP_RECIEVED);

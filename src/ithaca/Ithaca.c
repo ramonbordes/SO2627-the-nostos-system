@@ -273,26 +273,6 @@ void llista_viajes(OdysseusData *dada) {
 }
 
 /**
- * @Purpose: Afegeix un viatge i el seu estat al fitxer de registre.
- * @Parameters: id = identificador del viatge; odysseus = nom de l'Odysseus;
- *              estat = estat del viatge.
- * @Return: No retorna cap valor.
- */
-void registrar_viatge(int id, char *odysseus, int estat) {
-    int fd = open(FITXER_REGISTRE, O_WRONLY | O_CREAT | O_APPEND, 0644);
-    if (fd < 0) {
-        print("Error opening voyages_log.txt for writing.\n");
-        return;
-    }
-    char *buffer;
-    //rescriure la linea amb el format: <ID>&<Odysseus>&<ESTAT>\n
-    asprintf(&buffer, "%d&%s&%d\n", id, odysseus, estat);
-    write(fd, buffer, strlen(buffer));
-    free(buffer);
-    close(fd);
-}
-
-/**
  * @Purpose: Assigna un viatge disponible a un Odysseus.
  * @Parameters: dada = dades de l'Odysseus i els viatges; dades = identificador
  *              del viatge rebut; odyseus = nom de l'Odysseus.
@@ -339,7 +319,6 @@ int assignar_viatge(OdysseusData *dada, char *dades, char *odyseus) {
     dada->voyages[voyage_id].estat = ESTAT_ASSIGNAT;
     free(dada->voyages[voyage_id].odysseus);
     dada->voyages[voyage_id].odysseus = strdup(odyseus);
-    registrar_viatge(voyage_id, odyseus, ESTAT_ASSIGNAT);
 
     asprintf(&buffer, MSG_VOYAGE_ASSIGNED, voyage_id, odyseus);
     print(buffer);
@@ -445,7 +424,6 @@ void claim_voyage(OdysseusData *dada, char *dades, char *odyseus) {
 
     // tanca el viatge i envia la recompensa
     v->estat = ESTAT_COMPLETAT;
-    registrar_viatge(voyage_id, odyseus, ESTAT_COMPLETAT);  // TODO BORRAR
     dada->viatge_assigned = 0;
     dada->id_voyage_assigned = -1;
     int reward = v->reward;
@@ -547,7 +525,6 @@ void *atendre_odysseus(void *arg) {
 
                     if (odyseus_data->viatge_assigned == 1) {
                         int id = odyseus_data->id_voyage_assigned;
-                        registrar_viatge(id, odyseus_actual, ESTAT_FALLIT);   
                         odyseus_data->voyages[id].estat = ESTAT_NO_ASSIGNAT; 
                         free(odyseus_data->voyages[id].odysseus);
                         odyseus_data->voyages[id].odysseus = NULL;
@@ -694,7 +671,7 @@ int main(int argc, char **argv) {
     print("Waiting for Odysseus...\n");
 
     // crear directori claims
-    UTILS_crea_directori(DIR_CLAIMS_PATH);
+    UTILS_createDir(DIR_CLAIMS_PATH);
 
    // passar el ip i port de la config 
     listen_fd = COMM_openListenConn(ithaca.ip, ithaca.port, MAX_CONN);

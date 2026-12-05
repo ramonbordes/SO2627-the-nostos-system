@@ -155,13 +155,13 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
         return NULL;
     }
 
-    usleep(1000);//MIAU
+    sleep(0);//MIAU
     //dades
     long rebuts = 0;
     while (rebuts < mida && COMM_recieveMsg(fd, &msg) > 0 && msg.type == COMM_FILE_DATA && msg.flags == expect_data_flgs && msg.data_len > 0) {
         if (write(f, msg.data, msg.data_len) != msg.data_len) break;
         rebuts += msg.data_len;
-        usleep(1000);//MIAU
+        sleep(0);//MIAU
     }
     close(f);
 

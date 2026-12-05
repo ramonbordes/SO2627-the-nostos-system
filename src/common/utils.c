@@ -187,7 +187,7 @@ void UTILS_freeStrings(char **strings, int count) {
  * @param dir_path path del directori a crear.
  * @return `1` si el directori existeix o s'ha creat correctament, `0` si hi ha error.
  */
-int UTILS_crea_directori(char *dir_path) {
+int UTILS_createDir(char *dir_path) {
     pid_t pid = fork();
     if (pid < 0) {
         print("Error creating process for mkdir.\n");

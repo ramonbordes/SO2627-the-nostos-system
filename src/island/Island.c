@@ -548,7 +548,8 @@ void entregaObjecte(OdysseusData *data, int voyage_id, char *object_name) {
     char *recv_path;
     asprintf(&recv_path, "%s/%s", data->dir_fitxers, filename);
     char *signed_path;
-    asprintf(&signed_path, "%s/signed_%s", data->dir_fitxers, filename);
+    asprintf(&signed_path, "%s/signed/%s", data->dir_fitxers, filename);// hardcodejat :)
+    free(filename);
 
     asprintf(&buf, MSG_STAMPING, data->island->nom);//TODO?
     print(buf);
@@ -721,12 +722,13 @@ void *atendre_odysseus(void *arg) {
             case COMM_DELIVER:
                 if (estat_odyseus == CONNECTED) {
                     tokens = UTILS_splitString(msg_rebut.data, &tok_count, '&');
-                    if (tok_count == 0 || tokens == NULL) return NULL;
-                    if (tok_count != 2) {
-                        UTILS_freeStrings(tokens, tok_count);
+                    if (tok_count == 0 || tokens == NULL || tok_count != 2 || !UTILS_isInteger(tokens[0])) {
+                        if (tokens != NULL) UTILS_freeStrings(tokens, tok_count);
+                        COMM_sendMessage(client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Invalid delivery data.");
                         break;
-                    } 
+                    }
                     entregaObjecte(odyseus_data, atoi(tokens[0]), tokens[1]);
+                    UTILS_freeStrings(tokens, tok_count);
                 } else {
                     COMM_sendMessage(client_fd, COMM_DELIVER, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
@@ -818,6 +820,16 @@ int main(int argc, char ** argv){
         free(productes);
         return 1;
     }
+
+    char *signed_files_dir;
+    asprintf(&signed_files_dir, "%s/signed", island.files_dir);//hardocejat :)
+    if (!UTILS_createDir(signed_files_dir)) {
+        asprintf(&buffer, "Cannot create %s subdirectory for signed files.\n", signed_files_dir);
+        free(signed_files_dir);
+        free(productes);
+        return 1;
+    }
+    free(signed_files_dir);
 
     asprintf(&buffer,"Island %s initialized.\n", island.nom);
     print(buffer);
