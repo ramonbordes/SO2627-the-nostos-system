@@ -116,6 +116,9 @@ int STOCK_loadPersistentStock(char *dir_path, STOCK_Stock *stock) {
 }
 
 /**
+ * Retorna el nom real d'un producte, si existeix.
+ * @param stock punter a l'stock
+ * @param product nom del producte a buscar
  * @return El nom ben escrit d'un producte (cerca CASE INSENSITIVE). `NULL` si no existeix.
  */
 char *STOCK_getRealName(STOCK_Stock *stock , char *product) {

@@ -744,7 +744,12 @@ void buyProduct(Connection *conn, char *product, int amount, STOCK_Stock *stock,
 }
 
 /**
- * @return 1 si OK, 0 si error
+ * Fa el protocol de SELL per vendre un producte.
+ * @param conn punter a la connexió amb l'illa
+ * @param product_name nom del producte a vendre
+ * @param sell_amount quantitat a vendre
+ * @param stock punter al stock
+ * @return 1 si OK, sino 0
  */
 int sellProduct(Connection *conn, char *product_name, int sell_amount, STOCK_Stock *stock) {
     char *buf;
@@ -812,6 +817,9 @@ int sellProduct(Connection *conn, char *product_name, int sell_amount, STOCK_Sto
 
 /**
  * Fa el protocol de BUY MAP per comprar mapa de les illes adjacents
+ * @param conn punter a la connexió amb l'illa
+ * @param map_amount quantitat de mapes a comprar
+ * @param map punter al mapa on afegir les illes
  * @return 1 si OK, sino 0
  */
 int buyMap(Connection *conn, int map_amount, NAV_Map *map) {

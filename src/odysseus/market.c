@@ -9,6 +9,10 @@
 
 #include "market.h"
 
+/**
+ * Crea un nou mercat.
+ * @return Estructura MRKT_Market inicialitzada.
+ */
 MRKT_Market MRKT_newMarket() {
     MRKT_Market market;
     market.count = 0;
@@ -26,7 +30,11 @@ int MRKT_isEmpty(MRKT_Market *market) {
 }
 
 /**
- * @return 1 si OK, sino 0
+ * Afegeix un producte al mercat.
+ * @param market punter a MRKT_Market on afegir el producte
+ * @param name nom del producte
+ * @param price preu del producte
+ * @return 1 si s'ha afegit correctament, 0 si no s'ha pogut afegir.
  */
 int MRKT_addProduct(MRKT_Market *market, char *name, int price) {
     MRKT_Product product;
@@ -41,6 +49,9 @@ int MRKT_addProduct(MRKT_Market *market, char *name, int price) {
 }
 
 /**
+ * Retorna el nom real d'un producte, si existeix.
+ * @param market punter a MRKT_Market
+ * @param product nom del producte a buscar
  * @return El nom ben escrit d'un producte (cerca CASE INSENSITIVE). `NULL` si no existeix.
  */
 char *MRKT_getRealName(MRKT_Market *market, char *product) {

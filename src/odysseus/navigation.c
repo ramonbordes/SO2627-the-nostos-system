@@ -23,7 +23,12 @@ NAV_Map NAV_newMap() {
 }
 
 /**
- * @return 1 si tot OK, 0 si error
+ * Afegeix una illa al mapa.
+ * @param map punter al mapa on afegir l'illa
+ * @param name nom de l'illa
+ * @param ip IP de l'illa
+ * @param port port de l'illa
+ * @return 1 si s'ha afegit correctament, 0 si no s'ha pogut afegir.
  */
 int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port) {
     if (NAV_isRegistered(map, name)) {
@@ -44,6 +49,14 @@ int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port) {
     map->count++;
     return 1;
 }
+/**
+ * Afegeix una illa al mapa.
+ * @param map punter al mapa on afegir l'illa
+ * @param name nom de l'illa
+ * @param ip IP de l'illa
+ * @param port port de l'illa
+ * @return 1 si s'ha afegit correctament, 0 si no s'ha pogut afegir.
+ */
 
 int NAV_getIslandCount(NAV_Map *map) {
     return map->count;
