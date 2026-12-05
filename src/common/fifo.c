@@ -3,6 +3,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+/**
+ * Crea un FIFO amb un nombre de posicions especificat.
+ * @param positions nombre de posicions del FIFO
+ * @return punter al FIFO creat o NULL en cas d'error
+ */
 Fifo *FIFO_create(int positions) {
     if (positions <= 0) {
         return NULL;
@@ -26,6 +31,13 @@ Fifo *FIFO_create(int positions) {
     return f;
 }
 
+/**
+ * Afegeix un element al FIFO.
+ * @param f punter al FIFO
+ * @param odysseus_name nom de l'Odysseus
+ * @param data dades a afegir
+ * @return 0 si s'ha afegit correctament, -1 en cas d'error
+ */
 int FIFO_add(Fifo *f, char *odysseus_name, void *data) {
     if (f == NULL || odysseus_name == NULL || FIFO_isFull(f)) {
         return -1;
@@ -42,6 +54,11 @@ int FIFO_add(Fifo *f, char *odysseus_name, void *data) {
     return 0;
 }
 
+/**
+ * Treu un element del FIFO.
+ * @param f punter al FIFO
+ * @return punter a les dades extretes o NULL en cas d'error
+ */
 void *FIFO_pop(Fifo *f) {
     if (FIFO_isEmpty(f)) {
         return NULL;
@@ -57,6 +74,12 @@ void *FIFO_pop(Fifo *f) {
     return data;
 }
 
+/**
+ * Comprova si un element existeix al FIFO.
+ * @param f punter al FIFO
+ * @param odysseus_name nom de l'Odysseus a buscar
+ * @return 1 si l'element existeix, 0 en cas contrari
+ */
 int FIFO_exists(Fifo *f, char *odysseus_name) {
     if (f == NULL || odysseus_name == NULL || FIFO_isEmpty(f)) {
         return 0;
@@ -74,6 +97,12 @@ int FIFO_exists(Fifo *f, char *odysseus_name) {
     return 0;
 }
 
+/**
+ * Elimina un element del FIFO.
+ * @param f punter al FIFO
+ * @param odysseus_name nom de l'Odysseus a eliminar
+ * @return 0 si s'ha eliminat correctament, -1 en cas d'error
+ */
 int FIFO_remove(Fifo *f, char *odysseus_name) {
     if (f == NULL || odysseus_name == NULL || FIFO_isEmpty(f)) {
         return -1;
@@ -102,17 +131,29 @@ int FIFO_remove(Fifo *f, char *odysseus_name) {
     return -1;
 }
 
-
-
+/**
+ * Comprova si el FIFO està buit.
+ * @param f punter al FIFO
+ * @return 1 si el FIFO està buit, 0 en cas contrari
+ */
 int FIFO_isEmpty(Fifo *f) {
     return f == NULL || f->count == 0;
 }
 
+/**
+ * Comprova si el FIFO està ple.
+ * @param f punter al FIFO
+ * @return 1 si el FIFO està ple, 0 en cas contrari
+ */
 int FIFO_isFull(Fifo *f) {
     return f != NULL && f->count == f->size;
 }
 
-
+/**
+ * Allibera la memòria ocupada pel FIFO.
+ * @param f punter al FIFO
+ * @return 0 si s'ha alliberat correctament, -1 en cas d'error
+ */
 int FIFO_destroy(Fifo *f) {
     if (f == NULL) {
         return -1;

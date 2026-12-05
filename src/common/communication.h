@@ -49,52 +49,89 @@
 #define COMM_STAT_ERR_PROTO 0
 #define COMM_STAT_ERR_SOCK -1
 
+
 typedef struct {
-    uint8_t type;
-    uint8_t flags;
-    int data_len;
-    char data[COMM_DATA_LEN + 1];
+    uint8_t type;                    // Tipus de missatge.
+    uint8_t flags;                   // Indicadors de petició/resposta, dades binàries i error.
+    int data_len;                    // Nombre de bytes vàlids de data.
+    char data[COMM_DATA_LEN + 1];    // Contingut amb un NUL final per als missatges de text.
 } COMM_Message;
 
 /**
- * Obre una connexió TCP a una @IP i un PORT on espera connexions un servidor
- * @param ip    string contenint una @ IPv4
- * @param port  # port on el servidor espera la connexio
- * @return file descriptor del socket connectat o `-1` en cas d'error
  */
 int COMM_clientConnectSocket(char *ip, int port);
-///TODO: comentari
+
+/**
+ * @brief Crea, associa i posa a escoltar un socket TCP.
+ * @pre ip és una adreça IPv4 local, port és vàlid i valor_max_connexions > 0.
+ * @post Si l'operació té èxit, el socket retornat queda a l'escolta.
+ * @param ip Adreça IPv4 local a associar.
+ * @param port Port local a associar.
+ * @param valor_max_connexions Nombre màxim de connexions pendents.
+ * @return Descriptor del socket a l'escolta, o -1 si hi ha un error.
+ */
 int COMM_openListenConn(char *ip, int port, int valor_max_connexions);
 
+/**
+ * @brief Serialitza i escriu una trama de protocol de mida fixa.
+ * @pre fd està obert; len és entre 0 i COMM_DATA_LEN; data conté len bytes
+ *      si len és diferent de zero.
+ * @post S'intenta escriure la trama completa; una escriptura parcial es notifica
+ *       com a error encara que ja s'hagin escrit alguns bytes.
+ * @param fd Socket connectat.
+ * @param type Tipus de missatge.
+ * @param flags Indicadors del missatge.
+ * @param len Longitud del contingut en bytes.
+ * @param data Contingut, que pot ser NULL si len és zero.
+ * @return COMM_FRAME_LEN si s'ha escrit tota la trama, o -1 si hi ha un error o una escriptura parcial.
+ */
 int COMM_sendFrame(int fd, uint8_t type, uint8_t flags, int len, const void *data);
+
+/**
+ * @brief Llegeix i descodifica com a màxim una trama de protocol de mida fixa.
+ * @pre fd està obert i msg apunta a espai d'emmagatzematge modificable.
+ * @post Si es llegeixen bytes, msg es descodifica a partir del buffer llegit, que
+ *       s'omple amb zeros per als bytes que no retorna l'única crida a read.
+ * @param fd Socket connectat.
+ * @param msg Destinació del missatge descodificat.
+ * @return Nombre de bytes llegits (pot ser inferior a COMM_FRAME_LEN), 0 si hi ha
+ *         EOF, o -1 si hi ha un error.
+ */
 int COMM_recvFrame(int fd, COMM_Message *msg);
 
 /**
- * Serialitza i Envia un missatge pel File Descriptor especificat
- * @param fd FD al que es vol enviar el missatge
- * @param type byte que indica el tipus de missatge
- * @param flags byte que conte els valors dels possibles flags del missatge
- * @param data cadena de caràcters que conté les dades del missatge de llargada menor o igual a `253` chars
- * @return bytes escrits al FD amb èxit. `-1` en cas d'error
+ * @brief Envia un missatge de text en una trama de protocol.
+ * @pre fd està obert; data és NULL o una cadena de com a màxim COMM_DATA_LEN bytes.
+ * @post Si l'operació té èxit, s'ha escrit una trama completa.
+ * @param fd Socket connectat.
+ * @param type Tipus de missatge.
+ * @param flags Indicadors del missatge.
+ * @param data Contingut de text, o NULL si és buit.
+ * @return COMM_FRAME_LEN si s'ha escrit tota la trama, o -1 si hi ha un error o una escriptura parcial.
  */
 int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data);
 
 /**
- * Envia un missatge amb dades binàries de longitud exacta.
- * @param fd descriptor del socket
- * @param type tipus de trama
- * @param flags flags de la trama
- * @param data dades a enviar
- * @param length nombre de bytes vàlids
- * @return bytes escrits o -1 si falla
+ * @brief Envia un missatge amb un contingut de longitud exacta, incloses dades binàries.
+ * @pre fd està obert; data conté data_len bytes si data_len és diferent de zero, i
+ *      data_len és entre 0 i COMM_DATA_LEN.
+ * @post Si l'operació té èxit, s'ha escrit una trama completa.
+ * @param fd Socket connectat.
+ * @param type Tipus de missatge.
+ * @param flags Indicadors del missatge.
+ * @param data Bytes del contingut.
+ * @param data_len Nombre de bytes vàlids del contingut.
+ * @return COMM_FRAME_LEN si s'ha escrit tota la trama, o -1 si hi ha un error o una escriptura parcial.
  */
-int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, uint8_t *data, int length);
+int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, uint8_t *data, int data_len);
 
 /**
- * Llegeix un missatge del FD indicat. Llegeix 256 bytes de dades serialitzades del FD i les retorna en forma d'struct
- * @param fd FD del que es vol llegir
- * @param msg punter a un struct `COMM_Message` on guarda les dades rebudes
- * @return bytes llegits correctament del FD, `0` si s'ha llegit bé i l'altre extrem ha tancat el FD, `-1` en cas d'error en el `read()`
+ * @brief Llegeix un missatge d'un socket.
+ * @pre fd està obert i msg apunta a espai d'emmagatzematge modificable.
+ * @post Si es llegeixen bytes, msg conté el buffer descodificat.
+ * @param fd Socket connectat.
+ * @param msg Destinació del missatge rebut.
+ * @return Nombre de bytes llegits, 0 en arribar a EOF, o -1 si hi ha un error.
  */
 int COMM_recieveMsg(int fd, COMM_Message *msg);
 

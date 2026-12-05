@@ -9,6 +9,12 @@
 #include "../common/utils.h"
 #include "stock.h"
 
+/**
+ * Carrega un stock des d'un file descriptor.
+ * @param fd file descriptor del fitxer
+ * @param stock punter a l'stock a carregar
+ * @return 1 si tot va bé, 0 si hi ha hagut un error
+ */
 int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
 
     // Llegeix gold
@@ -59,7 +65,12 @@ int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
 
     return 1;
 }
-
+/**
+ * Carrega un stock des d'un fitxer de configuració.
+ * @param config_path path al fitxer de configuració
+ * @param stock punter a l'stock a carregar
+ * @return 1 si tot va bé, 0 si hi ha hagut un error
+ */
 int STOCK_loadStockFromConfig(char *config_path, STOCK_Stock *stock) {
     int fd = open(config_path, O_RDONLY);
     if (fd == -1) return 0;
@@ -82,6 +93,12 @@ int STOCK_loadStockFromConfig(char *config_path, STOCK_Stock *stock) {
     return ret;
 }
 
+/**
+ * Carrega un stock persistent des d'un directori.
+ * @param dir_path path al directori
+ * @param stock punter a l'stock a carregar
+ * @return 1 si tot va bé, 0 si hi ha hagut un error
+ */
 int STOCK_loadPersistentStock(char *dir_path, STOCK_Stock *stock) {
     char *path;
     asprintf(&path, "%s/%s", dir_path, STOCK_FILENAME);
@@ -189,12 +206,29 @@ int STOCK_sellProduct(STOCK_Stock *stock, char *name, int amount, int income) {
     return STOCK_NO_PRODUCT;
 }
 
+/**
+ * Obtenir el total de gold d'un stock.
+ * @param stock punter a l'stock
+ * @return el total de gold
+ */
 int STOCK_getGold(STOCK_Stock *stock) {
     return stock->gold;
 }
+
+/**
+ * Resta una quantitat de gold a un stock.
+ * @param stock punter a l'stock
+ * @param amount quantitat de gold a restar
+ */
 void STOCK_spendGold(STOCK_Stock *stock, int amount) {
     stock->gold -= amount;
 }
+
+/**
+ * Afegeix una quantitat de gold a un stock.
+ * @param stock punter a l'stock
+ * @param amount quantitat de gold a afegir
+ */
 void STOCK_addGold(STOCK_Stock *stock, int amount) {
     stock->gold += amount;
 }
@@ -234,6 +268,12 @@ int STOCK_consumeRation(STOCK_Stock *stock) {
     return (STOCK_getTotalProvisions(stock) > 0) ?  STOCK_OK : STOCK_NO_PROVISIONS;
 }
 
+/**
+ * Guarda un stock en un fitxer.
+ * @param dir_path path al directori on es guarda el fitxer
+ * @param stock punter a l'stock a guardar
+ * @return 1 si tot va bé, 0 si hi ha hagut un error
+ */
 int STOCK_saveStock(char *dir_path, STOCK_Stock *stock) {
     char *path;
     asprintf(&path, "%s/%s", dir_path, STOCK_FILENAME);
@@ -280,6 +320,10 @@ void STOCK_resetStock(char *odysseus_dir) {
     free(path);
 }
 
+/**
+ * Mostra les proves d'un stock.
+ * @param stock punter a l'stock
+ */
 void STOCK_showProvisions(STOCK_Stock *stock) {
     char *buf;
 

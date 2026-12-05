@@ -10,8 +10,8 @@
 #include "utils.h"
 
 /**
- * Llegeix caracters d'un FD fins encontrar un caracter concreto
- * @param fd file descriptor del fitxer a llegir
+ * Llegeix caràcters d'un descriptor de fitxer fins a trobar un caràcter determinat.
+ * @param fd Descriptor del fitxer que s'ha de llegir.
  * @param delimiter caracter que marca el final de la lectura
  * @return punter a la cadena llegida (delimitador no inclòs) o NULL (si falla)
  */
@@ -45,9 +45,9 @@ char *UTILS_readUntil(int fd, char delimiter){
 }
 
 /**
- * Comprova si una string esta formada exclusivament per nombres enters
- * @param str string a comprovar
- * @return 1 si és un enter vàlid, sino 0
+ * Comprova si una cadena està formada exclusivament per dígits.
+ * @param str Cadena que s'ha de comprovar.
+ * @return 1 si la cadena només conté dígits; 0 en cas contrari.
  */
 int UTILS_isInteger(char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
@@ -63,9 +63,9 @@ int UTILS_isInteger(char *str) {
 }
 
 /**
- * Treu els espais, tabuladors, retorns de carro o retorns de línia d'una string
- * @param str string a "trimejar"
- * @return punter a una nova string "trimejada"
+ * Elimina els espais en blanc dels extrems d'una cadena.
+ * @param str Cadena que s'ha de retallar.
+ * @return Punter a una cadena nova sense espais als extrems.
  */
 char *UTILS_trimString(char *str) {
     if (str == NULL) return NULL;
@@ -96,7 +96,7 @@ char *UTILS_trimString(char *str) {
 
 /**
  * Converteix les minúscules d'una cadena a majúscules
- * @param str String a convertir a Majúscules
+ * @param str Cadena que s'ha de convertir a majúscules.
  */
 void UTILS_toUpperCase(char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
@@ -106,8 +106,8 @@ void UTILS_toUpperCase(char *str) {
 
 /**
  * Duplica i converteix a majúscules una cadena
- * @param src cadena base
- * @return punter a la nova cadena en majúscules
+ * @param src Cadena d'origen.
+ * @return Punter a la cadena nova en majúscules.
  */
 char *UTILS_dupToUpperCase(char *src) {
     char *dest = strdup(src);
@@ -117,7 +117,7 @@ char *UTILS_dupToUpperCase(char *src) {
 
 /**
  * Converteix les majúscules d'una cadena a minúscules
- * @param str String a convertir a minúscules
+ * @param str Cadena que s'ha de convertir a minúscules.
  */
 void UTILS_toLowerCase(char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
@@ -126,6 +126,12 @@ void UTILS_toLowerCase(char *str) {
 }
 
 
+/**
+ * Copia una subcadena en un espai reservat dinàmicament.
+ * @pre origin acaba en NUL; 0 <= start <= end.
+ * @post origin no es modifica.
+ * @return Subcadena reservada dinàmicament, o NULL si falla la reserva de memòria.
+ */
 static char *UTILS_copyString(char *origin, int start, int end) {
     char *dest = NULL;
     int count = 0;
@@ -142,11 +148,11 @@ static char *UTILS_copyString(char *origin, int start, int end) {
 }
 
 /**
- * Divideix una string a partir d'un caràcter delimitador
- * @param str string a dividir
- * @param count punter al # de divisions que s'han fet
- * @param delimitador caràcter delimitador de les divisions
- * @return array dinàmic d'strings resultants de la divisió
+ * Divideix una cadena a partir d'un caràcter delimitador.
+ * @param str Cadena que s'ha de dividir.
+ * @param count Punter on s'emmagatzema el nombre de fragments.
+ * @param delimitador Caràcter que separa els fragments.
+ * @return Vector dinàmic amb les cadenes resultants de la divisió.
  */
 char **UTILS_splitString(char *str, int *count, char delimitador) {
     if (str == NULL) return NULL;

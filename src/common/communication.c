@@ -47,7 +47,15 @@ int COMM_clientConnectSocket(char *ip, int port) {
     // connect() == 0 OK
     return sockfd;
 }
-
+/**
+ * Envia un frame de comunicació pel file descriptor especificat.
+ * @param fd FD al que es vol enviar el frame
+ * @param type byte que indica el tipus de frame
+ * @param flags byte que conte els valors dels possibles flags del frame
+ * @param data_len longitud de les dades a enviar
+ * @param data punter a les dades a enviar
+ * @return bytes escrits al FD amb èxit. `-1` en cas d'error
+ */
 int COMM_sendFrame(int fd, uint8_t type, uint8_t flags, int data_len, const void *data) {
     if (fd < 0) return -1;
     if (data_len > COMM_DATA_LEN) data_len = COMM_DATA_LEN;
@@ -66,7 +74,12 @@ int COMM_sendFrame(int fd, uint8_t type, uint8_t flags, int data_len, const void
     int bytes = write(fd, serial, COMM_FRAME_LEN);
     return (bytes == COMM_FRAME_LEN) ? bytes : -1;
 }
-
+/**
+ * Llegeix un frame de comunicació del file descriptor especificat.
+ * @param fd FD del que es vol llegir el frame
+ * @param msg punter a un struct `COMM_Message` on guarda les dades rebudes
+ * @return bytes llegits correctament del FD, `0` si s'ha llegit bé i l'altre extrem ha tancat el FD, `-1` en cas d'error en el `read()`
+ */
 int COMM_recvFrame(int fd, COMM_Message *msg) {
     if (fd < 0 || msg == NULL) return -1;
 
@@ -102,6 +115,15 @@ int COMM_sendMessage(int fd, uint8_t type, uint8_t flags, char *data) {
     return COMM_sendFrame(fd, type, flags, len, data);
 }
 
+/**
+ * Envia un missatge amb dades de longitud variable.
+ * @param fd FD al que es vol enviar el missatge
+ * @param type byte que indica el tipus de missatge
+ * @param flags byte que conte els valors dels possibles flags del missatge
+ * @param data punter a les dades a enviar
+ * @param data_len longitud de les dades a enviar
+ * @return bytes escrits al FD amb èxit. `-1` en cas d'error
+ */
 int COMM_sendMessageLen(int fd, uint8_t type, uint8_t flags, uint8_t *data, int data_len) {
     if (data_len < 0) return -1;
     return COMM_sendFrame(fd, type, flags, data_len, data);
@@ -118,6 +140,13 @@ int COMM_recieveMsg(int fd, COMM_Message *msg) {
 }
 
 
+/**
+ * Obre una connexió de escolta per acceptar connexions entrants.
+ * @param ip adreça IP on escoltar
+ * @param port port d'escolta
+ * @param valor_max_connexions nombre màxim de connexions pendents
+ * @return FD del socket obert o `-1` en cas d'error
+ */
 int COMM_openListenConn(char *ip, int port, int valor_max_connexions) {
     struct sockaddr_in s_addr;
     int fd_socket = -1;

@@ -81,19 +81,19 @@
 #define NO_ERR 1
 
 typedef struct {
-    char *files_path;
-    char *name;
+    char *files_path;    // Directori on es guarden els objectes rebuts i segellats.
+    char *name;          // Nom de l'Odysseus.
     // IP i Port Ithaca
-    char *ithaca_ip;
-    int ithaca_port;
+    char *ithaca_ip;     // Adreça IPv4 d'Ithaca.
+    int ithaca_port;     // Port d'escolta d'Ithaca.
     // IP i Port Aeaea
-    char *aeaea_ip;
-    int aeaea_port;
+    char *aeaea_ip;     // Adreça IPv4 d'Aeaea.
+    int aeaea_port;     // Port d'escolta d'Aeaea.
 } OdysseusConfig;
 
 typedef struct {
-    int fd;
-    char *name;
+    int fd;       // descriptor del socket
+    char *name;  // nom del servidor connectat )
 } Connection;
 
 OdysseusConfig odysseus_config;
@@ -104,18 +104,31 @@ int g_lost_at_sea = 0;
 
 Connection g_island_conn;
 
+/**
+ * Inicialitza una connexió.
+ * @return connexió inicialitzada
+ */
 Connection connInit() {
     Connection conn;
     conn.fd = -1;
     conn.name = NULL;
     return conn;
 }
+/**
+ * Tanca una connexió.
+ * @param conn punter a la connexió a tancar
+ */
 void connClose(Connection *conn) {
     if (conn->fd != -1) close(conn->fd);
     conn->fd = -1;
     if (conn->name != NULL) free(conn->name);
     conn->name = NULL;
 }
+/**
+ * Obte la ubicació d'una connexió.
+ * @param conn connexió de la qual es vol obtenir la ubicació
+ * @return codi de la ubicació (LOCATION_UNKNOWN, LOCATION_ITHACA, LOCATION_ISLAND)
+ */
 int connGetLocation(Connection conn) {
     if (conn.fd == -1 || conn.name == NULL) return LOCATION_UNKNOWN;
     if (!strcmp(conn.name, STR_ITHACA)) return LOCATION_ITHACA;
@@ -653,6 +666,14 @@ int listMarket(int socket_fd, char *island_name, MRKT_Market *market, int show) 
     return NO_ERR;
 }
 
+/**
+ * Compra un producte.
+ * @param conn connexió amb el servidor
+ * @param product nom del producte a comprar
+ * @param amount quantitat a comprar
+ * @param stock punter al stock
+ * @param market punter al mercat
+ */
 void buyProduct(Connection *conn, char *product, int amount, STOCK_Stock *stock, MRKT_Market *market) {
     char *buffer;
 
@@ -866,6 +887,13 @@ int buyMap(Connection *conn, int map_amount, NAV_Map *map) {
     }
 }
 
+/* 
+ * Fa el protocol de entrega i obtenció d'un objecte signat.
+ * @param conn punter a la connexió amb l'illa
+ * @param files_dir directori on es guarden els fitxers
+ * @param voyage punter al voyage actiu
+ * @return 1 si OK, sino 0
+ */
 // TODO: fer retornar char * al nou filename / NULL si error ?? --> es fa VOY_deliverVoyage al main() + llegible
 int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voyage) {
     char *buf;
@@ -1009,6 +1037,13 @@ int claimVoyageReward(int socket, char *files_dir, VOY_Voyage voyage) {
     return reward;
 }
 
+/**
+ * Mostra l'estat actual de l'Odysseus.
+ * @param config punter a la configuració de l'Odysseus
+ * @param stock punter a l'stock de l'Odysseus
+ * @param voyage punter al voyage actiu
+ * @param location_name nom de la ubicació actual
+ */
 void showStatus(OdysseusConfig *config, STOCK_Stock *stock, VOY_Voyage *voyage, char *location_name) {
     char *buf = UTILS_dupToUpperCase(config->name);
 

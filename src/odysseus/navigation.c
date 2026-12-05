@@ -13,7 +13,7 @@
 
 /**
  * Crea un nou mapa buit
- * @return struct `NAV_Map` buit
+ * @return Estructura `NAV_Map` buida.
  */
 NAV_Map NAV_newMap() {
     NAV_Map map;
@@ -49,6 +49,12 @@ int NAV_getIslandCount(NAV_Map *map) {
     return map->count;
 }
 
+/**
+ * Afegeix una ruta d'anada a una illa registrada.
+ * @pre map està inicialitzat; current i adjacent són noms d'illa vàlids.
+ * @post Si l'operació té èxit, adjacent s'afegeix a les destinacions de current.
+ * @return 1 si s'ha afegit, 0 si current no està registrada.
+ */
 int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent) {
     for (int i = 0; i < map->count; i++) {
         if (strcmp(current, map->islands[i].data.name) == 0) {
@@ -61,15 +67,15 @@ int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent) {
             return 1;
         }
     }
-    return 0;// si no existeix current
+    return 0; // Si no existeix l'illa actual.
 }
 
 /**
- * Afegeix una adjacència (ruta BIDIRECCIONAL entre la illa anomenada src i dest)
- * @param map
- * @param src
- * @param dest
- * @return 1 si OK, sino 0
+ * Afegeix una adjacència bidireccional entre dues illes.
+ * @param map Mapa que s'ha de modificar.
+ * @param isl_1 Nom de la primera illa.
+ * @param isl_2 Nom de la segona illa.
+ * @return 1 si s'ha afegit l'adjacència; 0 altrament.
  */
 int NAV_addRoute(NAV_Map *map, char *isl_1, char *isl_2) {
     int added = 0;
@@ -84,7 +90,10 @@ int NAV_addRoute(NAV_Map *map, char *isl_1, char *isl_2) {
 
 /**
  * Comprova si 2 illes són adjacents
- * @return 1 si ho són, sino 0
+ * @param map Mapa on es consulta l'adjacència.
+ * @param current Nom de la primera illa.
+ * @param adjacent Nom de la segona illa.
+ * @return 1 si les illes són adjacents; 0 altrament.
  */
 int NAV_isAdjacent(NAV_Map *map, char *current, char *adjacent) {
     for (int i = 0; i < map->count; i++) {
@@ -102,9 +111,9 @@ int NAV_isAdjacent(NAV_Map *map, char *current, char *adjacent) {
 
 /**
  * Comprova si una illa està registrada al mapa
- * @param map punter al mapa
- * @param island_name nom de la illa
- * @return 1 si existeix, sino 0
+ * @param map Punter al mapa.
+ * @param island_name Nom de l'illa que s'ha de cercar.
+ * @return 1 si l'illa està registrada; 0 altrament.
  */
 int NAV_isRegistered(NAV_Map *map, char *island_name) {
     for (int i = 0; i < map->count; i++) {
@@ -184,9 +193,9 @@ void NAV_printMap(NAV_Map *map) {
 
 /**
  * Emmagatzema persistentment un mapa en un fitxer de text
- * @param map struct NAV_Map a persistir
- * @param save_path ruta del directori on es guardarà el fitxer
- * @return 1 si OK, 0 altrament
+ * @param map Mapa que s'ha de desar.
+ * @param save_path Ruta del directori on es desarà el fitxer.
+ * @return 1 si s'ha desat correctament; 0 si s'ha produït un error.
  */
 int NAV_saveMap(NAV_Map *map, char *save_path) {
     char *file_path;
@@ -210,7 +219,7 @@ int NAV_saveMap(NAV_Map *map, char *save_path) {
     for (int i = 0; i < map->count; i++) {
         NAV_Island isl = map->islands[i];
 
-        // Escriu una entrada amb el format: <Island>;<IP>;<Port>[;KnownIsland]...
+        // Escriu una entrada amb el format: <Illa>;<IP>;<Port>[;Illa coneguda]...
 
         asprintf(&buf, "%s;%s;%d", isl.data.name, isl.ip, isl.port);
         write(fd, buf, strlen(buf));

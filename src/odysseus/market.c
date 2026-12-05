@@ -67,6 +67,11 @@ int MRKT_getProductPrice(MRKT_Market *market, char *product_name) {
     return -1;
 }
 
+/**
+ * Reinicia el mercat, eliminant tots els productes.
+ * @param market punter a MRKT_Market a reiniciar
+ * @return cap valor
+ */
 void MRKT_resetMarket(MRKT_Market *market) {
     for (int i = 0; i < market->count; i++) free(market->products[i].name);
     free(market->products);

@@ -47,40 +47,40 @@
 
 
 
-
 typedef struct {
-    char name[100];  // nom del producte
-    int amount;  // en quilograms
-    int price;  // expressat en or per quilogram   
+    char name[100];  // Nom del producte.
+    int amount;      // Quantitat disponible, en quilograms.
+    int price;       // Preu en or per quilogram.
 } Stock;
 
 typedef struct {
-    char *nom;
-    char *ip;
-    int port;
+    char *nom; // Nom de l'illa de destinació.
+    char *ip;  // Adreça IPv4 de l'illa de destinació.
+    int port;  // Port d'escolta de l'illa de destinació.
 } Route;
 
 typedef struct {
-    char *nom;  // nom de l'illa
-    char *files_dir; 
-    char *ip;
-    int port;
-    int capacitat_port;
-    int total_routes;
-    Route *rutes; // matriu d'identificadors de les illes navegables directament
+    char *nom;         // Nom de l'illa.
+    char *files_dir;   // Directori dels objectes rebuts i segellats.
+    char *ip;          // Adreça IPv4 on escoltar.
+    int port;          // Port d'escolta.
+    int capacitat_port; // Nombre màxim de vaixells amarrats.
+    int total_routes;  // Nombre d'illes accessibles directament.
+    Route *rutes;      // Rutes directes disponibles des d'aquesta illa.
 } Island;
 
 
 
 typedef struct {
-    int client_fd;
-    char *name;
-    int estat;          // CONNECTED / DISCONNECTED / WAITING
-    Stock *productes;
-    int total_productes;
-    Island *island;
-    char *dir_fitxers;
+    int client_fd;          // Socket de l'Odysseus connectat.
+    char *name;             // Nom de l'Odysseus connectat.
+    int estat;              // Estat de la connexió: CONNECTED, DISCONNECTED o WAITING.
+    Stock *productes;       // Estoc compartit de l'illa.
+    int total_productes;    // Nombre de productes de productes.
+    Island *island;         // Illa gestionada per aquest procés.
+    char *dir_fitxers;      // Directori dels fitxers intercanviats amb el client.
 } OdysseusData;
+
 
 // variables globals
 int alliberar = 0;

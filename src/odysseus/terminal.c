@@ -11,11 +11,22 @@
 
 #define PROMPT "\n$ "
 
+/**
+ * Obtenir el command introduït per l'usuari.
+ * @return el command introduït
+ */
 char *TERM_getCommand() {
     print(PROMPT);
     return UTILS_readUntil(STDIN_FILENO, '\n');
 }
 
+/**
+ * Analitza un command.
+ * @param cmd command a analitzar
+ * @param count punter al nombre de paràmetres
+ * @param args punter a l'array de paràmetres
+ * @return el tipus de command
+ */
 int TERM_parseCommand(char *cmd, int *count, char ***args) {
     char *command = UTILS_trimString(cmd);
     char *aux;

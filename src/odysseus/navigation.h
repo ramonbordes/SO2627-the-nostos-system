@@ -3,87 +3,134 @@
 
 #include "../lib/sphragis.h"
 
+/* Illa desada al mapa de rutes descobertes d'Odysseus. */
 typedef struct {
-    //char *name;
-    //char **adjacents;
-    //int adjacent_count;
-    SPHRAGIS_Island data;
-    char *ip;
-    int port;
+    SPHRAGIS_Island data; // Nom de l'illa i destinacions conegudes. 
+    char *ip;             // Adreça IPv4 de l'illa. 
+    int port;             // Port d'escolta de l'illa. 
 } NAV_Island;
 
+/* Col·lecció de mida dinàmica d'illes i rutes descobertes. */
 typedef struct {
-    NAV_Island *islands;
-    int count;
+    NAV_Island *islands; // Entrades de les illes. 
+    int count;           // Nombre d'entrades de islands. 
 } NAV_Map;
 
-// funcions
-NAV_Map NAV_newMap();
+/**
+ * @brief Crea un mapa buit.
+ * @pre Cap.
+ * @post El mapa retornat no conté cap illa.
+ * @return Valor d'un mapa buit.
+ */
+NAV_Map NAV_newMap(void);
 
+/**
+ * @brief Registra una illa al mapa.
+ * @pre map, name i ip són vàlids; port és dins del rang de ports TCP.
+ * @post Si l'operació té èxit, s'afegeix l'illa al mapa.
+ * @param map Mapa que es modifica.
+ * @param name Nom de l'illa.
+ * @param ip Adreça IPv4 de l'illa.
+ * @param port Port d'escolta de l'illa.
+ * @return 1 si l'operació té èxit, 0 si l'illa ja existeix o falla la reserva de memòria.
+ */
 int NAV_addIsland(NAV_Map *map, char *name, char *ip, int port);
 
+/**
+ * @brief Retorna el nombre d'illes registrades.
+ * @pre map apunta a un mapa inicialitzat.
+ * @post El mapa no es modifica.
+ * @param map Mapa que es consulta.
+ * @return Nombre d'illes.
+ */
 int NAV_getIslandCount(NAV_Map *map);
 
-//int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent);
+/**
+ * @brief Afegeix una ruta bidireccional entre dues illes registrades.
+ * @pre map està inicialitzat i els noms de totes dues illes hi són registrats.
+ * @post Si la ruta no existeix, es desa en totes dues direccions.
+ * @param map Mapa que es modifica.
+ * @param isl_1 Nom de la primera illa.
+ * @param isl_2 Nom de la segona illa.
+ * @return 1 si s'ha afegit una ruta, 0 si no s'ha pogut afegir en cap direcció.
+ */
 int NAV_addRoute(NAV_Map *map, char *isl_1, char *isl_2);
 
 /**
- * Comprova si 2 illes són adjacents
- * @return 1 si ho són, sino 0
+ * @brief Comprova si dues illes són adjacents.
+ * @pre map, current i adjacent són vàlids.
+ * @post El mapa no es modifica.
+ * @param map Mapa que es consulta.
+ * @param current Nom de l'illa d'origen.
+ * @param adjacent Nom de la possible destinació.
+ * @return 1 si són adjacents, 0 altrament.
  */
 int NAV_isAdjacent(NAV_Map *map, char *current, char *adjacent);
 
 /**
- * Retorna la info d'una illa de les guardades al mapa
- * @param map mapa amb les illes registrades
- * @param name nom de la illa a buscar
- * @return punter al struct NAV_Island de la illa (NULL si no existeix)
- */
-//NAV_Island *NAV_getIsland(NAV_Map *map, char *name);
-
-/**
- * Comprova si una illa està registrada al mapa
- * @param map punter al mapa
- * @param island_name nom de la illa
- * @return 1 si existeix, sino 0
+ * @brief Comprova si una illa està registrada.
+ * @pre map i island_name són vàlids.
+ * @post El mapa no es modifica.
+ * @param map Mapa que es consulta.
+ * @param island_name Nom de l'illa que s'ha de cercar.
+ * @return 1 si està registrada, 0 altrament.
  */
 int NAV_isRegistered(NAV_Map *map, char *island_name);
 
 /**
- * Troba la IP associada a una illa
- * @param map mapa de les illes registrades
- * @param island_name nom d ela illa a consultar
- * @return punter al struct NAV_Island de la illa (NULL si no existeix)
+ * @brief Retorna l'adreça IP associada a una illa.
+ * @pre map i island_name són vàlids.
+ * @post El mapa no es modifica.
+ * @param map Mapa que es consulta.
+ * @param island_name Nom de l'illa que s'ha de cercar.
+ * @return Punter prestat a la cadena de l'IP, o NULL si l'illa no hi és.
  */
 char *NAV_getIP(NAV_Map *map, char *island_name);
+
 /**
- * Troba el port associada a una illa
- * @param map mapa de les illes registrades
- * @param island_name nom d ela illa a consultar
- * @return port associat a la illa, -1 si no existeix la illa
+ * @brief Retorna el port associat a una illa.
+ * @pre map i island_name són vàlids.
+ * @post El mapa no es modifica.
+ * @param map Mapa que es consulta.
+ * @param island_name Nom de l'illa que s'ha de cercar.
+ * @return Número de port, o -1 si l'illa no hi és.
  */
 int NAV_getPort(NAV_Map *map, char *island_name);
 
 /**
- * Allibera els recursos del mapa i el deixa buit.
- * @param map punter al mapa a alliberar
+ * @brief Allibera la memòria pròpia del mapa i el deixa buit.
+ * @pre map apunta a un mapa inicialitzat.
+ * @post S'alliberen totes les cadenes i matrius pròpies.
+ * @param map Mapa que s'ha de reinicialitzar.
+ * @return Cap valor.
  */
 void NAV_resetMap(NAV_Map *map);
 
+/**
+ * @brief Mostra el mapa amb la biblioteca SPHRAGIS.
+ * @pre map apunta a un mapa inicialitzat.
+ * @post El mapa no es modifica.
+ * @param map Mapa que s'ha de mostrar.
+ * @return Cap valor.
+ */
 void NAV_printMap(NAV_Map *map);
 
 /**
- * Emmagatzema persistentment un mapa en un fitxer de text
- * @param map struct NAV_Map a persistir
- * @param save_path ruta del directori on es guardarà el fitxer
- * @return 1 si OK, 0 altrament
+ * @brief Desa el mapa al fitxer map.dat dins de save_path.
+ * @pre map està inicialitzat i save_path identifica un directori on es pot escriure.
+ * @post Si l'operació té èxit, el fitxer persistent reflecteix el contingut del mapa.
+ * @param map Mapa que s'ha de desar.
+ * @param save_path Directori on s'ha de desar el mapa.
+ * @return 1 si l'operació té èxit, 0 si hi ha un error.
  */
 int NAV_saveMap(NAV_Map *map, char *save_path);
 
 /**
- * Carrega un mapa guardat en persistència
- * @param saved_path path del directori que conte el fitxer de mapa anomenat NAV_MAP_FILENAME
- * @return NAV_Map amb les dades persistents (pot ser buit)
+ * @brief Carrega un mapa desat prèviament.
+ * @pre saved_path apunta a la ruta d'un directori acabada en NUL.
+ * @post El mapa retornat és propietari de les entrades reservades.
+ * @param saved_path Directori que conté map.dat.
+ * @return Mapa carregat, o un mapa buit si no es pot obrir el fitxer.
  */
 NAV_Map NAV_loadMap(char *saved_path);
 
