@@ -76,12 +76,6 @@ char **UTILS_splitString(char *str, int *count, char delimitador);
  */
 void UTILS_freeStrings(char **strings, int count);
 
-/**
- * Crea un directori executant la comanda mkdir amb fork + exec.
- * @param dir_path path del directori a crear.
- * @return `1` si el directori existeix o s'ha creat correctament, `0` si hi ha error.
- */
-int UTILS_createDir(char *dir_path);
 
 /**
  * Calcula l'MD5 d'un fitxer.

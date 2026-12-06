@@ -98,12 +98,11 @@ pthread_mutex_t mutex_market = PTHREAD_MUTEX_INITIALIZER;
 
 
 /**
- * 
- * @Purpose: Llegeix els productes del fitxer d'estoc.
- * @Parameters: filename = nom del fitxer; productes = array de productes;
- *              total_productes = nombre de productes llegits.
- * @Return: 1 si el fitxer s'ha llegit correctament o 0 si no es pot obrir
- *          o hi ha un error de lectura.
+ * Llegeix els productes del fitxer d'estoc.
+ * @param filename = nom del fitxer
+ * @param productes = array de productes
+ * @param total_productes = nombre de productes llegits
+ * @return 1 si el fitxer s'ha llegit correctament o 0 si no es pot obrir o hi ha un error de lectura.
  */
 int llegirFitxerStock(char *filename, Stock **productes, int *total_productes) {
     int fd_stock = open(filename, O_RDONLY);
@@ -141,14 +140,10 @@ int llegirFitxerStock(char *filename, Stock **productes, int *total_productes) {
 
 }
 
-
-/**
- * @Purpose: Recorre el fitxer d'estoc, busca el producte pel nom i
- *           l'actualitza amb la quantitat nova.
- *           S'ha de cridar amb mutex_market agafat.
- * @Parameters: producte = producte ja actualitzat a memòria.
- * @Return: No retorna cap valor.
- */
+/*Actualitza el fitxer d'estoc amb el producte especificat. 
+ * @param producte = producte a actualitzar.
+ * @return: No retorna cap valor.
+    */
 void editFitxerStock(Stock producte) {
     Stock aux;
 
@@ -170,11 +165,10 @@ void editFitxerStock(Stock producte) {
     close(fd_stock);
 }
 
-/**
- * @Purpose: Elimina les rutes que no corresponen a illes conegudes.
- * @Parameters: island = configuració de l'illa; island_comprovacio = illes
- *              conegudes que s'utilitzen per validar les rutes.
- * @Return: No retorna cap valor.
+/* Actualitza la configuració de l'illa eliminant les rutes que no corresponen a illes conegudes. 
+ * @param island = configuració de l'illa
+ * @param island_comprovacio = illes conegudes que s'utilitzen per validar les rutes
+ * @return: No retorna cap valor.
  */
 void editIslandConfig(Island *island, SPHRAGIS_Island *island_comprovacio){
 
@@ -200,13 +194,13 @@ void editIslandConfig(Island *island, SPHRAGIS_Island *island_comprovacio){
         }
     }
 }
-
-/**
- * @Purpose: Carrega la configuració d'una illa des d'un fitxer.
- * @Parameters: island_filename = nom del fitxer de configuració; island =
- *              estructura on es desa la configuració llegida.
- * @Return: 1 si la configuració s'ha carregat o 0 si no es pot obrir.
+/* Carrega la configuració d'una illa des d'un fitxer.
+ * @param island_filename = nom del fitxer de configuració
+ * @param island = estructura on es desa la configuració llegida
+ * @return 1 si la configuració s'ha carregat correctament o 0 si no es pot obrir
+ *         o hi ha un error de lectura.
  */
+
 int loadIslandConfig(char *island_filename, Island *island) {
     
     int fd_island = open(island_filename, O_RDONLY);
@@ -321,8 +315,8 @@ int loadIslandConfig(char *island_filename, Island *island) {
 }
 
 /**
- * @Purpose: Gestiona el senyal d'interrupció i indica que el procés ha d'acabar.
- * @Parameters: Cap.
+ * Gestiona el senyal d'interrupció i indica que el procés ha d'acabar.
+ * @param: Cap.
  * @Return: No retorna cap valor.
  */
 void handleCtrlC() {
@@ -331,9 +325,10 @@ void handleCtrlC() {
 }
 
 /**
- * @Purpose: Envia al client la llista de productes i el mapa.
- * @Parameters: client_fd = descriptor del client; productes = estoc disponible;
- *              total_productes = nombre de productes.
+ * Envia al client la llista de productes i el mapa.
+ * @param client_fd = descriptor del client; 
+ * @param productes = estoc disponible;
+ * @param total_productes = nombre de productes.
  * @Return: No retorna cap valor.
  */
 void llistarMarket(int client_fd, Stock *productes, int total_productes) {
@@ -350,18 +345,20 @@ void llistarMarket(int client_fd, Stock *productes, int total_productes) {
     }
     // per el mapa
     /*Island envia una trama per cada producte i una darrera entrada per al mapa. 
-    Index comença a 1 i Total indica el nombre total de respostes.*/
+    index comença a 1 i Total indica el nombre total de respostes.*/
     asprintf(&buffer, "%d&%d&MAP&1&50", index + 1, total);
     COMM_sendMessage(client_fd, COMM_LIST_MARKET, COMM_RESPONSE, buffer);
     free(buffer);
 }
 
 /**
- * @Purpose: Processa la compra d'un producte.
- * @Parameters: client_fd = descriptor del client; dades = producte i quantitat;
- *              productes = estoc disponible; total_productes = nombre de productes;
- *              odysseus_actual = nom de l'Odysseus.
- * @Return: No retorna cap valor.
+ * Processa la compra d'un producte.
+ * @param client_fd = descriptor del client; 
+ * @param dades = producte i quantitat;
+ * @param productes = estoc disponible; 
+ * @param total_productes = nombre de productes;
+ * @param odysseus_actual = nom de l'Odysseus.
+ * @return: No retorna cap valor.
  */
 void comprarProducte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
     char *buffer;
@@ -416,10 +413,12 @@ void comprarProducte(int client_fd, char *dades, Stock *productes, int total_pro
 
 
 /**
- * @Purpose: Processa la compra del mapa de l'illa.
- * @Parameters: client_fd = descriptor del client; dades = dades de la compra;
- *              island = configuració de l'illa; nom_odysseus = nom de l'Odysseus.
- * @Return: No retorna cap valor.
+ * Processa la compra del mapa de l'illa.
+ * @param client_fd = descriptor del client; 
+ * @param dades = dades de la compra;
+ * @param island = configuració de l'illa; 
+ * @param nom_odysseus = nom de l'Odysseus.
+ * @return: No retorna cap valor.
  */
 void comprarMapa(int client_fd, char *dades, Island *island, char *nom_odysseus) {
     char *buffer;
@@ -443,8 +442,8 @@ void comprarMapa(int client_fd, char *dades, Island *island, char *nom_odysseus)
 }
 
 /**
- * @Purpose: Desconnecta un Odysseus i gestiona el següent vaixell de la cua.
- * @Parameters: data = dades de l'Odysseus que surt del port.
+ * Desconnecta un Odysseus i gestiona el següent vaixell de la cua.
+ * @param data = dades de l'Odysseus que surt del port.
  * @Return: No retorna cap valor.
  */
 void sortirDelPort(OdysseusData *data){
@@ -469,7 +468,7 @@ void sortirDelPort(OdysseusData *data){
         // per si esta waiting i vol marxar o es desconecta
         if (data->estat == WAITING) {
             FIFO_remove(g_fifo, data->name);
-            asprintf(&buffer, "[DEBUG] %s ha marxat de la fifo\n", data->name);
+            asprintf(&buffer, "%s ha marxat de la fifo\n", data->name);
             print(buffer);
             free(buffer);
         }
@@ -481,10 +480,12 @@ void sortirDelPort(OdysseusData *data){
 }
 
 /**
- * @Purpose: Processa la venda d'un producte.
- * @Parameters: client_fd = descriptor del client; dades = producte i quantitat;
- *              productes = estoc disponible; total_productes = nombre de productes;
- *              odysseus_actual = nom de l'Odysseus.
+ * Processa la venda d'un producte.
+ * @param  client_fd = descriptor del client; 
+ * @param dades = producte i quantitat;
+ * @param productes = estoc disponible; 
+ * @param total_productes = nombre de productes;
+ * @param odysseus_actual = nom de l'Odysseus.
  * @Return: No retorna cap valor.
  */
 void vendreProducte(int client_fd, char *dades, Stock *productes, int total_productes, char *odysseus_actual) {
@@ -526,6 +527,13 @@ void vendreProducte(int client_fd, char *dades, Stock *productes, int total_prod
     UTILS_freeStrings(tokens, token_count);
 }
 
+/**
+ * Processa la recepció d'un objecte.
+ * @param data Dades de l'Odysseus que rep l'objecte.
+ * @param voyage_id ID del viatge.
+ * @param object_name Nom de l'objecte.
+ * @return No retorna cap valor.
+ */
 void entregaObjecte(OdysseusData *data, int voyage_id, char *object_name) {
     char *buf;
     asprintf(&buf, MSG_DELIVERY_RQ, data->name, voyage_id);
@@ -584,7 +592,7 @@ void entregaObjecte(OdysseusData *data, int voyage_id, char *object_name) {
 }
 
 /**
- * @Purpose: Atén les peticions dels Odysseus.
+ * Atén les peticions dels Odysseus.
  * @Parameters: arg = punter a les dades del client.
  * @Return: No retorna cap valor.
  */
@@ -617,7 +625,7 @@ void *atendreOdysseus(void *arg) {
         
         int bytes = COMM_recieveMsg(client_fd, &msg_rebut);
         if (bytes <= 0) {
-            print("[debug] Communication error.\n");
+            print("Communication error.\n");
             break;
         }
 
@@ -635,7 +643,8 @@ void *atendreOdysseus(void *arg) {
                     odyseus_data->name = strndup((char *)msg_rebut.data, msg_rebut.data_len);
 
                 asprintf(&buffer, MSG_APROACH, odyseus_data->name, odyseus_data->island->nom);
-                print(buffer); free(buffer);
+                print(buffer); 
+                free(buffer);
 
                 pthread_mutex_lock(&mutex_fifo);
                 if (odyseus_data->estat != DISCONNECTED) {           
@@ -674,7 +683,7 @@ void *atendreOdysseus(void *arg) {
                     llistarMarket(client_fd, productes, odyseus_data->total_productes);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
-                    print("[DEBUG] Odysseus is not connected. Cannot list market.\n");
+                    print("Odysseus is not connected. Cannot list market.\n");
                     COMM_sendMessage(client_fd, COMM_LIST_MARKET, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
                 break;
@@ -688,7 +697,7 @@ void *atendreOdysseus(void *arg) {
                     free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
-                    print("[DEBUG] Odysseus is not connected. Cannot buy product.\n");
+                    print("Odysseus is not connected. Cannot buy product.\n");
                     COMM_sendMessage(client_fd, COMM_BUY, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
                 break;
@@ -701,7 +710,7 @@ void *atendreOdysseus(void *arg) {
                     free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
-                    print("[DEBUG] Odysseus is not connected. Cannot sell product.\n");
+                    print("Odysseus is not connected. Cannot sell product.\n");
                     COMM_sendMessage(client_fd, COMM_SELL, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
                 break;
@@ -714,7 +723,7 @@ void *atendreOdysseus(void *arg) {
                     free(buffer);
                     pthread_mutex_unlock(&mutex_market);
                 }else{
-                    print("[DEBUG] Odysseus is not connected. Cannot buy map.\n");
+                    print("Odysseus is not connected. Cannot buy map.\n");
                     COMM_sendMessage(client_fd, COMM_BUY_MAP, COMM_RESPONSE_ERR, "Not connected to the island.");
                 }
                 break;
@@ -744,7 +753,7 @@ void *atendreOdysseus(void *arg) {
 
             default:
                 COMM_sendMessage(client_fd, 0x7F, COMM_RESPONSE_ERR, "INVALID_TYPE");
-                asprintf(&buffer, "[DEBUG] Received unknown message type: %d\n", msg_rebut.type);
+                asprintf(&buffer, "Received unknown message type: %d\n", msg_rebut.type);
                 print(buffer);
                 free(buffer);
                 break;
@@ -760,7 +769,7 @@ void *atendreOdysseus(void *arg) {
 }
 
 /**
- * @Purpose: Allibera la memòria de la configuració i l'estoc de l'illa.
+ * Allibera la memòria de la configuració i l'estoc de l'illa.
  * @Parameters: island = configuració de l'illa; productes = estoc disponible.
  * @Return: No retorna cap valor.
  */
@@ -777,7 +786,7 @@ void alliberarIsland(Island *island, Stock *productes) {
 }
 
 /**
- * @Purpose: Inicia el procés de l'illa, carrega les dades i espera senyals.
+ * Inicia el procés de l'illa, carrega les dades i espera senyals.
  * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
  *              d'ordres.
  * @Return: 0 si acaba correctament o 1 si els arguments no són vàlids.

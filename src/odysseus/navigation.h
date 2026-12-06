@@ -115,23 +115,4 @@ void NAV_resetMap(NAV_Map *map);
  */
 void NAV_printMap(NAV_Map *map);
 
-/**
- * @brief Desa el mapa al fitxer map.dat dins de save_path.
- * @pre map està inicialitzat i save_path identifica un directori on es pot escriure.
- * @post Si l'operació té èxit, el fitxer persistent reflecteix el contingut del mapa.
- * @param map Mapa que s'ha de desar.
- * @param save_path Directori on s'ha de desar el mapa.
- * @return 1 si l'operació té èxit, 0 si hi ha un error.
- */
-int NAV_saveMap(NAV_Map *map, char *save_path);
-
-/**
- * @brief Carrega un mapa desat prèviament.
- * @pre saved_path apunta a la ruta d'un directori acabada en NUL.
- * @post El mapa retornat és propietari de les entrades reservades.
- * @param saved_path Directori que conté map.dat.
- * @return Mapa carregat, o un mapa buit si no es pot obrir el fitxer.
- */
-NAV_Map NAV_loadMap(char *saved_path);
-
 #endif

@@ -74,28 +74,6 @@ void *FIFO_pop(Fifo *f) {
     return data;
 }
 
-/**
- * Comprova si un element existeix al FIFO.
- * @param f punter al FIFO
- * @param odysseus_name nom de l'Odysseus a buscar
- * @return 1 si l'element existeix, 0 en cas contrari
- */
-int FIFO_exists(Fifo *f, char *odysseus_name) {
-    if (f == NULL || odysseus_name == NULL || FIFO_isEmpty(f)) {
-        return 0;
-    }
-
-    int index = f->head;
-    for (int i = 0; i < f->count; i++) {
-        if (f->vaixells[index].odysseus_name != NULL &&
-            odysseus_name != NULL &&
-            strcmp(f->vaixells[index].odysseus_name, odysseus_name) == 0) {
-            return 1;
-        }
-        index = (index + 1) % f->size;
-    }
-    return 0;
-}
 
 /**
  * Elimina un element del FIFO.

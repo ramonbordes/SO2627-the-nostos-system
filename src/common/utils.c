@@ -52,10 +52,7 @@ char *UTILS_readUntil(int fd, char delimiter){
 int UTILS_isInteger(char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
         if ((str[i] < '0' || str[i] > '9')) {
-            /*char *buffer;
-            asprintf(&buffer, "debuug: [%d]", str[i]);
-            print(buffer);
-            free(buffer);*/
+    
             return 0;
         }
     }
@@ -188,38 +185,7 @@ void UTILS_freeStrings(char **strings, int count) {
     free(strings);
 }
 
-/**
- * Crea un directori executant la comanda mkdir amb fork + exec.
- * @param dir_path path del directori a crear.
- * @return `1` si el directori existeix o s'ha creat correctament, `0` si hi ha error.
- */
-int UTILS_createDir(char *dir_path) {
-    pid_t pid = fork();
-    if (pid < 0) {
-        print("Error creating process for mkdir.\n");
-        return 0;
-    }
 
-    if (pid == 0) {
-        // FILL: executa mkdir -p <dir>
-        execlp("mkdir", "mkdir", "-p", dir_path, NULL);  // -p fa que no doni error si el directori ja existeix
-
-        // només arriba aquí si execlp falla
-        print("Error executing mkdir.\n");
-        exit(1);
-    }
-    // pid > 0 (PID del fill)
-
-    // PARE: espera que el fill acabi
-    int status;
-    waitpid(pid, &status, 0);
-    // comprovem que el fill ha acabat bé (exit 0)
-    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
-        return 1;
-    }
-    print("Error creating claims directory.\n");
-    return 0;
-}
 
 /**
  * Calcula l'MD5 d'un fitxer.

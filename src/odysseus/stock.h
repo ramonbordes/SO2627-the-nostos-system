@@ -12,20 +12,35 @@
 #define STOCK_NO_PROVISIONS 4
 
 typedef struct {
-    char *name;
-    int amount; // en Kg
+    char *name;     // nom del producte
+    int amount;     // en Kg
 } STOCK_Product;
 
 typedef struct {
-    int gold;
-    STOCK_Product *products;
-    int product_count;
+    int gold;                   // en gold
+    STOCK_Product *products;    // array de productes
+    int product_count;         // Nombre de productes de la matriu
 } STOCK_Stock;
 
+/**
+ * Carrega un stock des d'un fitxer de configuració.
+ * @param config_path path al fitxer de configuració
+ * @param status punter a l'struct STOCK_Stock a omplir
+ * @return 1 si tot va bé, 0 si hi ha hagut un error
+ */
 int STOCK_loadStockFromConfig(char *config_path, STOCK_Stock *status);
+/**
+ * Carrega un stock persistent des d'un directori.
+ * @param dir_path path al directori on es troba el fitxer de stock
+ * @param status punter a l'struct STOCK_Stock a omplir
+ * @return 1 si tot va bé, 0 si hi ha hagut un error
+ */
 int STOCK_loadPersistentStock(char *dir_path, STOCK_Stock *status);
 
 /**
+ * Obte el nom real d'un producte (cerca CASE INSENSITIVE).
+ * @param stock punter a l'struct STOCK_Stock
+ * @param product nom del producte a buscar
  * @return El nom ben escrit d'un producte (cerca CASE INSENSITIVE). `NULL` si no existeix.
  */
 char *STOCK_getRealName(STOCK_Stock *stock , char *product);
@@ -65,9 +80,23 @@ int STOCK_canSell(STOCK_Stock *stock, char *product, int amount);
  * @return STOCK_OK si tot OK, STOCK_NO_AMOUNT si no en té prous kg per vendre, STOCK_NO_PRODUCT si no té el producte a vendre
  */
 int STOCK_sellProduct(STOCK_Stock *stock, char *name, int amount, int income);
-
+/**
+ * Obtenir el total de gold d'un stock.
+ * @param stock punter a l'stock
+ * @return el total de gold
+ */
 int STOCK_getGold(STOCK_Stock *stock);
+/**
+ * Resta una quantitat de gold a un stock.
+ * @param stock punter a l'stock
+ * @param amount quantitat de gold a restar
+ */
 void STOCK_spendGold(STOCK_Stock *stock, int amount);
+/**
+ * Afegeix una quantitat de gold a un stock.
+ * @param stock punter a l'stock
+ * @param amount quantitat de gold a afegir
+ */
 void STOCK_addGold(STOCK_Stock *stock, int amount);
 
 /**
@@ -84,6 +113,12 @@ int STOCK_getTotalProvisions(STOCK_Stock *stock);
  */
 int STOCK_consumeRation(STOCK_Stock *stock);
 
+/**
+ * Guarda un stock en un fitxer.
+ * @param dir_path path al directori on es guarda el fitxer
+ * @param stock punter a l'stock a guardar
+ * @return 1 si tot va bé, 0 si hi ha hagut un error
+ */
 int STOCK_saveStock(char *dir_path, STOCK_Stock *stock);
 
 /**
@@ -98,6 +133,10 @@ void STOCK_freeStock(STOCK_Stock *stock);
  */
 void STOCK_resetStock(char *odysseus_dir);
 
+/**
+ * Mostra les proves d'un stock.
+ * @param stock punter a l'stock
+    */
 void STOCK_showProvisions(STOCK_Stock *stock);
 
 #endif

@@ -64,8 +64,9 @@ int NAV_getIslandCount(NAV_Map *map) {
 
 /**
  * Afegeix una ruta d'anada a una illa registrada.
- * @pre map està inicialitzat; current i adjacent són noms d'illa vàlids.
- * @post Si l'operació té èxit, adjacent s'afegeix a les destinacions de current.
+ * @param map punter al mapa on afegir la ruta
+ * @param current nom de l'illa d'origen
+ * @param adjacent nom de l'illa de destinació
  * @return 1 si s'ha afegit, 0 si current no està registrada.
  */
 int NAV_addAdjacent(NAV_Map *map, char *current, char *adjacent) {
@@ -202,91 +203,3 @@ void NAV_printMap(NAV_Map *map) {
     free(islands);
 }
 
-///////////////////////// persistencia
-
-/**
- * Emmagatzema persistentment un mapa en un fitxer de text
- * @param map Mapa que s'ha de desar.
- * @param save_path Ruta del directori on es desarà el fitxer.
- * @return 1 si s'ha desat correctament; 0 si s'ha produït un error.
- */
-int NAV_saveMap(NAV_Map *map, char *save_path) {
-    char *file_path;
-    asprintf(&file_path, "%s/%s", save_path, NAV_MAP_FILENAME);
-
-    // Si el mapa està buit, simplement elimina el fitxer
-    if (map->count == 0) {
-        unlink(file_path);
-        free(file_path);
-        return 1;
-    }
-
-    int fd = open(file_path, O_WRONLY | O_CREAT | O_TRUNC, 0664);
-    if (fd == -1) {
-        free(file_path);
-        return 0;
-    }
-    free(file_path);
-
-    char *buf;
-    for (int i = 0; i < map->count; i++) {
-        NAV_Island isl = map->islands[i];
-
-        // Escriu una entrada amb el format: <Illa>;<IP>;<Port>[;Illa coneguda]...
-
-        asprintf(&buf, "%s;%s;%d", isl.data.name, isl.ip, isl.port);
-        write(fd, buf, strlen(buf));
-        free(buf);
-
-        for (int j = 0; j < isl.data.known_island_count; j++) {
-            asprintf(&buf, ";%s", isl.data.known_islands[j]);
-            write(fd, buf, strlen(buf));
-            free(buf);
-        }
-
-        write(fd, "\n", strlen("\n"));
-    }
-
-    close(fd);
-    return 1;
-}
-
-/**
- * Carrega un mapa guardat en persistència
- * @param saved_path path del directori que conte el fitxer de mapa anomenat NAV_MAP_FILENAME
- * @return NAV_Map amb les dades persistents (pot ser buit)
- */
-NAV_Map NAV_loadMap(char *saved_path) {
-    char *path;
-    asprintf(&path, "%s/%s", saved_path, NAV_MAP_FILENAME);
-
-    int fd = open(path, O_RDONLY);
-    free(path);
-    if (fd == -1) return NAV_newMap();
-
-    // Si existeix el fitxer amb dades:
-    NAV_Map map = NAV_newMap();
-
-    char *line;
-    while (1) {
-        line = UTILS_readUntil(fd, '\n');
-        if (line == NULL) break;
-
-        int token_count;
-        char **tokens = UTILS_splitString(line, &token_count, ';');
-        if (tokens == NULL || (tokens != NULL && token_count < 3)) {
-            free(line);
-            break;
-        }
-
-        NAV_addIsland(&map, tokens[0], tokens[1], atoi(tokens[2]));
-        for (int i = 3; i < token_count; i++) {
-            NAV_addAdjacent(&map, tokens[0], tokens[i]);
-        }
-
-        UTILS_freeStrings(tokens, token_count);
-        free(line);
-    }
-
-    return map;
-}

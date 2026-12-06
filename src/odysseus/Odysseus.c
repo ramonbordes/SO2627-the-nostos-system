@@ -410,7 +410,7 @@ int exitIsland(int socket_fd, char *island_name) {
 }
 
 /**
- * Bla bla
+ * 
  * @param dest_name nom de la Island a la q es vol navegar
  * @param ip IP de la Illa
  * @param port port on escolta la Illa
@@ -857,10 +857,6 @@ int buyMap(Connection *conn, int map_amount, NAV_Map *map) {
             break;
         }
 
-        // OK&50&<index>&<total>&<name>&<ip>&<port>
-        print(msg.data);// debug
-        print("\n");    //dbug
-
         if (strcmp(splits[0], "OK") != 0) {
             UTILS_freeStrings(splits, split_count);
             print(MSG_TRUNC_ERROR);
@@ -923,7 +919,7 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
     if (!TRANSFER_send(conn->fd, full_path, TRANS_TAG_DELIVERY, 0x00)) {
         free(full_path);
         print("Object wasn't transferred correctly :/\n");
-        print(MSG_SOCKET_ERROR);// TODO cal?
+        print(MSG_SOCKET_ERROR);
         connClose(conn);
         return 0;
     }
@@ -936,7 +932,7 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
     char *aux_filename = TRANSFER_recv(conn->fd, files_dir, TRANS_TAG_SIGNED);
     if (aux_filename == NULL) {
         print("Error recieving the stamped object :(\n");
-        print(MSG_SOCKET_ERROR);// TODO cal?
+        print(MSG_SOCKET_ERROR);
         connClose(conn);
         return 0;
     }

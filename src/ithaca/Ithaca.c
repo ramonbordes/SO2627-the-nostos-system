@@ -90,9 +90,9 @@ char *connected_names[MAX_CONN] = {NULL};
 
 
 /**
- * @Purpose: Comprova si un nom d'Odysseus ja està connectat.
- * @Parameters: name = nom a comprovar.
- * @Return: 1 si el nom està connectat o 0 si no ho està.
+ * Comprova si un nom d'Odysseus ja està connectat.
+ * @param name = nom a comprovar;
+ * @return: 1 si el nom està connectat o 0 si no ho està.
  */
 int nameIsConnected(char *name) {
     for (int i = 0; i < MAX_CONN; i++) {
@@ -104,9 +104,9 @@ int nameIsConnected(char *name) {
 }
 
 /**
- * @Purpose: Afegeix un nom d'Odysseus a la llista de connectats.
- * @Parameters: name = nom de l'Odysseus.
- * @Return: 1 si s'ha afegit correctament o 0 si no hi ha espai o memòria.
+ * Afegeix un nom d'Odysseus a la llista de connectats.
+ * @param name = nom de l'Odysseus;
+ * @return: 1 si s'ha afegit correctament o 0 si no hi ha espai o memòria.
  */
 int addConnectedName(char *name) {
     for (int i = 0; i < MAX_CONN; i++) {
@@ -119,9 +119,9 @@ int addConnectedName(char *name) {
 }
 
 /**
- * @Purpose: Elimina un nom d'Odysseus de la llista de connectats.
- * @Parameters: name = nom de l'Odysseus a eliminar.
- * @Return: No retorna cap valor.
+ * Elimina un nom d'Odysseus de la llista de connectats.
+ * @param name = nom de l'Odysseus a eliminar;
+ * @return: No retorna cap valor.
  */
 void removeConnectedName(char *name) {
     for (int i = 0; i < MAX_CONN; i++) {
@@ -136,9 +136,8 @@ void removeConnectedName(char *name) {
 
 
 /**
- * @Purpose: Gestiona el senyal d'interrupció d'Ithaca.
- * @Parameters: Cap.
- * @Return: No retorna cap valor.
+ * Gestiona el senyal d'interrupció d'Ithaca.
+ * @return: No retorna cap valor.
  */
 void handleCtrlC() {
   
@@ -149,9 +148,9 @@ void handleCtrlC() {
 
 /**
  * Carrega la configuració d'Ithaca des d'un fitxer.
- * @param fd file descriptor del fitxer de config
- * @param ithaca estructura on es desa la configuració llegida.
- * @return 1 si tot ok, 0 altrament
+ * @param fd = descriptor del fitxer de configuració;
+ * @param ithaca = estructura on es desa la configuració llegida;
+ * @return: 1 si la configuració s'ha llegit correctament, 0 si hi ha un error.
  */
 int carregaConfigIthaca(int fd, Ithaca *ithaca) {
     char *temp;
@@ -188,9 +187,9 @@ int carregaConfigIthaca(int fd, Ithaca *ithaca) {
 
 /**
  * Llegeix els viatges d'un fitxer i els desa en un array.
- * @param fd file descriptor del fitxer de viatges
- * @param voyages array de viatges llegits.
- * @return nombre de viatges llegits.
+ * @param fd = descriptor del fitxer de viatges;
+ * @param voyages = punter a l'array on es desen els viatges llegits;
+ * @return: nombre de viatges llegits.
  */
 int carregaViatges(int fd, Voyage **voyages) {
     *voyages = NULL;
@@ -229,9 +228,10 @@ int carregaViatges(int fd, Voyage **voyages) {
 }
 
 /**
- * @Purpose: Allibera l'array de viatges.
- * @Parameters: voyages = array de viatges; count = nombre de viatges.
- * @Return: No retorna cap valor.
+ * Allibera l'array de viatges.
+ * @param voyages = array de viatges;
+ * @param count = nombre de viatges;
+ * @return: No retorna cap valor.
  */
 void alliberaViatges(Voyage *voyages, int count) {
     for (int i = 0; i < count; i++) {
@@ -244,9 +244,9 @@ void alliberaViatges(Voyage *voyages, int count) {
 }
 
 /**
- * @Purpose: Envia a l'Odysseus la llista de viatges disponibles.
- * @Parameters: dada = dades de l'Odysseus i els viatges.
- * @Return: No retorna cap valor.
+ * Envia a l'Odysseus la llista de viatges disponibles.
+ * @param dada = dades de l'Odysseus i els viatges;
+ * @return: No retorna cap valor.
  */
 void llistaViatges(OdysseusData *dada) {
     char *buffer;
@@ -276,10 +276,11 @@ void llistaViatges(OdysseusData *dada) {
 }
 
 /**
- * @Purpose: Assigna un viatge disponible a un Odysseus.
- * @Parameters: dada = dades de l'Odysseus i els viatges; dades = identificador
- *              del viatge rebut; odyseus = nom de l'Odysseus.
- * @Return: 1 si l'assignació és correcta o 0 si no és vàlida.
+ * Assigna un viatge disponible a un Odysseus.
+ * @param dada = dades de l'Odysseus i els viatges;
+ * @param dades = identificador del viatge rebut;
+ * @param odyseus = nom de l'Odysseus;
+ * @return: índex del viatge assignat o -1 si no es pot assignar.
  */
 int assignarViatge(OdysseusData *dada, char *dades, char *odyseus) {
    
@@ -293,7 +294,7 @@ int assignarViatge(OdysseusData *dada, char *dades, char *odyseus) {
     int voyage_id = atoi(dades);
     //mirar si el viatge es valid
     if (voyage_id < 1 || voyage_id > dada->voyages_count) {
-        asprintf(&buffer, "[DEBUG] Invalid voyage ID: %d\n", voyage_id);
+        asprintf(&buffer, " Invalid voyage ID: %d\n", voyage_id);
         print(buffer);
         free(buffer);
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Invalid voyage ID.");
@@ -304,7 +305,7 @@ int assignarViatge(OdysseusData *dada, char *dades, char *odyseus) {
 
     //mirar si el viatge ja ha estat assignat a un altre odyseus
     if (dada->voyages[idx].estat != ESTAT_NO_ASSIGNAT) {
-        asprintf(&buffer, "[DEBUG] Voyage ID %d is already assigned.\n", voyage_id);
+        asprintf(&buffer, "Voyage ID %d is already assigned.\n", voyage_id);
         print(buffer);
         free(buffer);
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Voyage is already assigned.");
@@ -312,7 +313,7 @@ int assignarViatge(OdysseusData *dada, char *dades, char *odyseus) {
     }
     // mirar si el odyseus ja te un viatge assignat
     if (dada->viatge_assigned == ESTAT_ASSIGNAT) {
-        asprintf(&buffer, "[DEBUG] Odysseus %s already has an assigned voyage.\n", odyseus);
+        asprintf(&buffer, "Odysseus %s already has an assigned voyage.\n", odyseus);
         print(buffer);
         free(buffer);
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Odysseus already has an assigned voyage.");
@@ -338,9 +339,10 @@ int assignarViatge(OdysseusData *dada, char *dades, char *odyseus) {
 }
 
 /**
- * @Purpose: Envia l'objecte del viatge a l'Odysseus (transferència OBJECT).
- * @Parameters: dada = dades de l'Odysseus; voyage_id = viatge assignat.
- * @Return: No retorna cap valor.
+ * Envia l'objecte del viatge a l'Odysseus (transferència OBJECT).
+ * @param dada = dades de l'Odysseus;
+ * @param voyage_id = índex del viatge assignat;
+ * @return: No retorna cap valor.
  */
 void enviaObjecte(OdysseusData *dada, int voyage_id) {
     pthread_mutex_lock(&mutex_voyages);
@@ -368,12 +370,13 @@ void enviaObjecte(OdysseusData *dada, int voyage_id) {
 }
 
 /**
- * @Purpose: Gestiona un CLAIM: rep la imatge segellada, la valida i respon.
- *           Primer es rep el fitxer (l'Odysseus l'envia sempre després del CLAIM)
- *           i després es decideix la resposta.
- * @Parameters: dada = dades de l'Odysseus; dades = VoyageID rebut;
- *              odyseus = nom de l'Odysseus.
- * @Return: No retorna cap valor.
+ * Gestiona un CLAIM: rep la imatge segellada, la valida i respon.
+ * Primer es rep el fitxer (l'Odysseus l'envia sempre després del CLAIM) i
+ * després es decideix la resposta.
+ * @param dada = dades de l'Odysseus;
+ * @param dades = identificador del viatge rebut;
+ * @param odyseus = nom de l'Odysseus;
+ * @return: No retorna cap valor.
  */
 void claimVoyage(OdysseusData *dada, char *dades, char *odyseus) {
     char *buffer;
@@ -442,9 +445,9 @@ void claimVoyage(OdysseusData *dada, char *dades, char *odyseus) {
 }
 
 /**
- * @Purpose: Atén les peticions d'Odysseus.
- * @Parameters: arg = punter a les dades del client.
- * @Return: No retorna cap valor.
+ * Atén les peticions d'Odysseus.
+ * @param arg = punter a les dades del client;
+ * @return: NULL quan acaba el fil.
  */
 void *atendreOdysseus(void *arg) {
     OdysseusData *odyseus_data = (OdysseusData *)arg;
@@ -475,14 +478,10 @@ void *atendreOdysseus(void *arg) {
      
         if (bytes <= 0) {
             if (bytes == -1) {
-                print("[debug] Communication error.\n");
+                print("Communication error.\n");
             }
             break;
         }
-        //procesar el missatge rebut
-        asprintf(&buffer, "[debug] Received message: type=%02x, flags=%02x, data=%s\n", msg_rebut.type, msg_rebut.flags, msg_rebut.data);
-        print(buffer);
-        free(buffer);
         
         switch (msg_rebut.type) {
             case COMM_CONNECT:
@@ -548,7 +547,7 @@ void *atendreOdysseus(void *arg) {
                     pthread_mutex_unlock(&mutex_voyages);
                 } else {
                     COMM_sendMessage(client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE_ERR, "Odysseus is not connected. Cannot list voyages.\n");
-                    asprintf(&buffer, "[DEBUG] Odysseus is not connected. Cannot list voyages.\n");
+                    asprintf(&buffer, "Odysseus is not connected. Cannot list voyages.\n");
                     print(buffer);
                     free(buffer);
                 }
@@ -564,7 +563,7 @@ void *atendreOdysseus(void *arg) {
                         enviaObjecte(odyseus_data, id);
                     }
                 } else {
-                    print("[DEBUG] Odysseus is not connected. Cannot accept voyage.\n");
+                    print("Odysseus is not connected. Cannot accept voyage.\n");
                     COMM_sendMessage(client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Odysseus is not connected.");
                 }
                
@@ -580,7 +579,7 @@ void *atendreOdysseus(void *arg) {
                     estat_odyseus = DISCONNECTED;
                     sortir = 1;
                 } else {
-                    asprintf(&buffer, "[DEBUG] Odysseus is already disconnected. Ignoring duplicate disconnection request.\n");
+                    asprintf(&buffer, "Odysseus is already disconnected. Ignoring duplicate disconnection request.\n");
                     print(buffer);
                     free(buffer);
                     COMM_sendMessage(client_fd, COMM_DISCONNECT, COMM_RESPONSE_ERR, "Odysseus is not connected.");
@@ -590,7 +589,7 @@ void *atendreOdysseus(void *arg) {
                 if (estat_odyseus == CONNECTED) {
                     claimVoyage(odyseus_data, (char *)msg_rebut.data, odyseus_actual);
                 } else {
-                    asprintf(&buffer, "[DEBUG] Odysseus is not connected. Cannot claim voyage.\n");
+                    asprintf(&buffer, "Odysseus is not connected. Cannot claim voyage.\n");
                     print(buffer);
                     free(buffer);
                     COMM_sendMessage(client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Odysseus is not connected.\n");
@@ -598,7 +597,7 @@ void *atendreOdysseus(void *arg) {
                 break;
             default:
                 COMM_sendMessage(client_fd, 0x7F, COMM_RESPONSE_ERR, "Unknown message type.");
-                asprintf(&buffer, "[DEBUG] Received unknown message type: %d\n", msg_rebut.type);
+                asprintf(&buffer, "Received unknown message type: %d\n", msg_rebut.type);
                 print(buffer);
                 free(buffer);
                 break;
@@ -616,10 +615,7 @@ void *atendreOdysseus(void *arg) {
 }
 
 /**
- * @Purpose: Inicia Ithaca, carrega la configuració i espera senyals.
- * @Parameters: argc = nombre d'arguments; argv = arguments de la línia
- *              d'ordres.
- * @Return: 0 si acaba correctament o 1 si els arguments no són vàlids.
+ * Inicia Ithaca, carrega la configuració i espera senyals.
  */
 int main(int argc, char **argv) {
     char *buffer;

@@ -138,7 +138,7 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
 
     int f = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (f < 0) {
-        print("[debug] CACAAAA\n");
+        
         COMM_sendMessage(fd, COMM_FILE_READY, COMM_RESPONSE_ERR, "CANNOT_CREATE_FILE");
         UTILS_freeStrings(tok, n_tok);
         free(filename);
@@ -155,13 +155,13 @@ char *TRANSFER_recv(int fd, char *dir, char *tag) {
         return NULL;
     }
 
-    sleep(0);//MIAU
+    sleep(0);
     //dades
     long rebuts = 0;
     while (rebuts < mida && COMM_recieveMsg(fd, &msg) > 0 && msg.type == COMM_FILE_DATA && msg.flags == expect_data_flgs && msg.data_len > 0) {
         if (write(f, msg.data, msg.data_len) != msg.data_len) break;
         rebuts += msg.data_len;
-        sleep(0);//MIAU
+        sleep(0);
     }
     close(f);
 
