@@ -47,8 +47,6 @@ int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
     // Llegeix cada producte
     for (int i = 0; i < stock->product_count; i++) {
         stock->products[i].name = UTILS_readUntil(fd, ' ');
-        print(stock->products[i].name);//debug
-        print(" ");//debug
         if (stock->products[i].name == NULL) {
             for (int j = 0; j < i; j++) free(stock->products[j].name);
             free(stock->products);
@@ -56,8 +54,6 @@ int STOCK_loadFromFD(int fd, STOCK_Stock *stock) {
         }
 
         buf = UTILS_readUntil(fd, '\n');
-        print(buf);//debug
-        print("\n");
         if (buf == NULL) {
             free(stock->products[i].name);
             for (int j = 0; j < i; j++) free(stock->products[j].name);
@@ -87,8 +83,6 @@ int STOCK_loadStockFromConfig(char *config_path, STOCK_Stock *stock) {
     lseek(fd, 0, SEEK_SET);
     for (int i = 0; i < 3; i++) {
         char *buf = UTILS_readUntil(fd, '\n');
-        print(buf);//debug
-        print("\n");
         if (buf == NULL) {
             close(fd);
             return 0;

@@ -139,8 +139,6 @@ int connGetLocation(Connection conn) {
     return LOCATION_ISLAND;
 }
 
-
-
 /**
  * Handler del signal Ctrl+C
  */
