@@ -1,6 +1,11 @@
-/**
- * Procés Ithaca
- */
+/***********************************************
+*
+* @Purpose: Procés Ithaca
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #define _GNU_SOURCE
 #include <sys/types.h>
 #include <sys/socket.h>

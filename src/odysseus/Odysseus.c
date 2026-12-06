@@ -1,7 +1,11 @@
-/**
- * Odysseus.c - Processos Odysseus
- */
-// TODO fer g_island_socket = -1; despres dels close()
+/***********************************************
+*
+* @Purpose: Proces Odysseus
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #define _GNU_SOURCE
 #include <sys/types.h>
 #include <stdio.h>

@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Implementació del mòdul FIFO, cua d'espera que empra Island per fer esperar al port.
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #include "fifo.h"
 
 #include <stdlib.h>

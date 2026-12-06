@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Capçaleres del mòdul Navigation, gestiona el mapa i les illes conegudes per Odysseus
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #ifndef _NAVIGATION_H_
 #define _NAVIGATION_H_
 
