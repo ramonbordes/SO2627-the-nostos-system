@@ -20,6 +20,9 @@
 #include "../common/communication.h"
 #include "../common/transfer.h"
 
+#define voyage_IDfromIdx(idx) (idx + 1) // [0..23] --> [1..24]
+#define voyage_idxFromID(id) (id - 1)   // [1..24] --> [0..23]
+
 #define MAX_CONN 10
 
 #define DIR_CLAIMS_PATH "./claims"
@@ -71,7 +74,7 @@ typedef struct {
     Voyage *voyages;            // array de viatges disponibles
     int voyages_count;          // nombre total de viatges
     int viatge_assigned;        // 1 si hi ha un viatge assignat, 0 altrament
-    int id_voyage_assigned;     // id del viatge assignat
+    int idx_voyage_assigned;     // id del viatge assignat
     char *path;                 // directori dels objectes
 } OdysseusData;
 
@@ -262,7 +265,7 @@ void llistaViatges(OdysseusData *dada) {
         for (int i = 0; i < dada->voyages_count; i++) {
             if (dada->voyages[i].estat == 0) {
                 asprintf(&buffer, "%d&%d&%d&%s&%s&%d",
-                        index++, disponibles, i, dada->voyages[i].object,
+                        index++, disponibles, voyage_IDfromIdx(i), dada->voyages[i].object,
                         dada->voyages[i].destination,
                         dada->voyages[i].reward);
                 COMM_sendMessage(dada->client_fd, COMM_LIST_VOYAGES, COMM_RESPONSE, buffer);
@@ -289,15 +292,18 @@ int assignarViatge(OdysseusData *dada, char *dades, char *odyseus) {
 
     int voyage_id = atoi(dades);
     //mirar si el viatge es valid
-    if (voyage_id < 0 || voyage_id >= dada->voyages_count) {
+    if (voyage_id < 1 || voyage_id > dada->voyages_count) {
         asprintf(&buffer, "[DEBUG] Invalid voyage ID: %d\n", voyage_id);
         print(buffer);
         free(buffer);
         COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE_ERR, "Invalid voyage ID.");
         return -1;
     }
+
+    int idx = voyage_idxFromID(voyage_id);
+
     //mirar si el viatge ja ha estat assignat a un altre odyseus
-    if (dada->voyages[voyage_id].estat != ESTAT_NO_ASSIGNAT) {
+    if (dada->voyages[idx].estat != ESTAT_NO_ASSIGNAT) {
         asprintf(&buffer, "[DEBUG] Voyage ID %d is already assigned.\n", voyage_id);
         print(buffer);
         free(buffer);
@@ -315,20 +321,20 @@ int assignarViatge(OdysseusData *dada, char *dades, char *odyseus) {
     
     //assignar el viatge a l'odyseus
     dada->viatge_assigned = 1;
-    dada->id_voyage_assigned = voyage_id;
-    dada->voyages[voyage_id].estat = ESTAT_ASSIGNAT;
-    free(dada->voyages[voyage_id].odysseus);
-    dada->voyages[voyage_id].odysseus = strdup(odyseus);
+    dada->idx_voyage_assigned = idx;
+    dada->voyages[idx].estat = ESTAT_ASSIGNAT;
+    free(dada->voyages[idx].odysseus);
+    dada->voyages[idx].odysseus = strdup(odyseus);
 
     asprintf(&buffer, MSG_VOYAGE_ASSIGNED, voyage_id, odyseus);
     print(buffer);
     free(buffer);
 
     // OK&<VoyageID>&<Object>&<Destination>&<Reward>
-    asprintf(&buffer, "OK&%d&%s&%s&%d", voyage_id, dada->voyages[voyage_id].object,dada->voyages[voyage_id].destination, dada->voyages[voyage_id].reward);
+    asprintf(&buffer, "OK&%d&%s&%s&%d", voyage_id, dada->voyages[idx].object,dada->voyages[idx].destination, dada->voyages[idx].reward);
     COMM_sendMessage(dada->client_fd, COMM_ACCEPT, COMM_RESPONSE, buffer);
     free(buffer);
-    return voyage_id;
+    return idx;
 }
 
 /**
@@ -386,18 +392,19 @@ void claimVoyage(OdysseusData *dada, char *dades, char *odyseus) {
         return;
     }
     int voyage_id = atoi(dades);
+    int voy_idx = voyage_idxFromID(voyage_id);
 
     pthread_mutex_lock(&mutex_voyages);
-    if (voyage_id < 0 || voyage_id >= dada->voyages_count ||
-        dada->voyages[voyage_id].estat != ESTAT_ASSIGNAT ||
-        dada->voyages[voyage_id].odysseus == NULL ||
-        strcmp(dada->voyages[voyage_id].odysseus, odyseus) != 0) {
+    if (voy_idx < 1 || voy_idx > dada->voyages_count ||
+        dada->voyages[voy_idx].estat != ESTAT_ASSIGNAT ||
+        dada->voyages[voy_idx].odysseus == NULL ||
+        strcmp(dada->voyages[voy_idx].odysseus, odyseus) != 0) {
         pthread_mutex_unlock(&mutex_voyages);
         COMM_sendMessage(dada->client_fd, COMM_CLAIM, COMM_RESPONSE_ERR, "Voyage not assigned to this Odysseus.");
         free(filename);
         return;
     }
-    Voyage *v = &dada->voyages[voyage_id];
+    Voyage *v = &dada->voyages[voy_idx];
 
     // compara el nom base (per compatibilitat si voyages.dat inclou subdirectoris com ./obj/...)
     char *slash = strrchr(v->file, '/');
@@ -425,7 +432,7 @@ void claimVoyage(OdysseusData *dada, char *dades, char *odyseus) {
     // tanca el viatge i envia la recompensa
     v->estat = ESTAT_COMPLETAT;
     dada->viatge_assigned = 0;
-    dada->id_voyage_assigned = -1;
+    dada->idx_voyage_assigned = -1;
     int reward = v->reward;
     pthread_mutex_unlock(&mutex_voyages);
 
@@ -491,7 +498,7 @@ void *atendreOdysseus(void *arg) {
                             Voyage *v = &odyseus_data->voyages[i];
                             if (v->estat == ESTAT_ASSIGNAT && v->odysseus != NULL && strcmp(v->odysseus, odyseus_actual) == 0) {
                                 odyseus_data->viatge_assigned = 1;
-                                odyseus_data->id_voyage_assigned = i;
+                                odyseus_data->idx_voyage_assigned = i;
                                 break;
                             }
                         }
@@ -524,13 +531,13 @@ void *atendreOdysseus(void *arg) {
                     pthread_mutex_lock(&mutex_voyages);
 
                     if (odyseus_data->viatge_assigned == 1) {
-                        int id = odyseus_data->id_voyage_assigned;
+                        int id = odyseus_data->idx_voyage_assigned;
                         odyseus_data->voyages[id].estat = ESTAT_NO_ASSIGNAT; 
                         free(odyseus_data->voyages[id].odysseus);
                         odyseus_data->voyages[id].odysseus = NULL;
 
                         odyseus_data->viatge_assigned = 0;
-                        odyseus_data->id_voyage_assigned = -1;
+                        odyseus_data->idx_voyage_assigned = -1;
                     }
 
                     asprintf(&buffer, MSG_LIST_RQ, odyseus_actual);
@@ -702,7 +709,7 @@ int main(int argc, char **argv) {
         odyseus_data->voyages = voyages;
         odyseus_data->voyages_count = voyages_count;
         odyseus_data->viatge_assigned = 0;
-        odyseus_data->id_voyage_assigned = -1;
+        odyseus_data->idx_voyage_assigned = -1;
         odyseus_data->path = ithaca.path;
         
         pthread_t client_thread;
