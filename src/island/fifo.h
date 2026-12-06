@@ -6,8 +6,6 @@ typedef struct {
     void *data;            
 } Barco;
 
-
-
 typedef struct {
     Barco *vaixells;
     int size;

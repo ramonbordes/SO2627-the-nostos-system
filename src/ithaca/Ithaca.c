@@ -398,7 +398,7 @@ void claimVoyage(OdysseusData *dada, char *dades, char *odyseus) {
     int voy_idx = voyage_idxFromID(voyage_id);
 
     pthread_mutex_lock(&mutex_voyages);
-    if (voy_idx < 1 || voy_idx > dada->voyages_count ||
+    if (voy_idx < 0 || voy_idx >= dada->voyages_count ||
         dada->voyages[voy_idx].estat != ESTAT_ASSIGNAT ||
         dada->voyages[voy_idx].odysseus == NULL ||
         strcmp(dada->voyages[voy_idx].odysseus, odyseus) != 0) {

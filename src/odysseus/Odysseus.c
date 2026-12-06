@@ -62,8 +62,8 @@
 #define MSG_VOYAGE_COMPLETED "Voyage %d completed.\n"
 #define MSG_REWARDED "Reward recieved: %d gold.\n"
 
-#define MSG_RESPONSE_ERR "ERROR: %s\n(flags 0x%02X)\n"
-#define MSG_TYPE_ERR "ERROR: Communication error. Unexpected messge type 0x%02X\n"
+#define MSG_RESPONSE_ERR "ERROR: %s\n"
+#define MSG_TYPE_ERR "ERROR: Communication error.\n"
 
 #define LOCATION_NONE 0
 #define LOCATION_ITHACA 1
@@ -277,13 +277,11 @@ int handshakeIthaca(int socket_fd, char *odysseus_name) {
     if (COMM_recieveMsg(socket_fd, &msg) <= 0) return 0;
 
     if (msg.type != COMM_CONNECT) {
-        asprintf(&buffer, MSG_TYPE_ERR, msg.type);
-        print(buffer);
-        free(buffer);
+        print(MSG_TYPE_ERR);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data);
         print(buffer);
         free(buffer);
         return 0;
@@ -307,13 +305,11 @@ int handshakeIsland(int socket_fd, char *odysseus_name) {
     COMM_Message msg;
     if (COMM_recieveMsg(socket_fd, &msg) <= 0) return SAIL_ERR;
     if (msg.type != COMM_DOCK) {
-        asprintf(&buffer, MSG_TYPE_ERR, msg.type);
-        print(buffer);
-        free(buffer);
+        print(MSG_TYPE_ERR);
         return SAIL_ERR;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data);
         print(buffer);
         free(buffer);
         return SAIL_ERR;
@@ -343,14 +339,12 @@ int waitIsland(int isl_socket) {
     alarm(0);
     char *buf;
     if (msg.type != COMM_DOCK) {
-        asprintf(&buf, MSG_TYPE_ERR, msg.type);
-        print(buf);
-        free(buf);
+        print(MSG_TYPE_ERR);
         alarm(0);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buf, MSG_RESPONSE_ERR, msg.data);
         print(buf);
         free(buf);
         alarm(0);
@@ -381,26 +375,18 @@ int exitIsland(int socket_fd, char *island_name) {
 
     uint8_t msg_type = strcmp(island_name, STR_ITHACA) == 0 ? COMM_DISCONNECT : COMM_SAIL;
     bytes = COMM_sendMessage(socket_fd, msg_type, 0x00, "");
-    if (bytes <= 0) {
-        print("ERROR: Can't leave island\n.");
-        return 0;
-    }
+    if (bytes <= 0) return 0;
     
     COMM_Message msg;
     bytes = COMM_recieveMsg(socket_fd, &msg);
-    if (bytes <= 0) {
-        print("ERROR: Can't leave island\n.");
-        return 0;
-    }
+    if (bytes <= 0) return 0;
 
     if (msg.type != msg_type) {
-        asprintf(&buffer, MSG_TYPE_ERR, msg.type);
-        print(buffer);
-        free(buffer);
+        print(MSG_TYPE_ERR);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data);
         print(buffer);
         free(buffer);
         return 0;
@@ -410,7 +396,7 @@ int exitIsland(int socket_fd, char *island_name) {
 }
 
 /**
- * 
+ * Connecta amb una illa de destinacio i espera permís per atracar al port
  * @param dest_name nom de la Island a la q es vol navegar
  * @param ip IP de la Illa
  * @param port port on escolta la Illa
@@ -475,13 +461,11 @@ int acceptVoyage(Connection *conn, int voyage_id, VOY_Voyage *voyage, char *file
         return 0;
     }
     if (msg.type != COMM_ACCEPT) {
-        asprintf(&buf, MSG_TYPE_ERR, msg.type);
-        print(buf);
-        free(buf);
+        print(MSG_TYPE_ERR);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buf, MSG_RESPONSE_ERR, msg.data);
         print(buf);
         free(buf);
         return 0;
@@ -538,13 +522,11 @@ int listVoyages(int socket_fd) {
         if (COMM_recieveMsg(socket_fd, &msg) <= 0) return ERR_SOCKET;
 
         if (msg.type != COMM_LIST_VOYAGES) {
-            asprintf(&buf, MSG_TYPE_ERR, msg.type);
-            print(buf);
-            free(buf);
+            print(MSG_TYPE_ERR);
             return ERR_PROTOCOL;
         }
         if (msg.flags == COMM_RESPONSE_ERR) {
-            asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+            asprintf(&buf, MSG_RESPONSE_ERR, msg.data);
             print(buf);
             free(buf);
             return ERR_PROTOCOL;
@@ -626,13 +608,11 @@ int listMarket(int socket_fd, char *island_name, MRKT_Market *market, int show) 
             return ERR_SOCKET;
         }
         if (msg.type != COMM_LIST_MARKET) {
-            asprintf(&buffer, MSG_TYPE_ERR, msg.type);
-            if (show) print(buffer);
-            free(buffer);
+            if (show) print(MSG_TYPE_ERR);
             return ERR_PROTOCOL;
         }
         if (msg.flags == COMM_RESPONSE_ERR) {
-            asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
+            asprintf(&buffer, MSG_RESPONSE_ERR, msg.data);
             if (show) print(buffer);
             free(buffer);
             return ERR_PROTOCOL;
@@ -708,13 +688,11 @@ void buyProduct(Connection *conn, char *product, int amount, STOCK_Stock *stock,
         return;
     }
     if (msg.type != COMM_BUY) {
-        asprintf(&buffer, MSG_TYPE_ERR, msg.type);
-        print(buffer);
-        free(buffer);
+        print(MSG_TYPE_ERR);
         return;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buffer, MSG_RESPONSE_ERR, msg.data);
         print(buffer);
         free(buffer);
         return;
@@ -724,7 +702,7 @@ void buyProduct(Connection *conn, char *product, int amount, STOCK_Stock *stock,
     int split_count;
     char **splits = UTILS_splitString(msg.data, &split_count, '&');
     if (split_count != 4 || (split_count == 4 && strcmp(splits[0], "OK") != 0)) {
-        print("Protocol error :(\n");
+        print("Protocol error.\n");
         UTILS_freeStrings(splits, split_count);
         return;
     }
@@ -783,13 +761,11 @@ int sellProduct(Connection *conn, char *product_name, int sell_amount, STOCK_Sto
         return 0;
     }
     if (msg.type != COMM_SELL) {
-        asprintf(&buf, MSG_TYPE_ERR, msg.type);
-        print(buf);
-        free(buf);
+        print(MSG_TYPE_ERR);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buf, MSG_RESPONSE_ERR, msg.data);
         print(buf);
         free(buf);
         return 0;
@@ -842,7 +818,7 @@ int buyMap(Connection *conn, int map_amount, NAV_Map *map) {
         }
         // TODO msg.type ??
         if (msg.flags == COMM_RESPONSE_ERR) {
-            asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+            asprintf(&buf, MSG_RESPONSE_ERR, msg.data);
             print(buf);
             free(buf);
             print(MSG_TRUNC_ERROR);
@@ -918,7 +894,7 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
     asprintf(&full_path, "%s/%s", files_dir, voyage->obj_filename);
     if (!TRANSFER_send(conn->fd, full_path, TRANS_TAG_DELIVERY, 0x00)) {
         free(full_path);
-        print("Object wasn't transferred correctly :/\n");
+        print("Object wasn't transferred correctly.\n");
         print(MSG_SOCKET_ERROR);
         connClose(conn);
         return 0;
@@ -931,7 +907,7 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
 
     char *aux_filename = TRANSFER_recv(conn->fd, files_dir, TRANS_TAG_SIGNED);
     if (aux_filename == NULL) {
-        print("Error recieving the stamped object :(\n");
+        print("Error recieving the stamped object.\n");
         print(MSG_SOCKET_ERROR);
         connClose(conn);
         return 0;
@@ -945,14 +921,12 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
         return 0;
     }
     if (msg.type != COMM_DELIVER) {
-        asprintf(&buf, MSG_TYPE_ERR, msg.type);
-        print(buf);
-        free(buf);
+        print(MSG_TYPE_ERR);
         free(aux_filename);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buf, MSG_RESPONSE_ERR, msg.data);
         print(buf);
         free(buf);
         free(aux_filename);
@@ -1011,13 +985,11 @@ int claimVoyageReward(Connection *conn, char *files_dir, VOY_Voyage voyage) {
         return 0;
     }
     if (msg.type != COMM_CLAIM) {
-        asprintf(&buf, MSG_TYPE_ERR, msg.type);
-        print(buf);
-        free(buf);
+        print(MSG_TYPE_ERR);
         return 0;
     }
     if (msg.flags != COMM_RESPONSE) {
-        asprintf(&buf, MSG_RESPONSE_ERR, msg.data, msg.flags);
+        asprintf(&buf, MSG_RESPONSE_ERR, msg.data);
         print(buf);
         free(buf);
         return 0;
@@ -1030,7 +1002,7 @@ int claimVoyageReward(Connection *conn, char *files_dir, VOY_Voyage voyage) {
         print(buf);
         free(buf);
     } else {
-        asprintf(&buf, "Glyph of %s NOT verified :(\n", voyage.destination);
+        asprintf(&buf, "Glyph of %s NOT verified.\n", voyage.destination);
         print(buf);
         free(buf);
         UTILS_freeStrings(splits, n_splits);
@@ -1310,7 +1282,7 @@ int main(int argc, char **argv) {
                 }
                 int map_amount = atoi(cmd_args[2]);
                 if (map_amount != 1) {
-                    print("MAP mount must be 1.\n");
+                    print("MAP amount must be 1.\n");
                     break;
                 }
                 if (odysseus_stock.gold < 50) {
