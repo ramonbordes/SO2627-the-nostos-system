@@ -2,9 +2,14 @@
 .vscode
 
 #####
-island/
-ithaca/
-odysseus/
+island/config/
+island/data/
+
+ithaca/config/
+ithaca/objects/
+
+odysseus/config/
+odysseus/data/
 
 # fitxers .o
 *.o

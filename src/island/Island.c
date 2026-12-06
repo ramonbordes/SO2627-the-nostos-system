@@ -19,10 +19,12 @@
 
 #include <errno.h>
 
+#include "fifo.h"
+
 #include "../common/utils.h"
 #include  "../lib/sphragis.h"
 #include "../common/communication.h"
-#include "../common/fifo.h"
+
 #include "../common/transfer.h"
 
 #define MSG_APROACH         "\n>>> %s approaching %s.\n"
@@ -92,7 +94,6 @@ int g_num_fils = 0;
 char *g_stock_filename;
 
 pthread_mutex_t mutex_fifo = PTHREAD_MUTEX_INITIALIZER;
-
 pthread_mutex_t mutex_market = PTHREAD_MUTEX_INITIALIZER;
 
 
@@ -140,10 +141,11 @@ int llegirFitxerStock(char *filename, Stock **productes, int *total_productes) {
 
 }
 
-/*Actualitza el fitxer d'estoc amb el producte especificat. 
+/**
+ * Actualitza el fitxer d'estoc amb el producte especificat. 
  * @param producte = producte a actualitzar.
  * @return: No retorna cap valor.
-    */
+ */
 void editFitxerStock(Stock producte) {
     Stock aux;
 
@@ -165,7 +167,8 @@ void editFitxerStock(Stock producte) {
     close(fd_stock);
 }
 
-/* Actualitza la configuració de l'illa eliminant les rutes que no corresponen a illes conegudes. 
+/** 
+ * Actualitza la configuració de l'illa eliminant les rutes que no corresponen a illes conegudes. 
  * @param island = configuració de l'illa
  * @param island_comprovacio = illes conegudes que s'utilitzen per validar les rutes
  * @return: No retorna cap valor.
@@ -194,13 +197,12 @@ void editIslandConfig(Island *island, SPHRAGIS_Island *island_comprovacio){
         }
     }
 }
-/* Carrega la configuració d'una illa des d'un fitxer.
+/**
+ * Carrega la configuració d'una illa des d'un fitxer.
  * @param island_filename = nom del fitxer de configuració
  * @param island = estructura on es desa la configuració llegida
- * @return 1 si la configuració s'ha carregat correctament o 0 si no es pot obrir
- *         o hi ha un error de lectura.
+ * @return 1 si la configuració s'ha carregat correctament o 0 si no es pot obrir o hi ha un error de lectura.
  */
-
 int loadIslandConfig(char *island_filename, Island *island) {
     
     int fd_island = open(island_filename, O_RDONLY);

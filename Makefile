@@ -16,7 +16,7 @@ src/obj/Ithaca.o: src/ithaca/Ithaca.c src/common/utils.h src/common/communicatio
 src/obj/Odysseus.o: src/odysseus/Odysseus.c src/lib/sphragis.h src/common/utils.h src/common/communication.h src/odysseus/terminal.h src/odysseus/navigation.h src/odysseus/market.h src/common/transfer.h src/odysseus/stock.h src/odysseus/voyage.h
 	mkdir -p src/obj/ && gcc src/odysseus/Odysseus.c -c -o src/obj/Odysseus.o -g -Wall -Wextra
 
-src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h src/common/fifo.h src/common/transfer.h src/lib/sphragis.h
+src/obj/Island.o: src/island/Island.c src/common/utils.h src/common/communication.h src/island/fifo.h src/common/transfer.h src/lib/sphragis.h
 	mkdir -p src/obj/ && gcc src/island/Island.c -c -o src/obj/Island.o -g -Wall -Wextra -lpthread
   
 src/obj/transfer.o: src/common/transfer.c src/common/transfer.h src/common/communication.h src/common/utils.h
@@ -31,8 +31,8 @@ src/obj/utils.o: src/common/utils.c src/common/utils.h
 src/obj/communication.o: src/common/communication.c src/common/communication.h
 	mkdir -p src/obj/ && gcc src/common/communication.c -c -o src/obj/communication.o -g -Wall -Wextra
 
-src/obj/fifo.o: src/common/fifo.c src/common/fifo.h
-	mkdir -p src/obj/ && gcc src/common/fifo.c -c -o src/obj/fifo.o -g -Wall -Wextra
+src/obj/fifo.o: src/island/fifo.c src/island/fifo.h
+	mkdir -p src/obj/ && gcc src/island/fifo.c -c -o src/obj/fifo.o -g -Wall -Wextra
 
 src/obj/navigation.o: src/odysseus/navigation.c src/odysseus/navigation.h src/lib/sphragis.h
 	mkdir -p src/obj/ && gcc src/odysseus/navigation.c -c -o src/obj/navigation.o  -g -Wall -Wextra
