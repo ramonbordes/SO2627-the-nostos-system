@@ -73,11 +73,13 @@ void VOY_freeVoyage(VOY_Voyage *v) {
     free(v->object_name);
     free(v->destination);
     free(v->obj_filename);
+    *v = VOY_initVoyage();
 }
 
 /**
- * Reseteja el viatje persistent (esborra `voyage.dat` i l'objecte `.png` de la missió)
- * assumeix que els 2 fitxers estan emmagatzemats al mateix directori `dir_path`
+ * Reseteja el voyage persistent (esborra `voyage.dat` i l'objecte `.png` de la missió)
+ * assumeix que els 2 fitxers estan emmagatzemats al mateix directori `dir_path`. També
+ * reseteja l'estat i allibera les daddes del voyage actual.
  * @param dir_path ruta del directori on es guarda `voyage.dat`
  * @param v punter al voyage actual
  */
@@ -87,11 +89,13 @@ void VOY_resetVoyage(char *dir_path, VOY_Voyage *v) {
     unlink(path);
     free(path);
     // Elimina el fitxer de la missió si en tenia
-    if (v->status != VOYAGE_NONE) {
+    if (v->status != VOYAGE_NONE && v->obj_filename != NULL) {
         asprintf(&path, "%s/%s", dir_path, v->obj_filename);
         unlink(path);
         free(path);
     }
+
+    VOY_freeVoyage(v);
 }
 
 /**
@@ -148,9 +152,10 @@ int VOY_loadVoyage(char *dir_path, VOY_Voyage *v) {
     char *buf = UTILS_readUntil(fd, '\n');
     close(fd);
     if (buf == NULL) return 0;
+
     char *aux = UTILS_trimString(buf);
     free(buf);
-    close(fd);
+    if (aux == NULL) return 0;
 
     int tok_count;
     char **tokens = UTILS_splitString(aux, &tok_count, ';');
@@ -165,7 +170,26 @@ int VOY_loadVoyage(char *dir_path, VOY_Voyage *v) {
     v->obj_filename = strdup(tokens[2]);
     v->destination = strdup(tokens[3]);
     v->reward = atoi(tokens[4]);
-    v->status = (strcmp(tokens[5], VOY_STR_DELIVERED) == 0) ? VOYAGE_DELIVERED : VOYAGE_ACTIVE;
+    // Comprova q l'estatus guardat sigui ACTIVE | DELIVERED
+    if (!strcmp(tokens[5], VOY_STR_ACTIVE)) v->status = VOYAGE_ACTIVE;
+    else if (!strcmp(tokens[5], VOY_STR_DELIVERED)) v->status = VOYAGE_DELIVERED;
+    else {
+        VOY_freeVoyage(v);
+        UTILS_freeStrings(tokens, tok_count);
+        return 0;
+    }
+
+    // Comprova que el fitxer de la missio segueix al directori
+    char *obj_path;
+    asprintf(&obj_path, "%s/%s", dir_path, v->obj_filename);
+    int obj_fd = open(obj_path, O_RDONLY);
+    free(obj_path);
+    if (obj_fd == -1) {
+        VOY_freeVoyage(v);
+        UTILS_freeStrings(tokens, tok_count);
+        return 0;
+    }
+    close(obj_fd);
 
     UTILS_freeStrings(tokens, tok_count);
 

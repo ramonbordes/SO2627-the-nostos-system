@@ -65,7 +65,7 @@
 #define MSG_RESPONSE_ERR "ERROR: %s\n(flags 0x%02X)\n"
 #define MSG_TYPE_ERR "ERROR: Communication error. Unexpected messge type 0x%02X\n"
 
-#define LOCATION_UNKNOWN 0
+#define LOCATION_NONE 0
 #define LOCATION_ITHACA 1
 #define LOCATION_ISLAND 2
 
@@ -127,10 +127,10 @@ void connClose(Connection *conn) {
 /**
  * Obte la ubicació d'una connexió.
  * @param conn connexió de la qual es vol obtenir la ubicació
- * @return codi de la ubicació (LOCATION_UNKNOWN, LOCATION_ITHACA, LOCATION_ISLAND)
+ * @return codi de la ubicació (LOCATION_NONE, LOCATION_ITHACA, LOCATION_ISLAND)
  */
 int connGetLocation(Connection conn) {
-    if (conn.fd == -1 || conn.name == NULL) return LOCATION_UNKNOWN;
+    if (conn.fd == -1 || conn.name == NULL) return LOCATION_NONE;
     if (!strcmp(conn.name, STR_ITHACA)) return LOCATION_ITHACA;
     return LOCATION_ISLAND;
 }
@@ -825,7 +825,10 @@ int sellProduct(Connection *conn, char *product_name, int sell_amount, STOCK_Sto
 int buyMap(Connection *conn, int map_amount, NAV_Map *map) {
     char *buf;
     asprintf(&buf, "%d", map_amount);
-    if (COMM_sendMessage(conn->fd, COMM_BUY_MAP, 0x00, buf) <= 0) return 0;
+    if (COMM_sendMessage(conn->fd, COMM_BUY_MAP, 0x00, buf) <= 0) {
+        free(buf);
+        return 0;
+    }
     free(buf);
 
     int cost;
@@ -849,7 +852,7 @@ int buyMap(Connection *conn, int map_amount, NAV_Map *map) {
         int split_count;
         char **splits = UTILS_splitString(msg.data, &split_count, '&');
         if (split_count != 3 && split_count != 7) {
-            UTILS_splitString(msg.data, &split_count, '&');
+            UTILS_freeStrings(splits, split_count);
             print(MSG_TRUNC_ERROR);
             break;
         }
@@ -967,18 +970,19 @@ int deliverAndGetSignedObject(Connection *conn, char *files_dir, VOY_Voyage *voy
     // posa voyage.status = VOYAGE_DELIVERED :)
     VOY_deliverVoyage(aux_filename, voyage);
     free(aux_filename);
+    VOY_saveVoyage(odysseus_config.files_path, voyage);
 
     return 1;
 }
 
 /**
  * Fa el protocoll de CLAIM d'un Voyage
- * @param socket FD del socket d la Illa
+ * @param conn Connexió amb el nom i FD del socket d la Illa
  * @param files_dir path de la carpeta on aquest Odysseus gurardarà els fitxers
  * @param voyage Voyage actiu
  * @return Recompensa del voyage (# enter positiu) en gold, 0 si error
  */
-int claimVoyageReward(int socket, char *files_dir, VOY_Voyage voyage) {
+int claimVoyageReward(Connection *conn, char *files_dir, VOY_Voyage voyage) {
     char *buf;
     COMM_Message msg;
 
@@ -987,12 +991,17 @@ int claimVoyageReward(int socket, char *files_dir, VOY_Voyage voyage) {
     free(buf);
 
     asprintf(&buf, "%d", voyage.id);
-    COMM_sendMessage(socket, COMM_CLAIM, 0x00, buf);
+    if  (COMM_sendMessage(conn->fd, COMM_CLAIM, 0x00, buf) <= 0) {
+        free(buf);
+        print(MSG_SOCKET_ERROR);
+        connClose(conn);
+        return 0;
+    }
     free(buf);
 
     char *full_path;
     asprintf(&full_path, "%s/%s", files_dir, voyage.obj_filename);
-    if (!TRANSFER_send(socket, full_path, TRANS_TAG_CLAIM, 0x00)) {
+    if (!TRANSFER_send(conn->fd, full_path, TRANS_TAG_CLAIM, 0x00)) {
         free(full_path);
         print("CLAIM: Transfer error!\n");
         return 0;
@@ -1000,8 +1009,9 @@ int claimVoyageReward(int socket, char *files_dir, VOY_Voyage voyage) {
     free(full_path);
     print("Object transferred correctly.\n");
 
-    if (COMM_recieveMsg(socket, &msg) <= 0) {
-        print("Communication error\n");
+    if (COMM_recieveMsg(conn->fd, &msg) <= 0) {
+        print(MSG_SOCKET_ERROR);
+        connClose(conn);
         return 0;
     }
     if (msg.type != COMM_CLAIM) {
@@ -1214,6 +1224,7 @@ int main(int argc, char **argv) {
                 // Accepta la missió
                 acceptVoyage(&g_island_conn, voyage_id, &voyage, odysseus_config.files_path);
                 if (voyage.status == VOYAGE_ACTIVE) {
+                    VOY_saveVoyage(odysseus_config.files_path, &voyage);
                     asprintf(&buffer, "Voyage %d accepted.\nDestination: %s.\n", voyage.id, voyage.destination);
                     print(buffer);
                     free(buffer);
@@ -1221,7 +1232,7 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_SAIL:
-                if (connGetLocation(g_island_conn) == LOCATION_UNKNOWN) {
+                if (connGetLocation(g_island_conn) == LOCATION_NONE) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
@@ -1332,7 +1343,7 @@ int main(int argc, char **argv) {
                     &odysseus_config,
                     &odysseus_stock,
                     &voyage,
-                    (connGetLocation(g_island_conn) == LOCATION_UNKNOWN ? "Unknown" : g_island_conn.name)
+                    (connGetLocation(g_island_conn) == LOCATION_NONE ? "None" : g_island_conn.name)
                 );
                 break;
 
@@ -1349,21 +1360,16 @@ int main(int argc, char **argv) {
                 break;
 
             case OPTN_CLAIM:
-                if (connGetLocation(g_island_conn) != LOCATION_ITHACA) {
+                if (connGetLocation(g_island_conn) != LOCATION_ITHACA || voyage.status == VOYAGE_NONE) {
                     print(MSG_COMMAND_UNAVAIL);
                     break;
                 }
-                if (voyage.status != VOYAGE_DELIVERED) {
-                    print(MSG_COMMAND_UNAVAIL);
-                    break;
-                }
-                int reward = claimVoyageReward(g_island_conn.fd, odysseus_config.files_path, voyage);
+                int reward = claimVoyageReward(&g_island_conn, odysseus_config.files_path, voyage);
                 if (reward > 0) {
                     STOCK_addGold(&odysseus_stock, reward);
                     STOCK_saveStock(odysseus_config.files_path, &odysseus_stock);
                     // Reseteja el viatje per poder-ne fer un altre :)
-                    VOY_freeVoyage(&voyage);
-                    voyage = VOY_initVoyage();
+                    VOY_resetVoyage(odysseus_config.files_path, &voyage);
                 }
                 break;
         }

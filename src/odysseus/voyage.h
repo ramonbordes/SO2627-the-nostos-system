@@ -48,8 +48,9 @@ void VOY_deliverVoyage(char *obj_filename, VOY_Voyage *voyage);
 void VOY_freeVoyage(VOY_Voyage *v);
 
 /**
- * Reseteja el viatje persistent (esborra `voyage.dat` i l'objecte `.png` de la missió)
- * assumeix que els 2 fitxers estan emmagatzemats al mateix directori `dir_path`
+ * Reseteja el voyage persistent (esborra `voyage.dat` i l'objecte `.png` de la missió)
+ * assumeix que els 2 fitxers estan emmagatzemats al mateix directori `dir_path`. També
+ * reseteja l'estat i allibera les daddes del voyage actual.
  * @param dir_path ruta del directori on es guarda `voyage.dat`
  * @param v punter al voyage actual
  */
