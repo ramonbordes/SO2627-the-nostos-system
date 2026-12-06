@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Modul Trensfer per fer la transferencia de fitxers entre processos
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #ifndef _TRANSFER_H_
 #define _TRANSFER_H_
 

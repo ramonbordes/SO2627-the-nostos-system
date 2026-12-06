@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Modul Trensfer per fer la transferencia de fitxers entre processos
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>

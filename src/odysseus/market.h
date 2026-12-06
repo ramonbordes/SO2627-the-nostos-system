@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Modul Market gestiona les dades del mercat d'una illa visitada per odysseus per facilitar saber els preus
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #ifndef _MARKET_H_
 #define _MARKET_H_
 

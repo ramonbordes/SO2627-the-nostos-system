@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Modul Terminal per parsejar les comandes de la terminal d'Odysseus
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #ifndef _TERMINAL_H_
 #define _TERMINAL_H_
 

@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Capçaleres del modul Communication per fer comunicacions per sockets seguint el protocol
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #ifndef _COMM_H_
 #define _COMM_H_
 

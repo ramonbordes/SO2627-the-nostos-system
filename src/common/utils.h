@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Modul d'utilitats general usat per quasi tots els altres mòduls i processos
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #ifndef _UTILS_H_
 #define _UTILS_H_
 

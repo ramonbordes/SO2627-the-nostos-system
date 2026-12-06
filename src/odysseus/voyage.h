@@ -1,3 +1,11 @@
+/***********************************************
+*
+* @Purpose: Modul Voyage gestiona el viatje actiu d'Odysseus i el persisteix en un fitxer
+* @Author/s: Ona Brusi i Casadevall, Ramon Alfred Bordes Margalet
+* @Creation date: 13/10/2026
+* @Last modification date: 06/12/2026
+*
+************************************************/
 #ifndef _VOYAGE_H_
 #define _VOYAGE_H_
 
