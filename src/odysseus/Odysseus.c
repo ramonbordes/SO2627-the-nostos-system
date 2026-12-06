@@ -93,7 +93,7 @@ typedef struct {
 
 typedef struct {
     int fd;       // descriptor del socket
-    char *name;  // nom del servidor connectat )
+    char *name;  // nom del servidor connectat :)
 } Connection;
 
 OdysseusConfig odysseus_config;
@@ -1131,7 +1131,9 @@ int main(int argc, char **argv) {
         }
     }
 
-    VOY_Voyage voyage = VOY_initVoyage();
+    VOY_Voyage voyage;
+    if (!VOY_loadVoyage(odysseus_config.files_path, &voyage)) voyage = VOY_initVoyage();
+
     MRKT_Market market = MRKT_newMarket();
     NAV_Map map = NAV_newMap();
     NAV_addIsland(&map, STR_AEAEA, odysseus_config.aeaea_ip, odysseus_config.aeaea_port);
@@ -1371,15 +1373,33 @@ int main(int argc, char **argv) {
     }
     // Arriba aqui després de Ctrl+C (SIGINT) / Timeout SIGALRM --> triggereja SIGINT
 
-    if (g_lost_at_sea) STOCK_resetStock(odysseus_config.files_path);
-    else STOCK_saveStock(odysseus_config.files_path, &odysseus_stock);
+    // Persistencia del status d'Odysseus
+    if (g_lost_at_sea || (STOCK_getGold(&odysseus_stock) == 0 && STOCK_getTotalProvisions(&odysseus_stock) == 0)) {
+        STOCK_resetStock(odysseus_config.files_path);
+        VOY_resetVoyage(odysseus_config.files_path, &voyage);
 
-    if (voyage.status != VOYAGE_NONE) VOY_freeVoyage(&voyage);
-
+        asprintf(&buffer, ">>> No resources left. %s failed the voyage.\n", odysseus_config.name);
+        print(buffer);
+        free(buffer);
+    } else {
+        // Guarda stock
+        print(">>> Saving stock data...\n");
+        if (STOCK_saveStock(odysseus_config.files_path, &odysseus_stock)) print(">>> Stock data saved.\n");
+        else print("Error saving current stock.\n");
+        // Guarda missió si la té ACTIVA / DELIVERED
+        if (voyage.status == VOYAGE_NONE) VOY_resetVoyage(odysseus_config.files_path, &voyage);
+        else {
+            print(">>> Saving voyage data...\n");
+            if (VOY_saveVoyage(odysseus_config.files_path, &voyage)) print(">>> Voyage data saved.\n");
+            else print("Error saving current voyage.\n");
+        }
+    }
+    
     connClose(&g_island_conn);
     NAV_resetMap(&map);
     MRKT_resetMarket(&market);
     STOCK_freeStock(&odysseus_stock);
+    VOY_freeVoyage(&voyage);
     freeConfig(&odysseus_config);
 
     return 0;

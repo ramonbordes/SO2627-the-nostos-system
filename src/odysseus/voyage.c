@@ -6,7 +6,11 @@
 #include <unistd.h>
 #include <string.h>
 
+#include "../common/utils.h"
 #include "voyage.h"
+
+#define VOY_STR_ACTIVE "ACTIVE"
+#define VOY_STR_DELIVERED "DELIVERED"
 
 /**
  * Inicialitza un viatge amb valors per defecte.
@@ -51,6 +55,7 @@ void VOY_deliverVoyage(char *obj_filename, VOY_Voyage *voyage) {
     voyage->obj_filename = strdup(obj_filename);
     voyage->status = VOYAGE_DELIVERED;
 }
+
 /**
  * Obtenir l'estat d'un viatge.
  * @param voyage punter al viatge
@@ -68,4 +73,101 @@ void VOY_freeVoyage(VOY_Voyage *v) {
     free(v->object_name);
     free(v->destination);
     free(v->obj_filename);
+}
+
+/**
+ * Reseteja el viatje persistent (esborra `voyage.dat` i l'objecte `.png` de la missió)
+ * assumeix que els 2 fitxers estan emmagatzemats al mateix directori `dir_path`
+ * @param dir_path ruta del directori on es guarda `voyage.dat`
+ * @param v punter al voyage actual
+ */
+void VOY_resetVoyage(char *dir_path, VOY_Voyage *v) {
+    char *path;
+    asprintf(&path, "%s/%s", dir_path, VOYAGE_FILENAME);
+    unlink(path);
+    free(path);
+    // Elimina el fitxer de la missió si en tenia
+    if (v->status != VOYAGE_NONE) {
+        asprintf(&path, "%s/%s", dir_path, v->obj_filename);
+        unlink(path);
+        free(path);
+    }
+}
+
+/**
+ * Guarda les dades del Voyage en un fitxer persistent voyage.dat
+ * @param dir_path path del directori on es guardarà el fitxer
+ * @param v punter al VOY_Voyage a emmagatzemar
+ * @return `1` si OK, `0` si error o el voyage està desactivat
+ */
+int VOY_saveVoyage(char *dir_path, VOY_Voyage *v) {
+    if (v->status == VOYAGE_NONE) {
+        VOY_resetVoyage(dir_path, v);
+        return 0;
+    }
+
+    char *path;
+    asprintf(&path, "%s/%s", dir_path, VOYAGE_FILENAME);
+
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    free(path);
+    if (fd == -1) return 0;
+
+    char *buf;
+    asprintf(&buf, "%d;%s;%s;%s;%d;%s\n",   // <ID>;<ObjectName>;<FileName>;<Destination>;<Reward>;<STATUS>
+        v->id,
+        v->object_name,
+        v->obj_filename,
+        v->destination,
+        v->reward,
+        v->status == VOYAGE_DELIVERED ? VOY_STR_DELIVERED : VOY_STR_ACTIVE // Si fos NONE, ja ha retornat 0 al principi
+    );
+    write(fd, buf, strlen(buf));
+    free(buf);
+    close(fd);
+
+    return 1;
+}
+
+/**
+ * Carrega un viatje persistit anteriorment
+ * @param dir_path ruta del directori dir_path on està guardat voyage.dat
+ * @param v punter a l'struct VOY_Voyage a persistir
+ * @return `1` si OK, `0` si error
+ */
+int VOY_loadVoyage(char *dir_path, VOY_Voyage *v) {
+    *v = VOY_initVoyage();
+
+    char *path;
+    asprintf(&path, "%s/%s", dir_path, VOYAGE_FILENAME);
+
+    int fd = open(path, O_RDONLY);
+    free(path);
+    if (fd == -1) return 0;
+
+    char *buf = UTILS_readUntil(fd, '\n');
+    close(fd);
+    if (buf == NULL) return 0;
+    char *aux = UTILS_trimString(buf);
+    free(buf);
+    close(fd);
+
+    int tok_count;
+    char **tokens = UTILS_splitString(aux, &tok_count, ';');
+    free(aux);
+    if (tok_count != 6 || tokens == NULL || !UTILS_isInteger(tokens[0]) || !UTILS_isInteger(tokens[4])) {
+        if (tokens != NULL) UTILS_freeStrings(tokens, tok_count);
+        return 0;
+    }
+
+    v->id = atoi(tokens[0]);
+    v->object_name = strdup(tokens[1]);
+    v->obj_filename = strdup(tokens[2]);
+    v->destination = strdup(tokens[3]);
+    v->reward = atoi(tokens[4]);
+    v->status = (strcmp(tokens[5], VOY_STR_DELIVERED) == 0) ? VOYAGE_DELIVERED : VOYAGE_ACTIVE;
+
+    UTILS_freeStrings(tokens, tok_count);
+
+    return 1;
 }
